@@ -1,0 +1,41 @@
+# MkDocs
+site/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ROS 2 / colcon
+build/
+install/
+log/
+
+# CAD temp and lock files
+# Sources (.FCStd, .step, .f3d, .stl) stay tracked.
+*.FCStd1
+*.FCBak
+*.dwl
+*.dwl2
+*.dwl3
+~$*
+*.bak
+*~
+*.autosave
+*.sv$
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini

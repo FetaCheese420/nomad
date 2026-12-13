@@ -1,0 +1,78 @@
+site_name: NOMAD
+site_description: Navigation & Odometry Mobile Autonomous Demonstrator
+site_author: FetaCheese420
+site_url: https://fetacheese420.github.io/nomad/
+repo_url: https://github.com/FetaCheese420/nomad
+repo_name: FetaCheese420/nomad
+edit_uri: edit/main/docs/
+copyright: "Copyright &copy; 2026 FetaCheese420"
+
+theme:
+  name: material
+  language: en
+  font: false
+  palette:
+    - scheme: default
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+      clickable_checkbox: true
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+
+plugins:
+  - search
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/tasklist.js
+
+nav:
+  - Overview: index.md
+  - Architecture: architecture/index.md
+  - Hardware:
+      - Power and wiring: hardware/power-wiring.md
+      - Pinout and interfaces: hardware/pinout-interfaces.md
+      - Mounts and CAD: hardware/mounts-cad.md
+  - Bring-up: bringup/index.md
+  - Software: software/index.md
+  - Build log: build-log/index.md

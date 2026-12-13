@@ -1,0 +1,88 @@
+# Architecture
+
+Four blocks: power, compute, sensing, actuation. Lines that are not yet wired are labeled on the diagram. No current, mass (except the LD19), or GPIO assignment on this page is a bench result.
+
+```mermaid
+flowchart LR
+  subgraph Power
+    pack["3S LiPo"]
+    bank["Anker 737"]
+  end
+  subgraph Compute
+    pi["Pi 5 4 GB"]
+  end
+  subgraph Sensing
+    ld["LD19"]
+  end
+  subgraph Actuation
+    mdd["MDD3A"]
+    tracks["Track motors"]
+  end
+  pack --> mdd
+  bank --> pi
+  pi -->|"5 V"| ld
+  ld -->|"UART TX 230400"| pi
+  pi -->|"PWM, pins TBD"| mdd
+  mdd --> tracks
+```
+
+Phase 1 uses the bank and the pack as separate sources. Phase 2 replaces the bank with a 5 V / 5 A buck fed from the same pack. Neither phase has a selected regulator for the motor terminals. See [Power and wiring](../hardware/power-wiring.md).
+
+## Bill of materials
+
+Purchased lines were ordered 2026-12-10. Prices are the figures recorded on the order. Only the MDD3A line is explicitly inclusive of shipping.
+
+| Item | Model | Vendor | Price | Status |
+| --- | --- | --- | --- | --- |
+| Chassis | ROB0128 Devastator, metal DC gear motors | BerryBase | 79.90 € | Expected 2026-12-14 |
+| Compute | RPI5-4GB, bare board | BerryBase | 123.90 € | Expected 2026-12-14 |
+| Case / cooling | RPI5-ARC-FA Armor Fan Case, black | BerryBase | 13.90 € | Expected 2026-12-14 |
+| LiDAR | youyeetoo FHL-LD19 kit with adapter | Amazon.de | 72.50 € | Arrived 2026-12-12 |
+| Motor driver | Seeed Studio MAKER MDD3A | OpenELAB | 20.54 € incl. shipping | Shipped 2026-12-11 |
+| Motor energy | 3S LiPo packs, already owned | — | — | On hand. Capacity, C-rating, connector TBD |
+| Compute energy | Anker 737 power bank, already owned | — | — | On hand. Negotiated 5 V current TBD |
+
+Sum of the five priced lines: **310.74 €**. That is not a landed-cost total.
+
+The case is an Armor Fan Case, not the official Raspberry Pi Active Cooler. That changes the top envelope and how the 40-pin header is reached. Mount notes are on [Mounts and CAD](../hardware/mounts-cad.md).
+
+The Pi was ordered as a bare board. No official 27 W USB-C PSU is in the BOM. Phase 1 compute power is the Anker 737.
+
+## Power budget
+
+Measured current is empty on purpose. Datasheet numbers are the design ceiling or the published typical, not a load test of this vehicle.
+
+| Rail | Phase 1 source | Voltage constraint | Published current | Measured |
+| --- | --- | --- | --- | --- |
+| Compute | Anker 737, USB-C into the Pi | Raspberry Pi's official Pi 5 PSU is 5.1 V / 5 A. Voltage at this Pi under load is TBD. | Supply must be able to hold 5 V. Device draw TBD. | TBD |
+| Lidar | Pi 5 V rail | 5 V nominal. LD19 manual: 4.5–5.5 V at P5V. | See [pinout](../hardware/pinout-interfaces.md). In-system draw TBD. | TBD |
+| Motors | 3S LiPo through the MDD3A | Driver VB: 4–16 V. ROB0128 motors: 2–7.5 V operating, 6 V rated. A raw 3S pack is inside the driver rating and outside the motor rating. | Stall 2.3 A per motor at 6 V (published). Do not reuse that figure at pack voltage. | TBD |
+| Logic | Pi GPIO | 3.3 V. MDD3A logic high is valid from 1.7 V. GPIO is not 5 V tolerant. | Not budgeted. | TBD |
+
+The motor-voltage conflict is the gating power issue. Detail and the pre-power-on checklist are on [Power and wiring](../hardware/power-wiring.md).
+
+## Mass budget
+
+Weigh the as-built vehicle. Do not add the published chassis mass to the LD19 figure and call it a total.
+
+| Item | Measured | Published reference |
+| --- | --- | --- |
+| LD19 | 47 g (vendor figure on the order) | 47 g |
+| LD19 adapter and cable | TBD | Not separated from the 47 g figure |
+| Chassis, ROB0128 | TBD | 1.3 kg net, DFRobot / BerryBase listing |
+| Pi 5 4 GB, bare | TBD | Not copied here |
+| Armor Fan Case | TBD | Not copied here |
+| MDD3A | TBD | Not copied here |
+| Pack, bank, wire, fasteners, mounts | TBD | — |
+| Vehicle | TBD | — |
+
+## Open items
+
+| Item | Where it closes |
+| --- | --- |
+| Motor-terminal voltage inside 2–7.5 V | [Power and wiring](../hardware/power-wiring.md) |
+| MDD3A input pins on the Pi header | [Pinout](../hardware/pinout-interfaces.md) |
+| LD19 adapter host connector and wire map | [Pinout](../hardware/pinout-interfaces.md) |
+| `odom` source (no encoders in the BOM) | [Software](../software/index.md) |
+| Phase 2 buck part number | [Power and wiring](../hardware/power-wiring.md) |
+| As-built mass and current under load | This page, after the bench work |
