@@ -1,0 +1,1 @@
+"""NOMAD robot description."""

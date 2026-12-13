@@ -1,0 +1,22 @@
+nomad_motor_driver:
+  ros__parameters:
+    use_sim_time: false
+    dry_run: true
+    control_rate_hz: 50.0
+    # Phase 1 hard cap. 3S is 11.1 V nominal / 12.6 V full; 50% averages near 6 V.
+    # The pulses are still pack voltage. Do not raise this on a raw 3S pack.
+    max_duty_cycle: 0.50
+    # Duty fraction per second. 0 to the cap takes one second.
+    max_duty_delta_per_sec: 0.50
+    cmd_vel_timeout_sec: 0.5
+    pwm_hz: 20000
+    # Pi 5 RP1 header is gpiochip4 on current kernels. Confirm with ls /dev/gpiochip*.
+    gpio_chip: 4
+    # Unset until the header is continuity-checked. -1 is not a pin number.
+    gpio_m1a: -1
+    gpio_m1b: -1
+    gpio_m2a: -1
+    gpio_m2b: -1
+    # M1 is left and M2 is right until the smoke test records the sign.
+    invert_left: false
+    invert_right: false

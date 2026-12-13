@@ -56,10 +56,10 @@ Measured current is empty on purpose. Datasheet numbers are the design ceiling o
 | --- | --- | --- | --- | --- |
 | Compute | Anker 737, USB-C into the Pi | Raspberry Pi's official Pi 5 PSU is 5.1 V / 5 A. Voltage at this Pi under load is TBD. | Supply must be able to hold 5 V. Device draw TBD. | TBD |
 | Lidar | Pi 5 V rail | 5 V nominal. LD19 manual: 4.5–5.5 V at P5V. | See [pinout](../hardware/pinout-interfaces.md). In-system draw TBD. | TBD |
-| Motors | 3S LiPo through the MDD3A | Driver VB: 4–16 V. ROB0128 motors: 2–7.5 V operating, 6 V rated. A raw 3S pack is inside the driver rating and outside the motor rating. | Stall 2.3 A per motor at 6 V (published). Do not reuse that figure at pack voltage. | TBD |
+| Motors | 3S LiPo through the MDD3A | Driver VB: 4–16 V. ROB0128 motors: 2–7.5 V operating, 6 V rated. Phase 1 caps PWM at 50%. Pulses are still pack voltage. | Stall 2.3 A per motor at 6 V (published). Do not reuse that figure at pack voltage. | TBD |
 | Logic | Pi GPIO | 3.3 V. MDD3A logic high is valid from 1.7 V. GPIO is not 5 V tolerant. | Not budgeted. | TBD |
 
-The motor-voltage conflict is the gating power issue. Detail and the pre-power-on checklist are on [Power and wiring](../hardware/power-wiring.md).
+The motor-voltage conflict is the gating power issue. Phase 1 controls it with a 50% duty cap, a ramp, and a `cmd_vel` watchdog. A series regulator is still unselected. Detail and the pre-power-on checklist are on [Power and wiring](../hardware/power-wiring.md).
 
 ## Mass budget
 
@@ -80,9 +80,9 @@ Weigh the as-built vehicle. Do not add the published chassis mass to the LD19 fi
 
 | Item | Where it closes |
 | --- | --- |
-| Motor-terminal voltage inside 2–7.5 V | [Power and wiring](../hardware/power-wiring.md) |
+| Motor-terminal voltage. Phase 1 uses the 50% duty cap. A regulator is still unselected. | [Power and wiring](../hardware/power-wiring.md) |
 | MDD3A input pins on the Pi header | [Pinout](../hardware/pinout-interfaces.md) |
-| LD19 adapter host connector and wire map | [Pinout](../hardware/pinout-interfaces.md) |
-| `odom` source (no encoders in the BOM) | [Software](../software/index.md) |
+| LD19 adapter is USB-UART. `lsusb` ID and ZH1.5 wire colors are still open. | [Pinout](../hardware/pinout-interfaces.md) |
+| `odom` source. Phase 1 is laser scan matching. No wheel encoders. The publisher is not in this repo. | [Software](../software/index.md) |
 | Phase 2 buck part number | [Power and wiring](../hardware/power-wiring.md) |
 | As-built mass and current under load | This page, after the bench work |

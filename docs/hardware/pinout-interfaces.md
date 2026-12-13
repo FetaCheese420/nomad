@@ -22,7 +22,7 @@ Derived sample count is arithmetic on the vendor figures, not a captured scan.
 
 ### Sensor connector
 
-Housing on the sensor side is ZH1.5T-4P (development manual). The kit includes an adapter. The adapter's host connector, wire colors, and any level shift are **TBD** until the bag is checked against this table.
+Housing on the sensor side is ZH1.5T-4P (development manual). The kit includes a USB-UART adapter. Whether that board already ties PWM to GND, and which wire is which on the ZH1.5 pigtail, is unchecked until the cable is metered against this table.
 
 | Pin | Name | Direction | Electrical |
 | --- | --- | --- | --- |
@@ -41,13 +41,13 @@ Pi GPIO is 3.3 V and is not 5 V tolerant. LD19 TX at 3.3 V can land on a Pi RX p
 
 | LD19 | Pi 5 | Status |
 | --- | --- | --- |
-| TX | UART RX. Device node and header pin TBD. | Not wired |
+| TX | USB-UART. Symlink `/dev/ld19` for CP2102 `10c4:ea60`. Header UART is not used. | Rule written. Adapter ID not confirmed with `lsusb`. |
 | PWM | GND, for internal 10 Hz | Land during bring-up |
-| GND | Pi GND. Header pin TBD. | Not wired |
-| P5V | Pi 5 V rail. Header pin TBD. | Not wired |
+| GND | Adapter ground, common with Pi GND | Not metered |
+| P5V | 5 V from the adapter's USB supply, if the board is wired that way. Confirm before power. | Not metered |
 | No RX pin | Pi TX stays open | Do not connect |
 
-If the adapter is a USB-UART, the header may not be used at all. Identify the adapter before reserving GPIO14/15 or any other UART. The 40-pin UART is a candidate, not an assignment.
+The kit includes a USB-UART adapter. Bring-up uses that adapter, not GPIO14/15. `udev/99-ld19-lidar.rules` symlinks a CP2102 (`10c4:ea60`) to `/dev/ld19`. Confirm the ID with `lsusb` on this adapter before trusting the symlink. Other Silicon Labs devices share that ID. The sensor-side wire colors are still unchecked against the ZH1.5 table.
 
 ## MDD3A
 
@@ -68,9 +68,9 @@ Control is two PWM inputs per motor, not a DIR pin plus one PWM.
 | Low | PWM high | The other direction. Duty sets speed. |
 | High | High | Brake |
 
-The datasheet's forward and back labels follow the motor leads. Swapping the leads on the output terminal reverses the track. Record the sign at the [smoke test](../bringup/index.md). Do not hard-code a sign before that.
+The datasheet's forward and back labels follow the motor leads. Swapping the leads on the output terminal reverses the track. Record the sign at the [smoke test](../bringup/index.md). `invert_left` and `invert_right` flip one side after that test. Both default to false. M1 is left and M2 is right in the driver until the test says otherwise.
 
-Prefer hardware PWM from the Pi 5 RP1. The channel and the header pin are TBD. The chosen frequency is also TBD; the datasheet only caps it at 20 kHz.
+Four inputs need four PWM signals. The Pi 5 hardware PWM overlay exposes two channels, so Phase 1 uses lgpio `tx_pwm` at 20 kHz, the MDD3A maximum, on four GPIOs. The header pins are TBD. `motor_driver.yaml` leaves `gpio_m1a`, `gpio_m1b`, `gpio_m2a`, and `gpio_m2b` at `-1`. That value means unset. `dry_run` does not open GPIO. `gpio_chip` defaults to 4, the Pi 5 RP1 header on current kernels. Confirm with `ls /dev/gpiochip*` on the image before `dry_run:=false`.
 
 ### Pi connection
 

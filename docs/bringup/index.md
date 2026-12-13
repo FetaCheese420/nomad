@@ -1,64 +1,103 @@
 # Bring-up
 
-Nothing in this list has been executed. The Pi, chassis, and MDD3A are not in hand. The LD19 is in hand and has not been powered. Order of operations: image and ROS, then lidar on the bench, then motors with the chassis raised. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md).
+Nothing in this list has been executed. The Pi, chassis, and MDD3A are not in hand. The LD19 is in hand and has not been powered. Order of operations: image and ROS, software checks that do not need hardware, lidar on the bench, then motors with the chassis raised. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
 
-Ubuntu 24.04 (Noble) is the Jazzy platform. Desktop versus Server is not selected. The ordered Pi has 4 GB. Whether that is enough for a full desktop session, RViz, and Nav2 on the Pi is unmeasured. Running RViz off-board is the likely split, and it is not decided.
+The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is the distro, LTS until May 2031. The Pi has 4 GB and runs `ros-lyrical-ros-base`, not the desktop variant. RViz stays off the Pi.
 
-## Ubuntu 24.04 and ROS 2 Jazzy
+## Ubuntu 26.04 and ROS 2 Lyrical
 
-Follow the Jazzy deb install for Ubuntu, not a copied apt recipe: [Ubuntu (deb packages)](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html).
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, and `python3-lgpio`. It installs `udev/99-ld19-lidar.rules`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
 
-- [ ] Ubuntu 24.04 image written to the Pi 5. Variant (Desktop or Server) recorded.
-- [ ] Jazzy installed from the official Ubuntu instructions and present in the shell that will run the stack.
-- [ ] `ROS_DISTRO` prints `jazzy`.
-- [ ] `ros-jazzy-slam-toolbox`, `ros-jazzy-navigation2`, and `ros-jazzy-nav2-bringup` installed when software bring-up starts. Not before the image exists.
+The official deb install is the reference if the script and the release diverge: [Ubuntu (deb packages)](https://docs.ros.org/en/lyrical/Installation/Ubuntu-Install-Debs.html).
+
+- [ ] Ubuntu 26.04 LTS Server image written to the Pi 5.
+- [ ] `scripts/setup-pi5.sh` completed, then a new login so `dialout` and `gpio` apply.
+- [ ] `ROS_DISTRO` prints `lyrical`.
+- [ ] `lsusb` on the LD19 adapter recorded. The udev rule matches CP2102 `10c4:ea60`. A different ID means the rule is edited before `/dev/ld19` is trusted.
+- [ ] `ldlidar_stl_ros2` cloned into `ros2_ws/src` and `colcon build --symlink-install` completed, using the commands the script prints.
 - [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. A missing firmware tool is not a pass.
-- [ ] Workspace path chosen. This repo does not contain one yet.
 
 ```bash
+source /opt/ros/lyrical/setup.bash
 echo "$ROS_DISTRO"
 ```
 
+## Software checks
+
+These run from a checkout of this repo. They do not need the Pi, the lidar, or ROS.
+
+```bash
+python3 -m pytest ros2_ws/src/nomad_motor_driver/test
+```
+
+The suite covers skid-steer mixing, the 50% duty cap, the slew limit, the 0.5 s watchdog, and the MDD3A two-pin map.
+
 ## LD19 bench verification
 
-Do this only after the [pre-power-on checklist](../hardware/power-wiring.md#pre-power-on-checklist). PWM must be at GND before 5 V is applied. Device node is **TBD** (`ttyAMA*`, `ttyUSB*`, or `ttyACM*`). Do not guess it.
+Do this only after the [pre-power-on checklist](../hardware/power-wiring.md#pre-power-on-checklist). The sensor PWM pin must be at GND before 5 V is applied. That pin is the LD19 speed input, not the motor PWM.
 
-- [ ] Adapter host connector identified and written into the pinout page.
-- [ ] PWM verified at GND with a meter, then 5 V applied.
+- [ ] `lsusb` identifies the adapter. `/dev/ld19` appears after the udev rule and a new login.
+- [ ] Sensor PWM verified at GND with a meter, then 5 V applied.
 - [ ] Voltage at P5V inside 4.5–5.5 V.
 - [ ] TX idle level is 3.3 V logic, not 5 V.
 - [ ] Bytes at 230400 8N1 contain the `0x54` header.
-- [ ] Driver package selected (not selected yet). A LaserScan is published.
-- [ ] `ros2 topic hz` on that topic recorded. Vendor scan rate is 10 Hz. This unit is unmeasured. Pass criterion is the recorded rate, not an assumed tolerance.
+- [ ] `ldlidar_stl_ros2` publishes `sensor_msgs/msg/LaserScan` on `/scan`.
+- [ ] `ros2 topic hz /scan` recorded. Vendor scan rate is 10 Hz. This unit is unmeasured. Pass criterion is the recorded rate.
 - [ ] `frame_id` is `laser_frame`.
 - [ ] One known target distance compared with the scan and written down. Specified range is 0.02–12 m.
 
-Replace `DEVICE` and the topic name. Both are TBD.
-
 ```bash
-stty -F "$DEVICE" 230400 cs8 -cstopb -parenb raw -echo
-dd if="$DEVICE" bs=64 count=4 status=none | od -An -tx1
+stty -F /dev/ld19 230400 cs8 -cstopb -parenb raw -echo
+dd if=/dev/ld19 bs=64 count=4 status=none | od -An -tx1
 ```
 
 ```bash
-ros2 topic info "$SCAN_TOPIC"
-ros2 topic hz "$SCAN_TOPIC"
-ros2 topic echo "$SCAN_TOPIC" --once
+ros2 topic info /scan
+ros2 topic hz /scan
+ros2 topic echo /scan --once
 ```
-
-Expect `sensor_msgs/msg/LaserScan` once a driver exists. Topic name is not reserved.
 
 ## MDD3A motor smoke test
 
-Chassis raised. Tracks free. Pack disconnect in reach. Do not run this until the motor-terminal voltage item on the power checklist is signed off. The MDD3A test buttons command **full duty**. They are not a low-speed mode.
+Chassis raised. Tracks free. Pack disconnect in reach. The Phase 1 command path is `nomad_motor_driver` with `max_duty_cycle` 0.50, the ramp, and the watchdog. The MDD3A test buttons command full duty and bypass that cap. Do not press them while a 3S pack is connected.
+
+GPIO numbers stay at `-1` until the pinout table is filled in from a continuity check. Until then, `dry_run:=true`.
 
 - [ ] Chassis raised, both tracks free, disconnect in reach.
-- [ ] Motor-terminal voltage measured with the driver powered and both inputs low. Inside 2–7.5 V.
-- [ ] Test buttons used one at a time, only after that voltage check.
-- [ ] Button-to-track direction written down. Leads may be swapped relative to the datasheet's forward label.
-- [ ] Pi PWM applied on one input only, the other input held low, duty well below 100%. This waits on the pinout table being filled in.
-- [ ] Opposite direction checked by swapping which input is PWM and which is held low.
+- [ ] VB measured inside 4–16 V. Pack is a 3S. The 50% cap is what keeps the average near 6 V.
+- [ ] `dry_run:=true`. A slow `/cmd_vel` logs left and right duties at or below 0.50, slewing rather than stepping.
+- [ ] Stopping the publisher zeros both channels within 0.5 s.
+- [ ] BCM numbers written into `motor_driver.yaml` after continuity. `gpio_chip` checked against `ls /dev/gpiochip*`.
+- [ ] `dry_run:=false` on one side only, duty well below the cap, direction written down. Leads may be swapped relative to the datasheet's forward label. Use `invert_left` or `invert_right` for a reversed side.
+- [ ] Opposite direction checked.
 - [ ] Both inputs low: motor stops (brake, per the datasheet).
 - [ ] The undriven channel stays still.
 - [ ] No-load current on the driven channel measured and written down. Value is TBD until this item is done.
 - [ ] Connectors and the driver checked by hand after a short run. No temperature limit is set. Stop and record it if either is uncomfortable to touch.
+
+## On-robot commands
+
+Source the workspace first. Description and motors, lidar on, slam off until laser odometry is publishing `odom` → `base_footprint`:
+
+```bash
+ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
+```
+
+```bash
+ros2 topic hz /scan
+ros2 run tf2_tools view_frames
+```
+
+`view_frames` should show `base_footprint` → `base_link` → `laser_frame` from `robot_state_publisher`. `map` → `odom` appears only after `use_slam:=true`, and that mode waits on a real odometry publisher. The URDF offsets are provisional.
+
+Publish faster than the watchdog. Ctrl-C stops the stream. The driver then forces the outputs to zero.
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
+```
+
+Keyboard teleop, same cap and watchdog, once the direction map from the smoke test is written down:
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```

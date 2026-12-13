@@ -1,31 +1,50 @@
 # Software
 
-Target stack: Ubuntu 24.04, ROS 2 Jazzy, `slam_toolbox`, Nav2. No workspace is in this repo. No package is installed. Node names below are roles, not committed package names.
+Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. None of them have been built on the Pi. The image script is `scripts/setup-pi5.sh`. It has not been run.
 
-The chassis is skid-steer and will be modeled as differential drive once track separation and sprocket radius exist. Both are **TBD**. The ROB0128 listing does not include wheel encoders, and none were ordered. `odom` will not come from wheel ticks unless encoders are added.
+| Package | Role |
+| --- | --- |
+| `nomad_description` | URDF. `base_footprint` → `base_link` → `laser_frame`. `imu_link` is commented out. |
+| `nomad_motor_driver` | `/cmd_vel` to MDD3A PWM. Mixer, 50% cap, ramp, and watchdog are pure Python. |
+| `nomad_bringup` | Launch and parameter files for the description, the motor driver, the LD19, and `slam_toolbox`. |
 
-No IMU is in the BOM. Do not add an EKF that expects one.
+The LD19 driver is `ldlidar_stl_ros2`. It is not vendored. The setup script prints the clone and `colcon build` commands. The chassis is skid-steer. Track separation and sprocket radius are **TBD**, so the mixer is a normalized arcade mix, not calibrated kinematics.
+
+## Phase 1 motor policy
+
+The ROB0128 motors are rated 6 V, operating 2–7.5 V. The motor pack is a 3S LiPo (11.1 V nominal, 12.6 V full). Phase 1 still connects that pack to the MDD3A and enforces three limits in `nomad_motor_driver`:
+
+| Limit | Default | Effect |
+| --- | --- | --- |
+| `max_duty_cycle` | 0.50 | A command of `±1` becomes 50% duty. Average voltage is about 5.6 V nominal and about 6.3 V full. The pulses are still pack voltage. |
+| `max_duty_delta_per_sec` | 0.50 | Output duty slews. Stop to the cap takes one second. |
+| `cmd_vel_timeout_sec` | 0.5 | If `/cmd_vel` is older than this, both channels go to `(0, 0)` immediately. The next command ramps up from zero. |
+
+`config/motor_driver.yaml` sets those defaults. The code rejects a cap above 1.0. Do not raise 0.50 while the pack is a raw 3S. The MDD3A test buttons are full duty and bypass the cap. Power and the checklist are on [Power and wiring](../hardware/power-wiring.md).
+
+`dry_run` defaults to true. The node logs pin duties and does not open GPIO. BCM numbers in the yaml are `-1` until the [pinout](../hardware/pinout-interfaces.md) table is filled in. M1 is the left track and M2 is the right track until the smoke test says otherwise. `invert_left` and `invert_right` flip one side.
+
+PWM is `lgpio.tx_pwm` at 20 kHz on four GPIOs. That is the MDD3A maximum. The Pi 5 hardware PWM overlay has two channels, and this driver needs four. `gpio_chip` defaults to 4 (RP1). Confirm it on the image.
 
 ## Node graph
 
 ```mermaid
 flowchart LR
-  driver["LD19 driver, package TBD"] -->|LaserScan| scan["scan topic"]
+  driver["ldlidar_stl_ros2"] -->|LaserScan| scan["/scan"]
   scan --> slam["slam_toolbox"]
+  scan --> odom["laser odometry"]
   scan --> local["Nav2 local costmap"]
   slam -->|OccupancyGrid| map["/map"]
   map --> global["Nav2 global costmap"]
-  odom["odom source, TBD"] -->|Odometry and TF| tf["TF"]
+  odom -->|odom to base_footprint| tf["TF"]
   slam -->|map to odom| tf
-  urdf["robot_state_publisher, URDF TBD"] -->|static TF| tf
+  urdf["nomad_description"] -->|static TF| tf
   nav["Nav2 controller"] -->|Twist| cmd["/cmd_vel"]
-  cmd --> pwm["skid-steer PWM node, not written"]
+  cmd --> pwm["nomad_motor_driver"]
   pwm --> mdd["MDD3A"]
 ```
 
-`/scan` is the conventional LaserScan name and is not reserved. The driver topic is whatever bring-up records. `/cmd_vel` is the command the PWM node will subscribe to. That node does not exist.
-
-A known LD19 candidate is `ldlidar_stl_ros2`. It is not vendored and it has not been built here. Pick a driver at the [lidar bench check](../bringup/index.md), then name it on this page.
+`/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`). `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The laser-odometry node in the diagram is not in this repo.
 
 ## TF tree
 
@@ -39,25 +58,58 @@ flowchart LR
 
 | Transform | Publisher | State |
 | --- | --- | --- |
-| `map` → `odom` | `slam_toolbox` | Mode and config TBD |
-| `odom` → `base_footprint` | Odometry source | No encoders in the BOM. Source TBD. |
-| `base_footprint` → `base_link` | `robot_state_publisher` | Static. Vertical offset TBD. |
-| `base_link` → `laser_frame` | `robot_state_publisher` | Static. Pose TBD. Vendor pitch is 0–2°. |
+| `map` → `odom` | `slam_toolbox` (`async_slam_toolbox_node`) | Online async. Config is `nomad_bringup/config/slam_toolbox.yaml`. |
+| `odom` → `base_footprint` | Laser odometry | No wheel encoders. Publisher is not in this repo. |
+| `base_footprint` → `base_link` | `robot_state_publisher` | Static. Vertical offset is a provisional placeholder. |
+| `base_link` → `laser_frame` | `robot_state_publisher` | Static. Mast pose is a provisional placeholder. Vendor pitch is 0–2°. |
 
-`base_footprint` stays on the ground plane, no roll or pitch. `base_link` is the chassis body. `laser_frame` is the LD19 optical center. None of those poses have been measured. An identity `odom` → `base_footprint` is not a navigation configuration.
+`base_footprint` stays on the ground plane. `base_link` is the chassis body. `laser_frame` is the LD19 optical center. The numbers in `nomad.urdf.xacro` are placeholders from the ROB0128 listing envelope (225 × 220 × 108 mm) and an unmeasured mast. Verify them after assembly. An identity `odom` → `base_footprint` is not a navigation configuration. `bringup.launch.py` does not publish one.
+
+`imu_link` is in the URDF as a comment. Phase 1 has no IMU.
+
+## Laser odometry
+
+Phase 1 has no wheel encoders on the ROB0128, and none were ordered. `odom` → `base_footprint` comes from scan matching on `/scan`. Wheel ticks are not a source unless encoders are added later. The matching node is not chosen and is not vendored. Leave `use_slam:=false` until that transform is on the wire. `slam_toolbox` publishes `map` → `odom` and expects something else to publish `odom` → `base_footprint`.
 
 ## slam_toolbox
 
-Install `ros-jazzy-slam-toolbox` with the image. Not installed.
-
-`slam_toolbox` publishes `map` → `odom` and expects something else to publish `odom` → base. With no wheel encoders that second transform has no publisher. The open choice is scan-matching odometry in its own node, or encoders added later. `sync` versus `async` is not selected. Do not treat "async is usual" as a decision already made.
-
-The laser frame in the slam config must be `laser_frame`, matching the URDF.
+`scripts/setup-pi5.sh` installs `ros-lyrical-slam-toolbox`. The bring-up launch starts `async_slam_toolbox_node` only when `use_slam:=true`. The parameter file sets `scan_topic: /scan`, `base_frame: base_footprint`, `odom_frame: odom`, and `map_frame: map`. `max_laser_range: 12.0` is the LD19 vendor range, not a measurement of this unit. Other solver knobs stay at the package defaults.
 
 ## Nav2
 
-Install `ros-jazzy-navigation2` and `ros-jazzy-nav2-bringup` with the image. Not installed.
-
-The global costmap uses the slam map. The local costmap uses the laser. The controller is a differential-drive controller for a tracked chassis, after track separation and sprocket radius are measured. No velocity limits, no footprint, and no inflation radius are in this repo. Inventing them would be a guess.
+`scripts/setup-pi5.sh` installs `ros-lyrical-navigation2` and `ros-lyrical-nav2-bringup`. Bring-up does not launch Nav2. The global costmap uses the slam map. The local costmap uses the laser. The controller is a differential-drive controller for a tracked chassis, after track separation and sprocket radius are measured. No velocity limits, no footprint, and no inflation radius are in this repo.
 
 Do not send Nav2 goals until `/cmd_vel` has been shown, on a raised chassis, to match the direction map from the [motor smoke test](../bringup/index.md). Recovery behaviors that command motion stay off until that test exists.
+
+## Phase 2 IMU
+
+No IMU is in the Phase 1 bill of materials. Do not add an EKF that expects one. A later phase can add a BNO085 (UART-RVC or SPI) or an ICM-42688-P. The URDF has a commented `imu_link` for that mount. Uncomment it after the board is fitted and the offset is measured. An EKF waits on that sensor actually publishing.
+
+## Checks
+
+From a checkout, without hardware:
+
+```bash
+python3 -m pytest ros2_ws/src/nomad_motor_driver/test
+```
+
+On the Pi, after `colcon build` and `source install/setup.bash`. Lidar and TF:
+
+```bash
+ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
+```
+
+```bash
+ros2 topic hz /scan
+ros2 run tf2_tools view_frames
+```
+
+`/scan` should be `sensor_msgs/msg/LaserScan` with `frame_id` `laser_frame`. Vendor scan rate is 10 Hz. This unit is unmeasured.
+
+Motor command, chassis raised, `dry_run:=true` until the GPIO map exists. Publish faster than the 0.5 s watchdog. A single message is forced to zero when it goes stale. Ctrl-C stops the publisher, and the watchdog zeros the outputs within 0.5 s.
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
+```
+
+`linear.x` of 0.2 is inside the normalized mixer, so the duty target is `0.2 × 0.50 = 0.10`, and the ramp approaches it at 0.50 duty per second. Bench steps are on [Bring-up](../bringup/index.md).

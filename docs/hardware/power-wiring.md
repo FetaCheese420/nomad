@@ -2,9 +2,13 @@
 
 Two energy sources are on hand: 3S LiPo packs for the motors, and an Anker 737 for the Pi. A later phase runs the Pi from a buck on the same pack. The motor-voltage limit applies to both phases.
 
-!!! warning "Motor rail is not a raw 3S feed"
+!!! warning "3S is above the motor rating"
 
-    The MDD3A accepts 4–16 V on VB (Cytron MDD3A datasheet, Rev 1.0, March 2019). The ROB0128 motors are published at 6 V rated and 2–7.5 V operating (DFRobot listing, repeated by BerryBase). A 3S LiPo sits near 12.6 V full and near 11.1 V nominal: inside the driver, outside the motors. Do not put pack voltage on the motor terminals. The regulator or the pack that keeps those terminals inside 2–7.5 V is not selected. Stall current published at 6 V is 2.3 A per motor. Do not scale that number up to 3S and treat the result as a design current. Measure.
+    The MDD3A accepts 4–16 V on VB (Cytron MDD3A datasheet, Rev 1.0, March 2019). The ROB0128 motors are published at 6 V rated and 2–7.5 V operating (DFRobot listing, repeated by BerryBase). A 3S LiPo sits near 12.6 V full and near 11.1 V nominal: inside the driver, outside the motors.
+
+    Phase 1 still feeds that pack into the MDD3A. `nomad_motor_driver` enforces a hard 50% PWM duty cap, a slew-rate ramp, and a `cmd_vel` watchdog (0.5 s). At 50% the average is about 5.6 V on a nominal pack and about 6.3 V on a full pack. The pulses are still pack voltage. This is the bench policy, not a series regulator. The MDD3A test buttons command full duty and bypass the cap. Do not use them while a 3S pack is connected. A regulator that holds the terminals inside 2–7.5 V is still unselected.
+
+    Stall current published at 6 V is 2.3 A per motor. Do not scale that number up to 3S and treat the result as a design current. Measure.
 
 !!! danger "Do not power the Pi from MDD3A 5VO"
 
@@ -40,7 +44,7 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
     | --- | --- |
     | Compute | Anker 737 USB-C → Pi 5 |
     | Lidar | Pi 5 V rail → LD19 P5V |
-    | Motors | 3S LiPo → MDD3A VB → motors, after the 7.5 V limit |
+    | Motors | 3S LiPo → MDD3A VB, PWM duty capped at 50% |
     | Logic | Pi GPIO 3.3 V → M1A, M1B, M2A, M2B. Pins TBD. |
 
     The official Pi 5 supply is 5.1 V / 5 A. Whether the 737 negotiates 5 V at 5 A is unmeasured. Many USB-C banks stop at 5 V / 3 A. Boot the Pi, record the negotiated profile, and read the firmware undervoltage / throttling flag before treating Phase 1 as adequate. On Raspberry Pi OS that flag is `vcgencmd get_throttled`. Confirm the binary exists on the Ubuntu image; a missing command is not a pass.
@@ -50,12 +54,12 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
       bank["Anker 737"] --> pi["Pi 5 USB-C"]
       pi --> ld["LD19 P5V"]
       pack["3S LiPo"] --> mdd["MDD3A VB"]
-      mdd --> mot["Motors, ≤ 7.5 V"]
+      mdd --> mot["Motors, 50% duty cap"]
     ```
 
 === "Phase 2 — one 3S pack + 5 V / 5 A buck"
 
-    Not built. One pack. A buck that has not been selected makes 5 V for the Pi. The motor path is still the MDD3A, and the motors are still limited to 7.5 V. The buck does not fix the motor rail.
+    Not built. One pack. A buck that has not been selected makes 5 V for the Pi. The motor path is still the MDD3A on the 3S pack, with the same 50% duty cap, ramp, and watchdog. The buck does not fix the motor rail.
 
     | Buck requirement | Value |
     | --- | --- |
@@ -72,7 +76,7 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
       pack --> mdd["MDD3A VB"]
       buck --> pi["Pi 5 USB-C"]
       pi --> ld["LD19 P5V"]
-      mdd --> mot["Motors, ≤ 7.5 V"]
+      mdd --> mot["Motors, 50% duty cap"]
     ```
 
 ## Common ground and rails
@@ -103,7 +107,7 @@ MDD3A 5VO stays off this diagram because it stays unconnected.
 Run this with a meter before the first time any rail is energized. Ticks stay in this browser. The [build log](../build-log/index.md) is the record.
 
 - [ ] Voltage measured at the MDD3A input and written down. Stop if VB is outside 4–16 V.
-- [ ] Voltage that will appear at the motor terminals is inside 2–7.5 V. A raw 3S reading fails this item.
+- [ ] Phase 1 motor commands come only from `nomad_motor_driver` with `max_duty_cycle` at 0.50. The MDD3A test buttons stay unused on a 3S pack.
 - [ ] VB+ and VB− polarity checked at the terminal, not assumed from lead color.
 - [ ] Continuity checked between MDD3A GND and VB−. Pi GND then tied to MDD3A GND. No PWM wire fitted before that.
 - [ ] MDD3A 5VO is open. It is not tied to the Pi 5 V rail or to USB-C.
