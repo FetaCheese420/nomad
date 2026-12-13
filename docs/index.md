@@ -23,6 +23,7 @@ As of 2026-12-13. Nothing has been powered.
 
 ## Sections
 
+- [Runbook](runbook/index.md) — ordered commissioning stages, pass criteria, and browser-local progress
 - [Architecture](architecture/index.md) — block diagram, verified BOM, power and mass budgets
 - [Power and wiring](hardware/power-wiring.md) — Phase 1 vs Phase 2, common ground, pre-power-on checklist
 - [Pinout and interfaces](hardware/pinout-interfaces.md) — LD19 interface, MDD3A inputs, Pi pins TBD

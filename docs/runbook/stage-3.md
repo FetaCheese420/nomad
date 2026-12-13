@@ -1,0 +1,166 @@
+# Stage 3 — Pi 5 and ROS 2 Lyrical bring-up
+
+Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open GPIO. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical).
+
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, and `python3-lgpio`. It installs the LD19 udev rule and adds the user to `dialout` and `gpio`.
+
+### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
+
+Power the Pi from the Anker 737. Pack fuse open unless you already left it in after Stage 2, and even then do not arm a motor.
+
+```bash
+ssh nomad@nomad.local
+hostname
+lsb_release -cs
+whoami
+```
+
+!!! success "Expected result"
+
+    Hostname `nomad`, codename `resolute`, user `nomad`.
+
+??? failure "If this fails…"
+
+    - **Symptom.** The host key changed after the re-flash.
+    - **Cause.** `known_hosts` still has the previous card.
+    - **Fix.** Remove that line with `ssh-keygen -R nomad.local` and connect again. Confirm you meant to replace the card.
+    - **Symptom.** The codename is not `resolute`.
+    - **Cause.** Stage 0 was ticked on the wrong image.
+    - **Fix.** Stop. The setup script will exit. Go back to Stage 0.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.1 passed</label></p>
+
+### 3.2 Clone the repo { #step-3-clone .nomad-step data-stage="3" data-step="clone" }
+
+The setup script finds `udev/99-ld19-lidar.rules` relative to itself. Clone onto the Pi. If `scripts/setup-pi5.sh` is missing, the revision is older than this runbook.
+
+```bash
+git clone https://github.com/FetaCheese420/nomad.git ~/nomad
+cd ~/nomad
+test -f scripts/setup-pi5.sh && echo "setup script present"
+```
+
+!!! success "Expected result"
+
+    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `ros2_ws/src` contains `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`.
+
+??? failure "If this fails…"
+
+    - **Symptom.** `test -f` prints nothing.
+    - **Cause.** The default branch does not contain the script yet.
+    - **Fix.** Check out the revision this runbook came from, then run `test -f` again. Do not copy the script onto the Pi without the `udev/` directory next to it. The script installs that file.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.2 passed</label></p>
+
+### 3.3 Run the setup script { #step-3-setup .nomad-step data-stage="3" data-step="setup" }
+
+Run it as `nomad`, not as root. It calls sudo. It is idempotent. When it finishes, log out and back in so `dialout` and `gpio` apply. The script also appends `source /opt/ros/lyrical/setup.bash` to `~/.bashrc`.
+
+```bash
+cd ~/nomad
+bash scripts/setup-pi5.sh
+```
+
+New login, then:
+
+```bash
+echo "$ROS_DISTRO"
+groups
+command -v vcgencmd || echo "vcgencmd absent"
+vcgencmd get_throttled || true
+```
+
+!!! success "Expected result"
+
+    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. The undervoltage tool is recorded: either `vcgencmd get_throttled` output is in the build log, or the log says the command is absent. A missing `vcgencmd` is not a pass of the power check. It is a recorded gap.
+
+??? failure "If this fails…"
+
+    - **Symptom.** The script says it expected `resolute` and exits.
+    - **Cause.** `/etc/os-release` is not Ubuntu 26.04.
+    - **Fix.** Do not bypass the check. Reflash Stage 0.
+    - **Symptom.** `ROS_DISTRO` is empty in the new login.
+    - **Cause.** The bashrc line was not sourced. Login shells read it. `sh -c` does not.
+    - **Fix.** `source /opt/ros/lyrical/setup.bash` and confirm the bashrc contains that line once.
+    - **Symptom.** Apt cannot find `ros-lyrical-ros-base`.
+    - **Cause.** The Resolute ROS source deb did not install, or the mirror has not published that package.
+    - **Fix.** Read the "ROS apt source" lines the script prints. Compare with the [Lyrical Ubuntu install](https://docs.ros.org/en/lyrical/Installation/Ubuntu-Install-Debs.html). Do not point apt at a Jazzy noble list.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.3 passed</label></p>
+
+### 3.4 colcon build { #step-3-build .nomad-step data-stage="3" data-step="build" }
+
+Build the three NOMAD packages. Leave `ldlidar_stl_ros2` for Stage 4. The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate.
+
+```bash
+cd ~/nomad/ros2_ws
+source /opt/ros/lyrical/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+colcon list
+```
+
+!!! success "Expected result"
+
+    `colcon list` shows `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0.
+
+??? failure "If this fails…"
+
+    - **Symptom.** `colcon: command not found`.
+    - **Cause.** `ros-dev-tools` is missing, or the shell is not the login that ran the script.
+    - **Fix.** Re-run `scripts/setup-pi5.sh`. Open a new SSH session.
+    - **Symptom.** `package 'nomad_description' not found` later, after a build that looked fine.
+    - **Cause.** The workspace `install/setup.bash` was not sourced after the underlay.
+    - **Fix.** Source `/opt/ros/lyrical/setup.bash`, then `~/nomad/ros2_ws/install/setup.bash`, in that order.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.4 passed</label></p>
+
+### 3.5 Static TF { #step-3-frames .nomad-step data-stage="3" data-step="frames" }
+
+In one SSH session start the description. In a second session, with the workspace sourced, write the TF PDF.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source ~/nomad/ros2_ws/install/setup.bash
+ros2 launch nomad_description description.launch.py
+```
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source ~/nomad/ros2_ws/install/setup.bash
+ros2 run tf2_tools view_frames
+```
+
+!!! success "Expected result"
+
+    `frames.pdf` shows `base_footprint` → `base_link` → `laser_frame`, published by `robot_state_publisher`. The metres are the xacro placeholders until Stage 1's measurements replace them. `map` and `odom` are absent. That absence is correct. This stage does not fake an identity odom.
+
+??? failure "If this fails…"
+
+    - **Symptom.** `view_frames` waits and the PDF is empty.
+    - **Cause.** The launch is not running, or the second shell did not source the workspace.
+    - **Fix.** Confirm `ros2 node list` shows `robot_state_publisher`. Source both setup files. Run `view_frames` again.
+    - **Symptom.** `xacro` is not found and the launch dies.
+    - **Cause.** `ros-lyrical-xacro` is missing.
+    - **Fix.** Re-run `scripts/setup-pi5.sh`. It installs `xacro` and `robot_state_publisher`.
+    - **Symptom.** A frame named `imu_link` appears.
+    - **Cause.** The commented IMU block in the xacro was uncommented.
+    - **Fix.** Comment it again. There is no IMU in Phase 1. An EKF that expects one does not belong in this bring-up.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.5 passed</label></p>
+
+### 3.6 Stage gate { #step-3-gate .nomad-step .nomad-step--gate data-stage="3" data-step="gate" }
+
+ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started.
+
+!!! success "Expected result"
+
+    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the three packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
+
+??? failure "If this fails…"
+
+    - **Symptom.** You sourced a Jazzy underlay out of habit and `ROS_DISTRO` flipped.
+    - **Cause.** Another distro is on the machine.
+    - **Fix.** This image should have one distro. Remove the extra source line from `~/.bashrc`. The only line this stage adds is Lyrical.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 3 gate passed</label></p>

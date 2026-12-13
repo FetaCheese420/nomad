@@ -67,3 +67,138 @@ model-viewer.nomad-model-viewer {
   border-radius: 4px;
   background: var(--md-code-bg-color);
 }
+
+.nomad-progress {
+  margin: 0 0 1.2rem;
+}
+
+.nomad-progress__label {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color);
+}
+
+.nomad-progress__track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--md-default-fg-color--lightest);
+  overflow: hidden;
+}
+
+.nomad-progress__fill {
+  height: 100%;
+  width: 0;
+  background: var(--md-accent-fg-color);
+  border-radius: inherit;
+}
+
+.nomad-runbook-stages {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+.nomad-runbook-stages li {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 4px;
+  background: var(--md-code-bg-color);
+}
+
+.nomad-runbook-stages li .nomad-progress {
+  margin: 0.45rem 0 0;
+}
+
+.nomad-runbook-stages .nomad-progress__label {
+  font-weight: 500;
+  color: var(--md-default-fg-color--light);
+}
+
+.nomad-runbook-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0 0.8rem;
+}
+
+.nomad-button {
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+}
+
+.nomad-button:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.nomad-button:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.nomad-runbook-import input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+.nomad-runbook-status {
+  min-height: 1.2em;
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.nomad-pass {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.8rem 0 1.4rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--md-accent-fg-color);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--md-code-bg-color);
+}
+
+.nomad-pass label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.nomad-pass input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--md-accent-fg-color);
+}
+
+.nomad-pass input:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+h3.nomad-step--gate {
+  margin-top: 1.6rem;
+  padding-left: 0.65rem;
+  border-left: 4px solid var(--md-accent-fg-color);
+}

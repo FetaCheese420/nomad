@@ -39,6 +39,7 @@ theme:
     repo: fontawesome/brands/github
 
 markdown_extensions:
+  - attr_list
   - admonition
   - pymdownx.details
   - pymdownx.highlight
@@ -65,9 +66,19 @@ extra_css:
 
 extra_javascript:
   - javascripts/tasklist.js
+  - javascripts/runbook.js
 
 nav:
   - Overview: index.md
+  - Runbook:
+      - Overview: runbook/index.md
+      - "Stage 0 — Bench prep": runbook/stage-0.md
+      - "Stage 1 — Mechanical": runbook/stage-1.md
+      - "Stage 2 — Power gate": runbook/stage-2.md
+      - "Stage 3 — Pi and ROS": runbook/stage-3.md
+      - "Stage 4 — LD19": runbook/stage-4.md
+      - "Stage 5 — Motors": runbook/stage-5.md
+      - "Stage 6 — First map": runbook/stage-6.md
   - Architecture: architecture/index.md
   - Hardware:
       - Power and wiring: hardware/power-wiring.md

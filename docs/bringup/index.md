@@ -1,6 +1,6 @@
 # Bring-up
 
-Nothing in this list has been executed. The Pi, chassis, and MDD3A are not in hand. The LD19 is in hand and has not been powered. Order of operations: image and ROS, software checks that do not need hardware, lidar on the bench, then motors with the chassis raised. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
+Nothing in this list has been executed. The Pi, chassis, and MDD3A are not in hand. The LD19 is in hand and has not been powered. The ordered procedure is the [commissioning runbook](../runbook/index.md). This page stays the reference for the same checks. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
 
 The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is the distro, LTS until May 2031. The Pi has 4 GB and runs `ros-lyrical-ros-base`, not the desktop variant. RViz stays off the Pi.
 

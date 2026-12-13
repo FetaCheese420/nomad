@@ -14,4 +14,5 @@ Newest entry first. Bench measurements go here. Vendor figures stay on the [arch
 - `ros2_ws/src` holds `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`. `scripts/setup-pi5.sh` is the Pi provisioning script. The script has not been run. The workspace has not been built on a Pi.
 - Phase 1 motor policy, because the 3S pack is above the 7.5 V motor rating: hard 50% PWM cap, slew-rate ramp, `cmd_vel` watchdog at 0.5 s. Not exercised on hardware. URDF origins are provisional until assembly.
 - Phase 1 odometry is laser scan matching. No wheel encoders. No IMU. Optional later IMU is a BNO085 (UART-RVC or SPI) or an ICM-42688-P.
+- Commissioning runbook added under `docs/runbook/`. Reference pages stay in place. No stage has been executed.
 - Still open: GPIO assignments, motor-terminal regulator, as-built mass (LD19 remains the vendor 47 g), current under load.
