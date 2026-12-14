@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<robot name="nomad" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!--
+    PROVISIONAL GEOMETRY. Verify after the chassis, Pi, and case are assembled
+    (parts expected 2026-12-14). Units are meters and radians.
+
+    The box uses the ROB0128 listing envelope, 225 x 220 x 108 mm. That listing
+    is not a measurement of this chassis. base_link_z is half of that published
+    height so the box sits on base_footprint. laser_* is a placeholder mast.
+    Optical-center height, fore-aft offset, and the 0-2 degree vendor pitch
+    are unmeasured.
+  -->
+  <xacro:property name="chassis_length" value="0.225"/>
+  <xacro:property name="chassis_width" value="0.220"/>
+  <xacro:property name="chassis_height" value="0.108"/>
+  <xacro:property name="base_link_z" value="0.054"/>
+  <xacro:property name="laser_x" value="0.0"/>
+  <xacro:property name="laser_y" value="0.0"/>
+  <xacro:property name="laser_z" value="0.10"/>
+
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${base_link_z}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <link name="laser_frame"/>
+
+  <joint name="base_link_to_laser_frame" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <origin xyz="${laser_x} ${laser_y} ${laser_z}" rpy="0 0 0"/>
+  </joint>
+
+  <!--
+    Phase 2 IMU. Not in the Phase 1 bill of materials. Uncomment after the
+    board is mounted and this origin is measured. Candidates are a BNO085
+    on UART-RVC or SPI, or an ICM-42688-P.
+  <link name="imu_link"/>
+  <joint name="base_link_to_imu_link" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  -->
+</robot>

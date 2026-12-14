@@ -1,0 +1,5 @@
+# youyeetoo FHL-LD19 USB-UART adapter.
+# CP2102 VID:PID is 10c4:ea60. Confirm with `lsusb` on the adapter in this kit
+# before trusting the symlink. Other Silicon Labs devices share this ID; if more
+# than one matches, add ATTRS{serial} from `udevadm info -a` on the tty.
+SUBSYSTEM=="tty", KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="ld19", MODE="0660", GROUP="dialout"

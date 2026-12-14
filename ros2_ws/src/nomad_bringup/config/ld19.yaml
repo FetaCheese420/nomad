@@ -1,0 +1,12 @@
+LD19:
+  ros__parameters:
+    use_sim_time: false
+    product_name: LDLiDAR_LD19
+    topic_name: scan
+    frame_id: laser_frame
+    port_name: /dev/ld19
+    port_baudrate: 230400
+    laser_scan_dir: true
+    enable_angle_crop_func: false
+    angle_crop_min: 135.0
+    angle_crop_max: 225.0
