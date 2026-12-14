@@ -31,6 +31,10 @@ updates:
           - "*"
     # ament setup.py only lists setuptools. ROS dependencies are installed
     # with rosdep, so those packages are outside this pip scan.
+    # Hash locks are requirements-*.txt compiled from requirements-*.in.
+    # Dependabot recompiles a .txt lock from the matching .in file. It does
+    # not fetch a .lock suffix (file fetcher keeps .txt and .in only).
+    # requirements-*.lock is a symlink to the .txt file CI installs.
     exclude-paths:
       - "ros2_ws/**"
     ignore:
@@ -48,15 +52,34 @@ updates:
       - dependency-name: mkdocs-material
         update-types:
           - version-update:semver-major
-      # ruff is pinned <1 in requirements-ci.txt.
+      # ruff is pinned <1 in requirements-ci.in.
       - dependency-name: ruff
         update-types:
           - version-update:semver-major
-      # yamllint is pinned <2 in requirements-ci.txt.
+      # yamllint is pinned <2 in requirements-ci.in.
       - dependency-name: yamllint
         update-types:
           - version-update:semver-major
-      # PyYAML is pinned <7 in requirements-ci.txt.
+      # PyYAML is pinned <7 in requirements-ci.in.
       - dependency-name: PyYAML
         update-types:
           - version-update:semver-major
+
+  # Updates docker/Dockerfile. Workflow container: keys are not scanned
+  # (dependabot-core issue 5819). scripts/check_supply_chain.py requires
+  # ci.yml to carry the same ros:lyrical index digest. The lyrical tag is a
+  # distro codename; Dependabot still refreshes its digest.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    groups:
+      docker:
+        patterns:
+          - "*"

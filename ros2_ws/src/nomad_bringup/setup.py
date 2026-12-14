@@ -14,6 +14,10 @@ setup(
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
         (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
+        (
+            os.path.join('share', package_name, 'bags', 'ld19_synth'),
+            glob('bags/ld19_synth/*'),
+        ),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

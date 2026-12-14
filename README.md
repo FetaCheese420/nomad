@@ -19,7 +19,7 @@ Documentation: <https://fetacheese420.github.io/nomad/>
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-docs.txt
+pip install --require-hashes -r requirements-docs.lock
 zensical serve
 ```
 
@@ -45,18 +45,29 @@ GitHub Pages deploys from `main` via [`.github/workflows/ci.yml`](.github/workfl
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request, on pushes to `main`, and on `workflow_dispatch`. A failure names the file, the line, and the reason. Deploy runs only for a push to `main`.
 
-`ros:lyrical` is the official image. It is Ubuntu 26.04.1 LTS (Resolute) with ROS 2 Lyrical (`ROS_DISTRO=lyrical`).
+The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch index digest in [`docker/Dockerfile`](docker/Dockerfile). That index contains `linux/amd64` and `linux/arm64`. It is Ubuntu 26.04 with ROS 2 Lyrical (`ROS_DISTRO=lyrical`). Dependabot's docker ecosystem updates the Dockerfile. It does not edit a workflow `container:` key, so [`scripts/check_supply_chain.py`](scripts/check_supply_chain.py) fails if `ci.yml` and the Dockerfile disagree.
 
-Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros`, `urdf`, `launch`, `params`, `ruff`, `shellcheck`, `yamllint`, and `actionlint`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `shellcheck`, `yamllint`, and `actionlint`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
 
-Reproduce each job from the repository root.
+`ros`, `urdf`, `launch`, and `sil` each run on `ubuntu-24.04` (`x86_64`) and `ubuntu-24.04-arm` (`arm64`). Both architectures are required.
+
+Reproduce each job from the repository root. ROS snippets start with the image pin from `docker/Dockerfile`.
+
+Python jobs install the hash lock with `--require-hashes`. `requirements-docs.in` and `requirements-ci.in` keep the upper bounds. `requirements-docs.txt` and `requirements-ci.txt` are the `pip-compile --generate-hashes` output. `requirements-docs.lock` and `requirements-ci.lock` are symlinks to those files. Dependabot's pip updater recompiles a `*.txt` lock from the matching `*.in` file and does not fetch a `.lock` suffix, so CI installs the symlink and still tracks the file Dependabot updates. Regenerate from a venv:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install pip-tools
+bash scripts/lock_requirements.sh
+```
 
 `zensical` and `mkdocs`:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-docs.txt
+pip install --require-hashes -r requirements-docs.lock
 zensical build --strict
 NO_MKDOCS_2_WARNING=1 mkdocs build --strict
 ```
@@ -70,10 +81,11 @@ docker run --rm -v "$PWD":/work -w /work lycheeverse/lychee \
   --scheme http --scheme https .
 ```
 
-`ros` builds in `ros:lyrical`, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The 23 motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules.
+`ros` builds in the pinned image, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The 23 motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules. The SIL launch test is not in `test/`, so this job does not collect it.
 
 ```bash
-docker run --rm -v "$PWD":/ws -w /ws ros:lyrical bash -lc '
+image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)
+docker run --rm -v "$PWD":/ws -w /ws "$image" bash -lc '
 set -euo pipefail
 set +u
 source /opt/ros/lyrical/setup.bash
@@ -91,7 +103,8 @@ colcon test-result --verbose
 `urdf`:
 
 ```bash
-docker run --rm -v "$PWD":/ws -w /ws ros:lyrical bash -lc '
+image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)
+docker run --rm -v "$PWD":/ws -w /ws "$image" bash -lc '
 set -euo pipefail
 apt-get update
 apt-get install -y ros-lyrical-xacro
@@ -104,24 +117,48 @@ bash scripts/check_urdf.sh ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
 
 `launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
 
+`sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because `ldlidar_stl_ros2` is not in the image and is not vendored. `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, slewed at 0.50 duty/s, and zero within 0.5 s after `cmd_vel` stops. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
+
+```bash
+image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)
+docker run --rm -v "$PWD":/ws -w /ws "$image" bash -lc '
+set -euo pipefail
+set +u
+source /opt/ros/lyrical/setup.bash
+set -u
+apt-get update
+rosdep update
+rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro lyrical --skip-keys slam_toolbox
+cd ros2_ws
+colcon build --event-handlers console_direct+ --symlink-install
+set +u
+source install/setup.bash
+set -u
+cd /ws
+timeout 240 python3 -m pytest ros2_ws/src/nomad_bringup/sil/test_bringup.py --tb=short -ra
+'
+```
+
 `params`:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-ci.txt
+pip install --require-hashes -r requirements-ci.lock
 python3 scripts/check_params.py
 ```
 
 `ruff`, `shellcheck`, `yamllint`, and `actionlint`:
 
 ```bash
-pip install -r requirements-ci.txt
+pip install --require-hashes -r requirements-ci.lock
 ruff check --output-format=github .
 ruff format --check .
 shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
-  scripts/check_urdf.sh scripts/check_launch.sh
+  scripts/check_urdf.sh scripts/check_launch.sh \
+  scripts/lock_requirements.sh
 yamllint -f parsable .github mkdocs.yml ros2_ws/src/nomad_bringup/config
+python3 scripts/check_supply_chain.py
 actionlint -color
 ```
 

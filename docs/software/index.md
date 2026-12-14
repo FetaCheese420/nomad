@@ -24,6 +24,8 @@ The ROB0128 motors are rated 6 V, operating 2–7.5 V. The motor pack is a 3S Li
 
 `dry_run` defaults to true. The node logs pin duties and does not open GPIO. BCM numbers in the yaml are `-1` until the [pinout](../hardware/pinout-interfaces.md) table is filled in. M1 is the left track and M2 is the right track until the smoke test says otherwise. `invert_left` and `invert_right` flip one side.
 
+Each control cycle also publishes `std_msgs/Float32MultiArray` on `~/duty` (`/nomad_motor_driver/duty`). The four values are left A, left B, right A, and right B. That is the commanded duty, not a measured current. The SIL test reads it.
+
 PWM is `lgpio.tx_pwm` at 20 kHz on four GPIOs. That is the MDD3A maximum. The Pi 5 hardware PWM overlay has two channels, and this driver needs four. `gpio_chip` defaults to 4 (RP1). Confirm it on the image.
 
 ## Node graph

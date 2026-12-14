@@ -21,15 +21,23 @@
 # THE SOFTWARE.
 
 
-"""Subscribe to ``cmd_vel`` and step the MDD3A shaper on a fixed-rate timer."""
+"""
+Subscribe to ``cmd_vel`` and step the MDD3A shaper on a fixed-rate timer.
+
+Every control cycle publishes ``std_msgs/Float32MultiArray`` on ``~/duty``
+(``/nomad_motor_driver/duty``). The four values are left A, left B, right A,
+and right B, each in ``[0, max_duty_cycle]``. That is the commanded duty, not
+a measured current.
+"""
 
 from __future__ import annotations
 
 from geometry_msgs.msg import Twist
-from nomad_motor_driver.controller import DriveController
+from nomad_motor_driver.controller import DriveController, DriveOutput
 from nomad_motor_driver.gpio_backend import DryRunBackend, GpioPins, LgpioBackend
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import Float32MultiArray
 
 
 def _as_bool(value: object) -> bool:
@@ -86,6 +94,7 @@ class MotorNode(Node):
             )
         self._backend.start()
         try:
+            self._duty_pub = self.create_publisher(Float32MultiArray, '~/duty', 10)
             self.create_subscription(Twist, 'cmd_vel', self._on_cmd, 10)
             self.create_timer(1.0 / rate_hz, self._on_timer)
         except Exception:
@@ -104,8 +113,20 @@ class MotorNode(Node):
     def _on_cmd(self, msg: Twist) -> None:
         self._controller.set_command(msg.linear.x, msg.angular.z, self._now())
 
+    def _publish_duty(self, output: DriveOutput) -> None:
+        duty = Float32MultiArray()
+        duty.data = [
+            float(output.left.a),
+            float(output.left.b),
+            float(output.right.a),
+            float(output.right.b),
+        ]
+        self._duty_pub.publish(duty)
+
     def _on_timer(self) -> None:
-        self._backend.write(self._controller.step(self._now()))
+        output = self._controller.step(self._now())
+        self._publish_duty(output)
+        self._backend.write(output)
 
     def release(self) -> None:
         self._backend.stop()

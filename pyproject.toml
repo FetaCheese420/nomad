@@ -25,11 +25,16 @@ known-third-party = [
     "geometry_msgs",
     "launch",
     "launch_ros",
+    "launch_testing",
     "nomad_bringup",
     "nomad_description",
     "nomad_motor_driver",
     "pytest",
     "rclpy",
+    "rosbag2_py",
+    "sensor_msgs",
+    "std_msgs",
+    "tf2_ros",
 ]
 
 [tool.ruff.format]
