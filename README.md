@@ -47,23 +47,11 @@ GitHub Pages deploys from `main` via [`.github/workflows/ci.yml`](.github/workfl
 
 `ros:lyrical` is the official image. It is Ubuntu 26.04.1 LTS (Resolute) with ROS 2 Lyrical (`ROS_DISTRO=lyrical`).
 
-Mark these status checks required in branch protection. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
-
-- `ci / zensical`
-- `ci / mkdocs`
-- `ci / links`
-- `ci / ros`
-- `ci / urdf`
-- `ci / launch`
-- `ci / params`
-- `ci / ruff`
-- `ci / shellcheck`
-- `ci / yamllint`
-- `ci / actionlint`
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros`, `urdf`, `launch`, `params`, `ruff`, `shellcheck`, `yamllint`, and `actionlint`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
 
 Reproduce each job from the repository root.
 
-`ci / zensical` and `ci / mkdocs`:
+`zensical` and `mkdocs`:
 
 ```bash
 python3 -m venv .venv
@@ -73,7 +61,7 @@ zensical build --strict
 NO_MKDOCS_2_WARNING=1 mkdocs build --strict
 ```
 
-`ci / links` uses [lychee-action](https://github.com/lycheeverse/lychee-action). It checks `http` and `https` URLs, retries, and accepts 200-299 and HTTP 429. Loopback URLs are excluded. `www.raspberrypi.com` is excluded because it returns 403 to link checkers. Internal links are the strict builds above.
+`links` uses [lychee-action](https://github.com/lycheeverse/lychee-action). It checks `http` and `https` URLs, retries, and accepts 200-299 and HTTP 429. Loopback URLs are excluded. `www.raspberrypi.com` is excluded because it returns 403 to link checkers. Internal links are the strict builds above.
 
 ```bash
 docker run --rm -v "$PWD":/work -w /work lycheeverse/lychee \
@@ -82,7 +70,7 @@ docker run --rm -v "$PWD":/work -w /work lycheeverse/lychee \
   --scheme http --scheme https .
 ```
 
-`ci / ros` builds in `ros:lyrical`, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The 23 motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules.
+`ros` builds in `ros:lyrical`, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The 23 motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules.
 
 ```bash
 docker run --rm -v "$PWD":/ws -w /ws ros:lyrical bash -lc '
@@ -100,7 +88,7 @@ colcon test-result --verbose
 '
 ```
 
-`ci / urdf`:
+`urdf`:
 
 ```bash
 docker run --rm -v "$PWD":/ws -w /ws ros:lyrical bash -lc '
@@ -114,9 +102,9 @@ bash scripts/check_urdf.sh ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
 '
 ```
 
-`ci / launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
+`launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
 
-`ci / params`:
+`params`:
 
 ```bash
 python3 -m venv .venv
@@ -125,7 +113,7 @@ pip install -r requirements-ci.txt
 python3 scripts/check_params.py
 ```
 
-`ci / ruff`, `ci / shellcheck`, `ci / yamllint`, and `ci / actionlint`:
+`ruff`, `shellcheck`, `yamllint`, and `actionlint`:
 
 ```bash
 pip install -r requirements-ci.txt
