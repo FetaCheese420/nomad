@@ -25,12 +25,10 @@ NO_MKDOCS_2_WARNING=1 mkdocs serve
 
 Open <http://127.0.0.1:8000/>.
 
-The same strict build CI runs:
+CI runs the same strict build. `NO_MKDOCS_2_WARNING=1` only mutes Material's MkDocs 2.0 banner. `--strict` still fails on every real build warning.
 
 ```bash
-NO_MKDOCS_2_WARNING=1 mkdocs build --strict
+mkdocs build --strict
 ```
-
-`NO_MKDOCS_2_WARNING` silences a Material for MkDocs notice about MkDocs 2. With `--strict`, that notice fails the build.
 
 GitHub Pages deploys from `main` via [`.github/workflows/docs.yml`](.github/workflows/docs.yml). In the repository settings, set Pages to **GitHub Actions**.

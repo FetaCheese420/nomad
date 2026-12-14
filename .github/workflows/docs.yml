@@ -33,6 +33,7 @@ jobs:
         run: pip install -r requirements-docs.txt
 
       - name: Build site
+        # NO_MKDOCS_2_WARNING=1 only mutes Material's MkDocs 2.0 banner. --strict still fails on every real build warning.
         run: NO_MKDOCS_2_WARNING=1 mkdocs build --strict
 
       - name: Configure Pages
