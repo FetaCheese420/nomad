@@ -33,7 +33,6 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description() -> LaunchDescription:
-    this is not valid python
     urdf = os.path.join(
         get_package_share_directory('nomad_description'),
         'urdf',

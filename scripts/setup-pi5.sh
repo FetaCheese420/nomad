@@ -3,7 +3,6 @@
 # Idempotent: apt installs, the udev rule, group membership, and the bashrc
 # line can be applied again. Run as the login user. The script calls sudo.
 set -euo pipefail
-echo $unquoted_break
 
 if [[ "${EUID}" -eq 0 ]]; then
   echo "Run this as the login user, not root. It calls sudo itself." >&2

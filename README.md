@@ -12,8 +12,6 @@ python3 -m pytest ros2_ws/src/nomad_motor_driver/test
 
 Owner: [FetaCheese420](https://github.com/FetaCheese420)
 
-Broken external link for the CI proof: <https://example.invalid/nomad-ci-proof>
-
 Documentation: <https://fetacheese420.github.io/nomad/>
 
 ## Preview the docs

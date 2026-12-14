@@ -33,5 +33,3 @@ As of 2026-12-13. Nothing has been powered.
 - [Build log](build-log/index.md) — dated record
 
 Published docs: <https://fetacheese420.github.io/nomad/>
-
-[Missing page](missing-page.md)
