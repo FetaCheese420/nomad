@@ -1,5 +1,6 @@
-# MkDocs
+# MkDocs / Zensical
 site/
+.cache/
 
 # Python
 __pycache__/

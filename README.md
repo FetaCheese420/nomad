@@ -20,15 +20,23 @@ Documentation: <https://fetacheese420.github.io/nomad/>
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-docs.txt
-NO_MKDOCS_2_WARNING=1 mkdocs serve
+zensical serve
 ```
 
 Open <http://127.0.0.1:8000/>.
 
-CI runs the same strict build. `NO_MKDOCS_2_WARNING=1` only mutes Material's MkDocs 2.0 banner. `--strict` still fails on every real build warning.
+GitHub Pages publishes the Zensical build from `mkdocs.yml`. The same strict build CI runs:
 
 ```bash
-mkdocs build --strict
+zensical build --strict
+```
+
+`zensical build --strict` exits non-zero when validation finds a broken link, a missing image, or another issue. Without `--strict`, those stay warnings and the build still exits 0.
+
+MkDocs stays a compatibility check until Zensical is stable. `NO_MKDOCS_2_WARNING=1` only mutes Material's MkDocs 2.0 banner. `--strict` still fails on every real build warning.
+
+```bash
+NO_MKDOCS_2_WARNING=1 mkdocs build --strict
 ```
 
 GitHub Pages deploys from `main` via [`.github/workflows/docs.yml`](.github/workflows/docs.yml). In the repository settings, set Pages to **GitHub Actions**.
