@@ -1,16 +1,36 @@
+# Copyright 2026 FetaCheese420
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+
 """Mixing, 50% duty cap, ramp, watchdog, and MDD3A pin mapping."""
 
 import math
 
-import pytest
-
 from nomad_motor_driver.controller import (
     DriveController,
     DriveOutput,
-    PinPair,
     map_mdd3a,
     mix_skid,
+    PinPair,
 )
+import pytest
 
 _STOPPED = DriveOutput(PinPair(0.0, 0.0), PinPair(0.0, 0.0))
 
@@ -27,6 +47,8 @@ def _reach(linear_x: float, angular_z: float, **kwargs: object) -> DriveOutput:
 
 
 class TestMix:
+    """Skid mix sign and scale."""
+
     def test_forward_and_reverse(self) -> None:
         assert mix_skid(0.4, 0.0) == pytest.approx((0.4, 0.4))
         assert mix_skid(-0.4, 0.0) == pytest.approx((-0.4, -0.4))
@@ -44,6 +66,8 @@ class TestMix:
 
 
 class TestDutyCap:
+    """50 percent duty cap on a 3S pack."""
+
     def test_default_cap_is_half(self) -> None:
         assert DriveController().max_duty_cycle == pytest.approx(0.50)
 
@@ -76,6 +100,8 @@ class TestDutyCap:
 
 
 class TestRamp:
+    """Duty slew limit."""
+
     def test_first_step_does_not_jump(self) -> None:
         ctrl = DriveController(max_duty_delta_per_sec=100.0)
         ctrl.set_command(1.0, 0.0, 0.0)
@@ -130,6 +156,8 @@ class TestRamp:
 
 
 class TestWatchdog:
+    """Command timeout forces both channels to zero."""
+
     def test_no_command_stays_stopped(self) -> None:
         assert DriveController().step(10.0) == _STOPPED
 
@@ -169,6 +197,8 @@ class TestWatchdog:
 
 
 class TestMdd3aMapping:
+    """Signed duty to the two MDD3A inputs."""
+
     def test_sign_selects_the_pin(self) -> None:
         assert map_mdd3a(0.4) == PinPair(0.4, 0.0)
         assert map_mdd3a(-0.4) == PinPair(0.0, 0.4)

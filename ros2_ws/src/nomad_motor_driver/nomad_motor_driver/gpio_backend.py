@@ -1,3 +1,24 @@
+# Copyright 2026 FetaCheese420
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+
 """MDD3A outputs. ``LgpioBackend`` talks to the Pi 5; ``DryRunBackend`` does not."""
 
 from __future__ import annotations
@@ -29,11 +50,11 @@ class GpioPins:
         pins = self.as_tuple()
         if any(pin < 0 for pin in pins):
             raise ValueError(
-                "GPIO pins are unset. Assign gpio_m1a, gpio_m1b, gpio_m2a, and "
-                "gpio_m2b before leaving dry-run."
+                'GPIO pins are unset. Assign gpio_m1a, gpio_m1b, gpio_m2a, and '
+                'gpio_m2b before leaving dry-run.'
             )
         if len(set(pins)) != len(pins):
-            raise ValueError("GPIO pin numbers must be unique")
+            raise ValueError('GPIO pin numbers must be unique')
 
     def as_tuple(self) -> tuple[int, int, int, int]:
         return (self.m1a, self.m1b, self.m2a, self.m2b)
@@ -54,15 +75,15 @@ class DryRunBackend:
 
     def write(self, output: DriveOutput) -> None:
         if not self.started:
-            raise RuntimeError("dry-run backend is not started")
+            raise RuntimeError('dry-run backend is not started')
         if self.stopped:
             return
         self.writes.append(output)
         if output != self.output and self._log is not None:
             self._log(
-                "dry-run "
-                f"L({output.left.a:.3f},{output.left.b:.3f}) "
-                f"R({output.right.a:.3f},{output.right.b:.3f})"
+                'dry-run '
+                f'L({output.left.a:.3f},{output.left.b:.3f}) '
+                f'R({output.right.a:.3f},{output.right.b:.3f})'
             )
         self.output = output
 
@@ -78,11 +99,11 @@ class LgpioBackend:
 
     def __init__(self, pins: GpioPins, pwm_hz: int = _MAX_PWM_HZ, chip: int = 4) -> None:
         if not isinstance(pins, GpioPins):
-            raise TypeError("pins must be a GpioPins")
+            raise TypeError('pins must be a GpioPins')
         if not 0 < int(pwm_hz) <= _MAX_PWM_HZ:
-            raise ValueError(f"pwm_hz must be in (0, {_MAX_PWM_HZ}]")
+            raise ValueError(f'pwm_hz must be in (0, {_MAX_PWM_HZ}]')
         if int(chip) < 0:
-            raise ValueError("gpio chip must be >= 0")
+            raise ValueError('gpio chip must be >= 0')
         self._pins = pins
         self._pwm_hz = int(pwm_hz)
         self._chip = int(chip)
@@ -105,7 +126,7 @@ class LgpioBackend:
 
     def write(self, output: DriveOutput) -> None:
         if not self._started:
-            raise RuntimeError("GPIO backend is not started")
+            raise RuntimeError('GPIO backend is not started')
         if self._handle is None:
             return
         self._pwm(self._pins.m1a, output.left.a)

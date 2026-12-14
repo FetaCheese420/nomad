@@ -9,6 +9,7 @@ copyright: "Copyright &copy; 2026 FetaCheese420"
 
 theme:
   name: material
+  variant: classic
   language: en
   font: false
   palette:

@@ -1,0 +1,359 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  zensical:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+
+      - name: Install docs dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-docs.txt
+
+      - name: Build site
+        run: |
+          set -euo pipefail
+          bash scripts/gate.sh "zensical build --strict" zensical build --strict
+
+      - name: Configure Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  mkdocs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+
+      - name: Install docs dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-docs.txt
+
+      - name: MkDocs compatibility build
+        # NO_MKDOCS_2_WARNING=1 only mutes Material's MkDocs 2.0 banner.
+        # --strict still fails on every real build warning.
+        run: |
+          set -euo pipefail
+          bash scripts/gate.sh "mkdocs build --strict" \
+            env NO_MKDOCS_2_WARNING=1 mkdocs build --strict
+
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: External links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: true
+          lycheeVersion: v0.24.2
+          # raspberrypi.com returns 403 to link checkers, including a browser
+          # user agent. Humans can still open the URL in the docs.
+          args: >-
+            --no-progress
+            --max-retries 6
+            --retry-wait-time 2
+            --accept 200..=299,429
+            --exclude-loopback
+            --exclude ^https://www\.raspberrypi\.com/
+            --scheme http
+            --scheme https
+            .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  ros:
+    runs-on: ubuntu-latest
+    container: ros:lyrical
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          # ROS setup.bash reads optional variables that are unset here.
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set -u
+          rosdep update
+          rosdep install --from-paths ros2_ws/src --ignore-src -y \
+            --rosdistro lyrical
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set -u
+          cd ros2_ws
+          # ament_python has no compiler. PYTHONWARNINGS=error is not usable:
+          # colcon runs setup.py, and setuptools emits DeprecationWarnings from
+          # its own submodules. The filter anchors the module name, so a prefix
+          # cannot ignore them. ruff and the ament linters are the Python gates.
+          colcon build --event-handlers console_direct+ --symlink-install
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          echo "::add-matcher::.github/matchers/python.json"
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set -u
+          cd ros2_ws
+          set +e
+          # setuptools no longer keeps tests_require, so name the runner.
+          colcon test --event-handlers console_direct+ --python-testing pytest
+          test_status=$?
+          colcon test-result --verbose | tee /tmp/colcon-test-result.txt
+          result_status=${PIPESTATUS[0]}
+          set -e
+          text=$(cat /tmp/colcon-test-result.txt)
+          {
+            if [[ $test_status -ne 0 || $result_status -ne 0 ]]; then
+              echo "### colcon test failed"
+            else
+              echo "### colcon test passed"
+            fi
+            echo
+            echo '```'
+            echo "$text"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -E '[1-9][0-9]* skipped' /tmp/colcon-test-result.txt; then
+            echo "Linter tests must run. A test was skipped." >&2
+            exit 1
+          fi
+          if [[ $test_status -ne 0 || $result_status -ne 0 ]]; then
+            exit 1
+          fi
+
+  urdf:
+    runs-on: ubuntu-latest
+    container: ros:lyrical
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check URDF
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y ros-lyrical-xacro
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set -u
+          bash scripts/gate.sh "xacro and check_urdf" \
+            bash scripts/check_urdf.sh \
+            ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
+
+  launch:
+    runs-on: ubuntu-latest
+    container: ros:lyrical
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install and build
+        run: |
+          set -euo pipefail
+          apt-get update
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set -u
+          rosdep update
+          # --show-args does not start slam_toolbox. The ros job installs it.
+          rosdep install --from-paths ros2_ws/src --ignore-src -y \
+            --rosdistro lyrical --skip-keys slam_toolbox
+          cd ros2_ws
+          colcon build --event-handlers console_direct+ --symlink-install
+
+      - name: Parse launch files
+        run: |
+          set -euo pipefail
+          set +u
+          # shellcheck disable=SC1091
+          source /opt/ros/lyrical/setup.bash
+          set +u
+          # shellcheck disable=SC1091
+          source ros2_ws/install/setup.bash
+          set -u
+          bash scripts/gate.sh "ros2 launch --show-args" \
+            bash scripts/check_launch.sh \
+            nomad_description description.launch.py \
+            nomad_bringup bringup.launch.py
+
+  params:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Load parameter YAML
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-ci.txt
+          bash scripts/gate.sh "parameter YAML" python3 scripts/check_params.py
+
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Ruff
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-ci.txt
+          fail=0
+          bash scripts/gate.sh "ruff check" \
+            ruff check --output-format=github . || fail=1
+          bash scripts/gate.sh "ruff format" ruff format --check . || fail=1
+          exit "$fail"
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shellcheck
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          echo "::add-matcher::.github/matchers/shellcheck.json"
+          bash scripts/gate.sh "shellcheck" \
+            shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
+            scripts/check_urdf.sh scripts/check_launch.sh
+
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Yamllint
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-ci.txt
+          echo "::add-matcher::.github/matchers/yamllint.json"
+          bash scripts/gate.sh "yamllint" \
+            yamllint -f parsable .github mkdocs.yml \
+            ros2_ws/src/nomad_bringup/config
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Actionlint
+        run: |
+          set -euo pipefail
+          version=1.7.7
+          curl -fsSL -o /tmp/actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz"
+          tar -C /tmp -xzf /tmp/actionlint.tar.gz actionlint
+          echo "::add-matcher::.github/matchers/actionlint.json"
+          bash scripts/gate.sh "actionlint" /tmp/actionlint -color
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - zensical
+      - mkdocs
+      - links
+      - ros
+      - urdf
+      - launch
+      - params
+      - ruff
+      - shellcheck
+      - yamllint
+      - actionlint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

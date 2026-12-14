@@ -1,0 +1,37 @@
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+extend-exclude = [".venv", "site", ".cache"]
+
+[tool.ruff.lint]
+# E/F match pycodestyle and pyflakes. I matches ament_flake8 import order when
+# first-party packages are listed as third-party, because ament_flake8's
+# bundled config sets no application-import-names.
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+# ament_flake8 I101 sorts imported names alphabetically, ignoring case and
+# not grouping classes ahead of functions.
+case-sensitive = false
+force-sort-within-sections = true
+order-by-type = false
+known-first-party = []
+known-third-party = [
+    "ament_copyright",
+    "ament_flake8",
+    "ament_index_python",
+    "ament_pep257",
+    "ament_xmllint",
+    "geometry_msgs",
+    "launch",
+    "launch_ros",
+    "nomad_bringup",
+    "nomad_description",
+    "nomad_motor_driver",
+    "pytest",
+    "rclpy",
+]
+
+[tool.ruff.format]
+quote-style = "single"
+docstring-code-format = false

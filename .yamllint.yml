@@ -1,0 +1,13 @@
+extends: default
+
+rules:
+  line-length:
+    max: 120
+  # GitHub Actions, mkdocs.yml, and ROS param files are valid YAML without a
+  # leading ---. The marker does not change how those tools parse the file.
+  document-start: disable
+  # ROS params and workflow triggers use YAML 1.1 booleans (true, false, on).
+  # yamllint's default truthy rule forbids those values.
+  truthy:
+    allowed-values: ["true", "false", "on", "off", "yes", "no"]
+    check-keys: false

@@ -11,6 +11,7 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# /etc/os-release is provided by Ubuntu at runtime and is not in this repo.
 # shellcheck disable=SC1091
 . /etc/os-release
 codename="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
