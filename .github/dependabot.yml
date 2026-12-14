@@ -1,0 +1,62 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      pip:
+        patterns:
+          - "*"
+    # ament setup.py only lists setuptools. ROS dependencies are installed
+    # with rosdep, so those packages are outside this pip scan.
+    exclude-paths:
+      - "ros2_ws/**"
+    ignore:
+      # zensical is pinned <0.2. Dependabot reads 0.x as major.minor.patch,
+      # so 0.2.0 is a minor bump. Ignore minor and major to hold that cap.
+      - dependency-name: zensical
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # mkdocs is pinned <2. A 2.0 release is the breaking bump.
+      - dependency-name: mkdocs
+        update-types:
+          - version-update:semver-major
+      # mkdocs-material is pinned <10. A 10.0 release is the breaking bump.
+      - dependency-name: mkdocs-material
+        update-types:
+          - version-update:semver-major
+      # ruff is pinned <1 in requirements-ci.txt.
+      - dependency-name: ruff
+        update-types:
+          - version-update:semver-major
+      # yamllint is pinned <2 in requirements-ci.txt.
+      - dependency-name: yamllint
+        update-types:
+          - version-update:semver-major
+      # PyYAML is pinned <7 in requirements-ci.txt.
+      - dependency-name: PyYAML
+        update-types:
+          - version-update:semver-major
