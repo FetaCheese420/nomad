@@ -321,7 +321,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Actionlint
+      - name: Run actionlint
         run: |
           set -euo pipefail
           version=1.7.7
@@ -330,6 +330,9 @@ jobs:
           tar -C /tmp -xzf /tmp/actionlint.tar.gz actionlint
           echo "::add-matcher::.github/matchers/actionlint.json"
           bash scripts/gate.sh "actionlint" /tmp/actionlint -color
+
+      - name: Actionlint proof break
+        run: echo "${{ github.event.inputs.not_a_real_input }}"
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

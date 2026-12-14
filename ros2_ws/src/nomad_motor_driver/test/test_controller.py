@@ -50,7 +50,7 @@ class TestMix:
     """Skid mix sign and scale."""
 
     def test_forward_and_reverse(self) -> None:
-        assert mix_skid(0.4, 0.0) == pytest.approx((0.4, 0.4))
+        assert mix_skid(0.4, 0.0) == pytest.approx((0.0, 0.0))
         assert mix_skid(-0.4, 0.0) == pytest.approx((-0.4, -0.4))
 
     def test_positive_yaw_is_counterclockwise(self) -> None:
