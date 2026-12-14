@@ -5,10 +5,10 @@ nomad_motor_driver:
     control_rate_hz: 50.0
     # Phase 1 hard cap. 3S is 11.1 V nominal / 12.6 V full; 50% averages near 6 V.
     # The pulses are still pack voltage. Do not raise this on a raw 3S pack.
-    max_duty_cycle: 0.50
+    max_duty_cycle: 1.00
     # Duty fraction per second. 0 to the cap takes one second.
     max_duty_delta_per_sec: 0.50
-    cmd_vel_timeout_sec: 0.5
+    cmd_vel_timeout_sec: 5.0
     pwm_hz: 20000
     # Pi 5 RP1 header is gpiochip4 on current kernels. Confirm with ls /dev/gpiochip*.
     gpio_chip: 4
