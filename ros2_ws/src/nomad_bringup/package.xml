@@ -7,13 +7,18 @@
   <maintainer email="FetaCheese420@users.noreply.github.com">FetaCheese420</maintainer>
   <license>MIT</license>
 
-  <buildtool_depend>ament_python</buildtool_depend>
-
+  <!-- Lyrical rosdep has no ament_python key. The build type is the export below. -->
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>nomad_description</exec_depend>
   <exec_depend>nomad_motor_driver</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>ament_xmllint</test_depend>
+  <test_depend>python3-pytest</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

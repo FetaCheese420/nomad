@@ -84,7 +84,7 @@ vcgencmd get_throttled || true
     - **Fix.** `source /opt/ros/lyrical/setup.bash` and confirm the bashrc contains that line once.
     - **Symptom.** Apt cannot find `ros-lyrical-ros-base`.
     - **Cause.** The Resolute ROS source deb did not install, or the mirror has not published that package.
-    - **Fix.** Read the "ROS apt source" lines the script prints. Compare with the [Lyrical Ubuntu install](https://docs.ros.org/en/lyrical/Installation/Ubuntu-Install-Debs.html). Do not point apt at a Jazzy noble list.
+    - **Fix.** Read the "ROS apt source" lines the script prints. Compare with the [Lyrical documentation](https://docs.ros.org/en/lyrical/). Do not point apt at a Jazzy noble list.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.3 passed</label></p>
 

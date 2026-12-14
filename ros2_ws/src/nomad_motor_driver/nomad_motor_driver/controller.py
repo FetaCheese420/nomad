@@ -1,9 +1,30 @@
+# Copyright 2026 FetaCheese420
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+
 """Skid-steer mixing and MDD3A duty shaping, with no ROS or GPIO imports."""
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -23,7 +44,8 @@ class DriveOutput:
 
 
 def mix_skid(linear_x: float, angular_z: float) -> tuple[float, float]:
-    """Return left and right commands in ``[-1, 1]``.
+    """
+    Return left and right commands in ``[-1, 1]``.
 
     Positive ``angular_z`` is counterclockwise: the left track slows and the
     right track speeds up. If either side would leave ``[-1, 1]``, both sides
@@ -40,7 +62,8 @@ def mix_skid(linear_x: float, angular_z: float) -> tuple[float, float]:
 
 
 def map_mdd3a(signed_duty: float) -> PinPair:
-    """Map a signed duty to the two MDD3A inputs of one channel.
+    """
+    Map a signed duty to the two MDD3A inputs of one channel.
 
     Positive command drives ``(duty, 0)`` on ``(MxA, MxB)``. Negative drives
     ``(0, duty)``. Zero drives ``(0, 0)``, which is the datasheet brake state.
@@ -72,7 +95,8 @@ def _clamp(value: float, limit: float) -> float:
 
 
 class DriveController:
-    """Shape ``cmd_vel`` into MDD3A pin duties.
+    """
+    Shape ``cmd_vel`` into MDD3A pin duties.
 
     ``max_duty_cycle`` defaults to 0.50 so a 3S pack (11.1 V nominal, 12.6 V
     full) averages near the 6 V motor rating. The PWM pulses are still pack
@@ -89,11 +113,11 @@ class DriveController:
         invert_right: bool = False,
     ) -> None:
         if not math.isfinite(max_duty_cycle) or not 0.0 < max_duty_cycle <= 1.0:
-            raise ValueError("max_duty_cycle must be in (0, 1]")
+            raise ValueError('max_duty_cycle must be in (0, 1]')
         if not math.isfinite(max_duty_delta_per_sec) or max_duty_delta_per_sec < 0.0:
-            raise ValueError("max_duty_delta_per_sec must be >= 0")
+            raise ValueError('max_duty_delta_per_sec must be >= 0')
         if not math.isfinite(cmd_vel_timeout_sec) or cmd_vel_timeout_sec < 0.0:
-            raise ValueError("cmd_vel_timeout_sec must be >= 0")
+            raise ValueError('cmd_vel_timeout_sec must be >= 0')
         self.max_duty_cycle = float(max_duty_cycle)
         self.max_duty_delta_per_sec = float(max_duty_delta_per_sec)
         self.cmd_vel_timeout_sec = float(cmd_vel_timeout_sec)
@@ -108,11 +132,7 @@ class DriveController:
 
     def set_command(self, linear_x: float, angular_z: float, now: float) -> None:
         """Store a command. Non-finite values are ignored and do not refresh the watchdog."""
-        if not (
-            math.isfinite(linear_x)
-            and math.isfinite(angular_z)
-            and math.isfinite(now)
-        ):
+        if not (math.isfinite(linear_x) and math.isfinite(angular_z) and math.isfinite(now)):
             return
         left, right = mix_skid(linear_x, angular_z)
         if self.invert_left:
