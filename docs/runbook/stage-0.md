@@ -4,7 +4,7 @@ Image the Pi before the chassis is wired. The Anker 737 feeds the Pi. The 3S pac
 
 ### 0.1 Tools and meter { #step-0-tools .nomad-step data-stage="0" data-step="tools" }
 
-On the bench: the ROB0128 kit tools, a laptop with [Raspberry Pi Imager](https://www.raspberrypi.com/software/), a microSD card, a USB-C cable, and a multimeter that reads continuity and DC volts to 20 V.
+On the bench: the ROB0128 kit tools, a Mac (or another laptop) with [Raspberry Pi Imager](https://www.raspberrypi.com/software/), the Samsung EVO Select 128 GB microSD card (A2, V30), a USB-C cable, and a multimeter that reads continuity and DC volts to 20 V. Step 0.3 installs Imager and names the image. Step 0.4 writes the card.
 
 Prove the meter before it is trusted with a pack.
 
@@ -44,52 +44,97 @@ Clear the bench of loose metal. The 3S pack connector is capped. The MDD3A is no
 
 The target is Ubuntu 26.04 LTS Server, arm64, codename Resolute. Desktop is not the image. The Pi has 4 GB and will run `ros-lyrical-ros-base`.
 
-In Raspberry Pi Imager, choose Raspberry Pi 5 and Ubuntu Server 26.04 LTS (64-bit) if the catalog lists it. If the catalog is behind the release, download the Ubuntu 26.04 Raspberry Pi server image from [ubuntu.com/download/raspberry-pi](https://ubuntu.com/download/raspberry-pi) and use **Use custom**.
+Install Imager from the official pages, then pick the server image. The owner flashes from a Mac, so that path is first.
+
+- Download: [Raspberry Pi software](https://www.raspberrypi.com/software/)
+- Imager, including install and OS customisation: [Raspberry Pi Imager](https://www.raspberrypi.com/documentation/computers/imager.html)
+- Card, power, and first boot: [Getting started](https://www.raspberrypi.com/documentation/computers/getting-started.html)
+- Ubuntu on the Pi: [ubuntu.com/download/raspberry-pi](https://ubuntu.com/download/raspberry-pi) and the [Raspberry Pi install chapter](https://ubuntu.com/hardware/docs/boards/how-to/ubuntu_supported/raspberry-pi/)
+
+1. Install Imager 1.8.1 or newer. [Imager 1.8.0](https://github.com/raspberrypi/rpi-imager/releases) (18 October 2023) renamed Advanced options to OS customisation and added the device picker. 1.8.1 (19 October 2023) is the first public build of that picker with Raspberry Pi 5 in the device list. The clicks below are the [Imager 2 wizard](https://www.raspberrypi.com/news/a-new-raspberry-pi-imager/). The software page serves that current build. On a Mac, open Raspberry Pi Imager, then About Raspberry Pi Imager, and read the version. Refuse 1.7 or older.
+    - **macOS.** Download the `.dmg` from the software page. Open it and drag Raspberry Pi Imager into Applications. Launch it from Applications.
+    - **Windows.** Download the installer from the same page. Run it. Launch Imager from the Start menu.
+    - **Linux.** Download the AppImage from the same page. In the directory that contains it, with `<version>` replaced by the version in the file name:
+
+        ```bash
+        chmod +x imager_<version>_amd64.AppImage
+        sudo ./imager_<version>_amd64.AppImage
+        ```
+
+2. In the Device tab choose **Raspberry Pi 5**, then Next. In the OS tab open **Other general-purpose OS**, then **Ubuntu**, then **Ubuntu Server 26.04.1 (64-bit)**. That is the catalog row for this LTS as of the list published for Imager. Its description is "Server OS for RPi Zero 2W/3/4/400/5", and its `init_format` is `cloudinit`, which is what lets Imager preconfigure Ubuntu. There is no separate row named "Ubuntu Server 26.04 LTS (64-bit)". A later 26.04 point release in that same Ubuntu folder is the right server image if 26.04.1 has been replaced. Refuse Ubuntu Desktop (its `init_format` is `none`), Ubuntu Core, Ubuntu 26.10, and Raspberry Pi OS.
+
+3. If that server row is missing, download the preinstalled image and check it before **Use custom**. The file that matches the catalog row is `ubuntu-26.04.1-preinstalled-server-arm64+raspi.img.xz`. The same directory also carries the original `ubuntu-26.04-preinstalled-server-arm64+raspi.img.xz`. Use 26.04.1 unless you deliberately want that original point. On the Mac:
+
+    ```bash
+    cd ~/Downloads
+    curl -fsSL -O https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/SHA256SUMS
+    curl -fsSL -O https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/ubuntu-26.04.1-preinstalled-server-arm64+raspi.img.xz
+    grep 'ubuntu-26.04.1-preinstalled-server-arm64+raspi.img.xz$' SHA256SUMS | shasum -a 256 -c
+    ```
+
+    `shasum` prints `OK` only when the file bytes match [SHA256SUMS](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/SHA256SUMS). The release directory is [resolute/release](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/). In Imager's OS tab, at the bottom of the list, choose **Use custom** and select that `.img.xz`. Imager 2 does not open the Customisation tab for a file picked this way, because a local file declares no `init_format`. Finish the write in step 0.4, then put the hostname, user, and SSH key into `user-data` on `system-boot` before the first boot, using the [Ubuntu headless seed](https://ubuntu.com/hardware/docs/boards/how-to/special_hardware/headless-usage/). Step 0.5 still adds the second access point to `network-config`.
 
 !!! success "Expected result"
 
-    The selected image is Ubuntu Server 26.04 LTS for Raspberry Pi (64-bit), not Ubuntu Desktop and not Raspberry Pi OS.
+    About shows Imager 1.8.1 or newer. The chosen image is Ubuntu Server 26.04.1 (64-bit), or a later 26.04 server point release in that Ubuntu folder. A custom file has printed `OK` from `shasum`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** Imager only offers Ubuntu 24.04.
-    - **Cause.** The catalog cache is old, or 26.04 is not in that Imager build yet.
-    - **Fix.** Update Imager. If 26.04 is still absent, flash the official Resolute server image with **Use custom**. Refuse a 24.04 card. This stack is Lyrical on Resolute.
+    - **Symptom.** The OS list has Ubuntu 24.04 and no 26.04 server row.
+    - **Cause.** The catalog cache is old, or Ubuntu's sublist did not load.
+    - **Fix.** Quit Imager and open it again so it refetches the OS list. If the row is still absent, use the checksum path above. Refuse a 24.04 card. This stack is Lyrical on Resolute.
+    - **Symptom.** `shasum` does not print `OK`.
+    - **Cause.** The download is short, or the grep selected a different file name.
+    - **Fix.** Delete the `.img.xz` and download it again. The grep must be the same file name you saved. Do not write a file that failed the check.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.3 passed</label></p>
 
 ### 0.4 Flash hostname, SSH key, and Wi-Fi { #step-0-flash .nomad-step data-stage="0" data-step="flash" }
 
-Open OS customisation before you write the card.
+Write the card only after OS customisation. On Ubuntu Server, Imager stores those settings in `user-data` and `network-config` on the boot partition. cloud-init applies them on first boot and does not apply them again. The [customisation section](https://www.raspberrypi.com/documentation/computers/imager.html#customise-your-operating-system) is the field list. Skip customisation only on the Use custom path in step 0.3, and then edit the seed by hand before boot.
 
-| Field | Value |
-| --- | --- |
-| Hostname | `nomad` |
-| Username | `nomad` |
-| SSH | enabled, authenticate with a public key |
-| Wi-Fi | Site A, the bench SSID and its passphrase. Site B is step 0.5 |
+1. Insert the Samsung EVO Select 128 GB card (A2, V30) in the Mac's reader. In the Storage tab select that card. Match it by the 128 GB size. Leave **Exclude system drives** selected. Next opens Customisation when the OS row supports it.
+2. Fill the customisation subtabs. `nomad` is the login this runbook uses. It is not a person's name.
 
-Create a key on the laptop if you do not already have one. Paste the single public line into Imager.
+    | Subtab | Value |
+    | --- | --- |
+    | Hostname | `nomad` |
+    | Localisation | Capital city Berlin. Time zone `Europe/Berlin`. Keyboard German (`de`) if Imager offers another layout. The city sets the Wi-Fi regulatory domain to DE. On Imager 1.8, a separate Wi-Fi country field is also DE. |
+    | User | Username `nomad`. The password is for a local console only. Do not write it into this repo. |
+    | Wi-Fi | Site A SSID and passphrase. Clear a network Imager prefilled from the Mac if it is not Site A. Site B is step 0.5. |
+    | Remote access | Enable SSH. Choose public-key authentication. Password authentication stays off. Leave Raspberry Pi Connect off. |
 
-```bash
-ssh-keygen -t ed25519 -C "nomad-bench" -f ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub
-```
+3. On the Mac, print an existing ed25519 public key, or create one. Paste the single line that starts with `ssh-ed25519` into the key field. Imager may prefill a key. Confirm it is that line.
 
-Write the card. Leave the boot partition mounted. Step 0.5 edits `network-config` before the first boot. If Imager ejects the card, mount it again.
+    ```bash
+    test -f ~/.ssh/id_ed25519.pub && cat ~/.ssh/id_ed25519.pub
+    ```
+
+    If that prints nothing:
+
+    ```bash
+    ssh-keygen -t ed25519 -C "nomad-bench" -f ~/.ssh/id_ed25519
+    cat ~/.ssh/id_ed25519.pub
+    ```
+
+4. Next, then Write. Confirm **I understand, erase and write**. Let verification finish. The Done tab is the pass. Skip verification is not a pass.
+5. Leave the boot partition mounted. If Imager ejected the card, unplug the reader and plug it in again. On the Mac the volume is `system-boot`, at `/Volumes/system-boot`. Finder shows the same name. That volume holds `user-data`, `network-config`, and `meta-data`. Step 0.5 edits `network-config` on this volume before the first boot. Eject only after that edit.
 
 !!! success "Expected result"
 
-    Imager reports a successful write. Hostname `nomad`, user `nomad`, SSH public-key login, and the Site A Wi-Fi were set in customisation before the write.
+    Imager's Done tab is up after verification. Hostname `nomad`, user `nomad`, SSH public-key login, Berlin, `Europe/Berlin`, regulatory domain DE, and the Site A Wi-Fi were set before the write. `/Volumes/system-boot/network-config` is on the card for step 0.5.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** The write fails at verify, or the card is not detected.
-    - **Cause.** A failing card, a bad adapter, or the laptop sleeping mid-write.
-    - **Fix.** Use another card or adapter. Write again. Do not boot a card that failed verification.
-    - **Symptom.** Customisation was skipped.
-    - **Cause.** Imager wrote a generic image with no user and no Wi-Fi.
-    - **Fix.** Erase and write again with customisation. A serial console is the recovery path, and this stage does not assume one is fitted.
+    - **Symptom.** Imager does not list the card, or the write fails at verify.
+    - **Cause.** A failing card, a bad reader, the Mac sleeping mid-write, or another disk selected.
+    - **Fix.** Try another reader, then another card. Keep Exclude system drives on. Write again. Do not boot a card that failed verification.
+    - **Symptom.** Customisation was skipped on a catalog image.
+    - **Cause.** Next was pressed past an empty Customisation tab.
+    - **Fix.** Erase and write again with the table filled in. A serial console is the recovery path, and this stage does not assume one is fitted.
+    - **Symptom.** Use custom wrote the image and `system-boot` still has the stock `ubuntu` user.
+    - **Cause.** Imager 2 does not customise a local file.
+    - **Fix.** Edit `user-data` and `network-config` on `system-boot` before boot, as step 0.3 says. Do not boot the stock user.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.4 passed</label></p>
 
@@ -183,43 +228,67 @@ ros2 topic list
 
 ### 0.6 First boot { #step-0-boot .nomad-step data-stage="0" data-step="boot" }
 
-Seat the card in the Pi 5. The Armor Fan Case can be off for this boot. Power only from the Anker 737 into the Pi USB-C port. Leave it alone while cloud-init creates `nomad` and joins whichever of the two access points is in range. That can take a few minutes. Do not pull power because the first SSH attempt failed at 30 seconds.
+The card is finished, including step 0.5. Power is still disconnected. The [getting started](https://www.raspberrypi.com/documentation/computers/getting-started.html) hardware order is card, then power. This boot is headless. No monitor is required.
+
+1. Turn the Pi 5 over. The microSD slot is on the underside. Slide the card in with the label facing away from the board, so the contacts face the board (up, toward the PCB). On Pi 3 and later, including the Pi 5, the card slides in and stops. It does not click. Pull it straight out to remove it.
+2. Leave the Armor Fan Case and its fan off. Stage 1 fits them. The slot and the USB-C power port stay reachable for this boot.
+3. Plug the Anker 737 into the USB-C port marked for power. The Pi 5 asks for 5 V at 5 A over USB Power Delivery. A 5 V at 3 A source still boots the board. The firmware then limits the USB ports to 600 mA together, and Raspberry Pi documents an operating-system warning that peripheral current is restricted to 600 mA. This stage plugs nothing into a USB-A port, so that cap is acceptable. Do not set `usb_max_current_enable=1` to hide it. Ubuntu Server has no desktop dialog for the warning. After SSH works, `vcgencmd get_config usb_max_current_enable` prints `0` while the cap is in force and `1` when a 5 V at 5 A profile was negotiated. The 3S pack stays disconnected. Do not feed the Pi from MDD3A `5VO`.
+4. The Pi powers on when the cable is connected, unless the EEPROM was changed to wait for the power button. The status LED is the bi-colour LED beside that button. It lights red when power is applied, turns green as the firmware starts, and stays green while the system runs. It blinks off during microSD activity. After a shutdown it returns to red. cloud-init is still working for about 2 to 5 minutes after the LED goes green. Do not pull power because the first SSH attempt failed at 30 seconds. Step 0.7 is the login.
 
 !!! success "Expected result"
 
-    The Pi stays powered from the bank. The pack is still disconnected. SSH starts answering within a few minutes.
+    The card is seated contacts toward the board. The case is still off. The bank is the only supply. The status LED has gone green and stayed green, with activity blinks, for the cloud-init wait.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** The Pi never appears and the bank is negotiating a low-power USB-C profile.
+    - **Symptom.** The LED stays off and the bank is negotiating a low-power USB-C profile.
     - **Cause.** The 737 did not offer a 5 V profile the Pi will boot from.
-    - **Fix.** Try the bank's USB-C port that advertises 5 V. Record the result. A missing boot is not a pass. Do not feed the Pi from MDD3A `5VO`.
+    - **Fix.** Try the bank's USB-C port that advertises 5 V. Record the result. A missing boot is not a pass.
+    - **Symptom.** Five minutes after power-on, `ping nomad.local` from step 0.7 fails and the router's DHCP client list has no `nomad`.
+    - **Cause.** The Site A SSID or passphrase is wrong, the regulatory domain is not DE so a 5 GHz channel is disabled, or the access point is 5 GHz only while the radio is still in the world domain.
+    - **Fix.** Power off. Check `network-config` on `system-boot` (step 0.5). Re-flash from step 0.4 if that file is wrong. If Wi-Fi still fails, plug Ethernet from the Pi to the same router. `eth0` stays on DHCP in the seed. Find the lease in the router's DHCP client list and continue at step 0.7 with `ssh nomad@ADDRESS` once.
+    - **Symptom.** The LED repeats a pattern of long flashes, then short flashes, with a pause of about two seconds.
+    - **Cause.** The bootloader is reporting a fault, not a slow first boot.
+    - **Fix.** Count the long flashes and the short flashes. Compare them with the [LED warning flash codes](https://www.raspberrypi.com/documentation/computers/configuration.html#led-warning-flash-codes). A green LED that merely blinks off during card activity is normal and is not one of those codes.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.6 passed</label></p>
 
 ### 0.7 SSH and hostname { #step-0-ssh .nomad-step data-stage="0" data-step="ssh" }
 
-From the laptop, on the same network:
+From the Mac, on Site A's Wi-Fi. Wait out the 2 to 5 minutes in step 0.6 before treating a miss as a failure.
 
 ```bash
 ping -c 3 nomad.local
 ssh nomad@nomad.local
 hostname
 lsb_release -cs
+cloud-init status --long
+```
+
+`cloud-init status --long` prints `status: done` when the seed has been applied. If it prints `status: error`, read the log and do not treat the login as a finished boot:
+
+```bash
+sudo tail -n 80 /var/log/cloud-init-output.log
 ```
 
 !!! success "Expected result"
 
-    `hostname` prints `nomad`. `lsb_release -cs` prints `resolute`. The login user is `nomad`.
+    `hostname` prints `nomad`. `lsb_release -cs` prints `resolute`. The login user is `nomad`. `cloud-init status --long` prints `status: done`. The SSH session accepted the public key and did not ask for a password.
 
 ??? failure "If this fails…"
 
     - **Symptom.** `ping: cannot resolve nomad.local`.
-    - **Cause.** mDNS is blocked, or the Pi never joined Wi-Fi.
-    - **Fix.** Find the lease on the router's DHCP client list and `ssh nomad@ADDRESS` once. Install `avahi-daemon` as in step 0.5 so the next login uses `nomad.local`. If no lease exists, the SSID or `regulatory-domain` from step 0.5 did not get applied. Re-flash rather than guessing at a serial console you have not fitted.
+    - **Cause.** mDNS is blocked, `avahi-daemon` is not installed yet, or the Pi never joined Wi-Fi.
+    - **Fix.** Find `nomad` on the router's DHCP client list and `ssh nomad@ADDRESS` once. Install `avahi-daemon` as in step 0.5 so the next login uses `nomad.local`. If no lease exists, go back to the five-minute branch in step 0.6. Do not guess at a serial console you have not fitted.
+    - **Symptom.** SSH warns that the host key has changed, or `REMOTE HOST IDENTIFICATION HAS CHANGED`.
+    - **Cause.** `known_hosts` still has the previous card.
+    - **Fix.** `ssh-keygen -R nomad.local`, then connect again. Confirm you meant to replace the card.
     - **Symptom.** SSH asks for a password.
-    - **Cause.** The public key was not written into customisation.
-    - **Fix.** Re-flash with the contents of `id_ed25519.pub`. Do not enable password login to get past this step.
+    - **Cause.** The public key was not written into customisation, or password authentication was left on.
+    - **Fix.** Re-flash with the contents of `id_ed25519.pub` and public-key authentication selected. Do not enable password login to get past this step.
+    - **Symptom.** `cloud-init status --long` prints `status: error` or still prints `status: running`.
+    - **Cause.** The seed failed, or the first boot is not finished.
+    - **Fix.** If it is still running, wait and run the status command again. If it is an error, read `/var/log/cloud-init-output.log` before changing the card.
     - **Symptom.** The codename is `noble` or anything other than `resolute`.
     - **Cause.** The card is Ubuntu 24.04 or another release.
     - **Fix.** Stop. Stage 3's script refuses any codename but `resolute`. Flash 26.04 again.
