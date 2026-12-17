@@ -2,7 +2,7 @@
 
 Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open GPIO. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical).
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, and `python3-lgpio`. It installs the LD19 udev rule and adds the user to `dialout` and `gpio`.
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, and `avahi-daemon`. It installs the LD19 udev rule and adds the user to `dialout` and `gpio`.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 

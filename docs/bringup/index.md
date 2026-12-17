@@ -6,7 +6,7 @@ The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is th
 
 ## Ubuntu 26.04 and ROS 2 Lyrical
 
-`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, and `python3-lgpio`. It installs `udev/99-ld19-lidar.rules`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, and `avahi-daemon`. It installs `udev/99-ld19-lidar.rules`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
 
 The Lyrical documentation is the reference if the script and the release diverge: [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/).
 

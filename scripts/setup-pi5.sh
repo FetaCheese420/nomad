@@ -59,7 +59,8 @@ sudo apt-get install -y "${APT_OPTS[@]}" \
   ros-lyrical-xacro \
   ros-lyrical-teleop-twist-keyboard \
   ros-dev-tools \
-  python3-lgpio
+  python3-lgpio \
+  avahi-daemon
 
 sudo install -m 0644 \
   "${ROOT}/udev/99-ld19-lidar.rules" \
@@ -99,7 +100,7 @@ done
 
 cat <<EOF
 
-Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, teleop_twist_keyboard), ros-dev-tools, and python3-lgpio.
+Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, and avahi-daemon.
 ${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or a gpiochip.
 
 Confirm the LD19 adapter, clone its driver, and build this workspace:
