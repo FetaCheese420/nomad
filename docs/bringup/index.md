@@ -1,12 +1,12 @@
 # Bring-up
 
-Nothing in this list has been executed. The Pi, chassis, and MDD3A are not in hand. The LD19 is in hand and has not been powered. The ordered procedure is the [commissioning runbook](../runbook/index.md). This page stays the reference for the same checks. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
+Stage 0 has been run on the Pi 5 with Ubuntu Server 26.04.1. The chassis and MDD3A are not in this record. The LD19 is in hand and has not been powered. The ordered procedure is the [commissioning runbook](../runbook/index.md). This page stays the reference for the same checks. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
 
 The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is the distro, LTS until May 2031. The Pi has 4 GB and runs `ros-lyrical-ros-base`, not the desktop variant. RViz stays off the Pi.
 
 ## Ubuntu 26.04 and ROS 2 Lyrical
 
-`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, and `avahi-daemon`. It installs `udev/99-ld19-lidar.rules`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `avahi-daemon`, and `iw`. It installs `udev/99-ld19-lidar.rules` and `systemd/nomad-wifi-powersave-off.service`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
 
 The Lyrical documentation is the reference if the script and the release diverge: [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/).
 
@@ -15,7 +15,7 @@ The Lyrical documentation is the reference if the script and the release diverge
 - [ ] `ROS_DISTRO` prints `lyrical`.
 - [ ] `lsusb` on the LD19 adapter recorded. The udev rule matches CP2102 `10c4:ea60`. A different ID means the rule is edited before `/dev/ld19` is trusted.
 - [ ] `ldlidar_stl_ros2` cloned into `ros2_ws/src` and `colcon build --symlink-install` completed, using the commands the script prints.
-- [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. A missing firmware tool is not a pass.
+- [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. The command is `vcgencmd get_throttled` from `raspi-utils-core`. A missing command is not a pass. The pass value is `throttled=0x0`.
 
 ```bash
 source /opt/ros/lyrical/setup.bash

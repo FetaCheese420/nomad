@@ -47,7 +47,7 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
     | Motors | 3S LiPo → MDD3A VB, PWM duty capped at 50% |
     | Logic | Pi GPIO 3.3 V → M1A, M1B, M2A, M2B. Pins TBD. |
 
-    The official Pi 5 supply is 5.1 V / 5 A. Whether the 737 negotiates 5 V at 5 A is unmeasured. Many USB-C banks stop at 5 V / 3 A. Boot the Pi, record the negotiated profile, and read the firmware undervoltage / throttling flag before treating Phase 1 as adequate. On Raspberry Pi OS that flag is `vcgencmd get_throttled`. Confirm the binary exists on the Ubuntu image; a missing command is not a pass.
+    The official Pi 5 supply is 5.1 V / 5 A. The Anker 737 boots the board and the login banner reports the supply cannot provide 5 A, so the USB ports share 600 mA. That is expected on this bank (5 V at 3 A maximum). Do not set `usb_max_current_enable=1` on it. Read `vcgencmd get_throttled` before treating Phase 1 as adequate. On Ubuntu 26.04 that binary is `/usr/bin/vcgencmd` from `raspi-utils-core`, which the raspi server image already installs. `libraspberrypi-bin` in Resolute is only a transitional package. A missing command is not a pass. The pass value is `throttled=0x0`.
 
     ```mermaid
     flowchart LR

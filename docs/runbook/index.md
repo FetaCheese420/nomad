@@ -2,23 +2,23 @@
 
 Commission the vehicle in order. Each stage ends in a gate. Leave the gate unticked until every step above it has passed. Reference pages stay the datasheet and TBD record. This runbook is the procedure.
 
-Nothing in this list has been executed. Ticks live in this browser. They are not a build record. Measurements go in the [build log](../build-log/index.md).
+Ticks live in this browser. They are not a build record. Measurements go in the [build log](../build-log/index.md).
 
 !!! danger "Stage 2 is a hard stop"
 
     Do not put the 3S pack on the MDD3A until Stage 2 is passed. The board's test buttons are full duty. They bypass the 50% software cap.
 
-47 steps, 7 stages. The bars below read the same browser store as the stage pages.
+55 steps, 7 stages. The bars below read the same browser store as the stage pages.
 
 <div class="nomad-runbook" id="nomad-runbook">
   <div class="nomad-progress">
-    <p class="nomad-progress__label" data-runbook-overall-label aria-live="polite">0 / 47 steps complete — 0%</p>
+    <p class="nomad-progress__label" data-runbook-overall-label aria-live="polite">0 / 55 steps complete — 0%</p>
     <div class="nomad-progress__track" aria-hidden="true"><div class="nomad-progress__fill" data-runbook-overall-fill style="width: 0%"></div></div>
   </div>
   <ol class="nomad-runbook-stages">
-    <li data-stage="0" data-total="8">
+    <li data-stage="0" data-total="16">
       <a href="stage-0/">Stage 0 — Bench prep and Ubuntu 26.04 SD flash</a>
-      <p class="nomad-progress__label" data-runbook-count>0 / 8 steps complete — 0%</p>
+      <p class="nomad-progress__label" data-runbook-count>0 / 16 steps complete — 0%</p>
       <div class="nomad-progress__track" aria-hidden="true"><div class="nomad-progress__fill" data-runbook-fill style="width: 0%"></div></div>
     </li>
     <li data-stage="1" data-total="6">
@@ -81,7 +81,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 | Stage | You may leave the stage when |
 | --- | --- |
-| 0 | `ssh nomad@nomad.local` works at Site A and at Site B, and the codename is `resolute`. Motors are still disconnected. |
+| 0 | `ssh nomad@nomad.local` works at Site A and at Site B, the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
 | 1 | The chassis is a single unit. Unmeasured mast and case numbers are written down, including the word TBD. |
 | 2 | Shorts are open, the fuse and alarm are fitted, `5VO` is open, and the motor-voltage path is chosen. The pack is still not armed for driving. |
 | 3 | `nomad_description` publishes `base_footprint` → `base_link` → `laser_frame`. |

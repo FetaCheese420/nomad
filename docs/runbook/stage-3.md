@@ -2,7 +2,7 @@
 
 Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open GPIO. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical).
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, and `avahi-daemon`. It installs the LD19 udev rule and adds the user to `dialout` and `gpio`.
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `avahi-daemon`, and `iw`. It installs the LD19 udev rule, installs `systemd/nomad-wifi-powersave-off.service`, and adds the user to `dialout` and `gpio`. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
@@ -32,23 +32,23 @@ whoami
 
 ### 3.2 Clone the repo { #step-3-clone .nomad-step data-stage="3" data-step="clone" }
 
-The setup script finds `udev/99-ld19-lidar.rules` relative to itself. Clone onto the Pi. If `scripts/setup-pi5.sh` is missing, the revision is older than this runbook.
+The setup script finds `udev/99-ld19-lidar.rules` and `systemd/nomad-wifi-powersave-off.service` relative to itself. Clone onto the Pi. If `scripts/setup-pi5.sh` is missing, the revision is older than this runbook.
 
 ```bash
 git clone https://github.com/FetaCheese420/nomad.git ~/nomad
 cd ~/nomad
-test -f scripts/setup-pi5.sh && echo "setup script present"
+test -f scripts/setup-pi5.sh && test -f systemd/nomad-wifi-powersave-off.service && echo "setup script present"
 ```
 
 !!! success "Expected result"
 
-    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `ros2_ws/src` contains `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`.
+    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `systemd/nomad-wifi-powersave-off.service` is next to it. `ros2_ws/src` contains `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`.
 
 ??? failure "If this fails…"
 
     - **Symptom.** `test -f` prints nothing.
     - **Cause.** The default branch does not contain the script yet.
-    - **Fix.** Check out the revision this runbook came from, then run `test -f` again. Do not copy the script onto the Pi without the `udev/` directory next to it. The script installs that file.
+    - **Fix.** Check out the revision this runbook came from, then run `test -f` again. Do not copy the script onto the Pi without the `udev/` and `systemd/` directories next to it. The script installs those files.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.2 passed</label></p>
 
@@ -66,13 +66,13 @@ New login, then:
 ```bash
 echo "$ROS_DISTRO"
 groups
-command -v vcgencmd || echo "vcgencmd absent"
-vcgencmd get_throttled || true
+vcgencmd get_throttled
+iw wlan0 get power_save
 ```
 
 !!! success "Expected result"
 
-    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. The undervoltage tool is recorded: either `vcgencmd get_throttled` output is in the build log, or the log says the command is absent. A missing `vcgencmd` is not a pass of the power check. It is a recorded gap.
+    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. `vcgencmd get_throttled` prints `throttled=0x0`, the same pass as Stage 0 step 0.11. `iw wlan0 get power_save` prints `Power save: off`.
 
 ??? failure "If this fails…"
 
@@ -82,6 +82,9 @@ vcgencmd get_throttled || true
     - **Symptom.** `ROS_DISTRO` is empty in the new login.
     - **Cause.** The bashrc line was not sourced. Login shells read it. `sh -c` does not.
     - **Fix.** `source /opt/ros/lyrical/setup.bash` and confirm the bashrc contains that line once.
+    - **Symptom.** `vcgencmd` is missing, or `get_throttled` is not `throttled=0x0`.
+    - **Cause.** `raspi-utils-core` is not installed, or the 5 V rail sagged after Stage 0.
+    - **Fix.** `sudo apt install -y raspi-utils-core`. Read `vcgencmd get_throttled` again. A missing binary is not a pass. A non-zero flag goes back to Stage 0 step 0.11.
     - **Symptom.** Apt cannot find `ros-lyrical-ros-base`.
     - **Cause.** The Resolute ROS source deb did not install, or the mirror has not published that package.
     - **Fix.** Read the "ROS apt source" lines the script prints. Compare with the [Lyrical documentation](https://docs.ros.org/en/lyrical/). Do not point apt at a Jazzy noble list.

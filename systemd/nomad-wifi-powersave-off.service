@@ -1,0 +1,15 @@
+# netplan has no Wi-Fi power-save key. Ubuntu Server starts wpa_supplicant as
+# netplan-wpa-wlan0.service. Run with that unit, and again whenever wlan0 appears.
+[Unit]
+Description=Disable Wi-Fi power save on wlan0
+After=sys-subsystem-net-devices-wlan0.device netplan-wpa-wlan0.service network-online.target
+BindsTo=sys-subsystem-net-devices-wlan0.device
+PartOf=netplan-wpa-wlan0.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/iw dev wlan0 set power_save off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=netplan-wpa-wlan0.service sys-subsystem-net-devices-wlan0.device
