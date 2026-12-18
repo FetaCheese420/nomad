@@ -2,6 +2,12 @@
 
 Newest entry first. Bench measurements go here. Vendor figures stay on the [architecture](../architecture/index.md) and hardware pages.
 
+## 2026-12-17
+
+- Stage 0 run on a Pi 5, Ubuntu Server 26.04.1 arm64, powered from the Anker 737. `nomad.local` did not resolve until `avahi-daemon` (the image ships neither that nor `iw`). Wi-Fi joined on the second power cycle. The first `apt` waited on `unattended-upgrades` (`unattended-upgrade --download-only`). Trigger processing printed a D-Bus `Transport endpoint is not connected` / `Failed to connect to system scope bus` line, then a reboot. The login banner reported the supply is not capable of 5 A. USB peripherals stay at 600 mA on this bank.
+- `sudo rpi-eeprom-update` printed `BOOTLOADER: up to date`, CURRENT `Fri Sep 25 2026`, LATEST `Mon Dec 8 2025`, RELEASE `default`. The command is already on the image, from the `rpi-eeprom` package. `iw wlan0 get power_save` printed `Power save: on`. `iw reg get` showed global `country DE: DFS-ETSI` and `phy#0` `country 99: DFS-UNSET`.
+- `scripts/setup-pi5.sh` has still not been run. Chassis, MDD3A, and LD19 power are unchanged from 2026-12-13.
+
 ## 2026-12-13
 
 - Purchased BOM ordered 2026-12-10: Devastator ROB0128 (BerryBase, 79.90 €), Raspberry Pi 5 4 GB bare board RPI5-4GB (BerryBase, 123.90 €), Armor Fan Case RPI5-ARC-FA black (BerryBase, 13.90 €), youyeetoo FHL-LD19 kit with adapter (Amazon.de, 72.50 €), Seeed Studio MAKER MDD3A (OpenELAB, 20.54 € including shipping).

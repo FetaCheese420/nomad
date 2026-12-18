@@ -60,7 +60,8 @@ sudo apt-get install -y "${APT_OPTS[@]}" \
   ros-lyrical-teleop-twist-keyboard \
   ros-dev-tools \
   python3-lgpio \
-  avahi-daemon
+  avahi-daemon \
+  iw
 
 sudo install -m 0644 \
   "${ROOT}/udev/99-ld19-lidar.rules" \
@@ -85,6 +86,14 @@ if [[ ! -f "${bashrc}" ]] || ! grep -qF "${marker}" "${bashrc}"; then
   printf '\n# ROS 2 Lyrical\n%s\n' "${marker}" >> "${bashrc}"
 fi
 
+# iw is /usr/sbin/iw from the iw package. The unit calls that path.
+sudo install -m 0644 \
+  "${ROOT}/systemd/nomad-wifi-powersave-off.service" \
+  /etc/systemd/system/nomad-wifi-powersave-off.service
+sudo systemctl daemon-reload
+sudo systemctl enable nomad-wifi-powersave-off.service
+sudo systemctl start nomad-wifi-powersave-off.service
+
 echo "ROS apt source:"
 shopt -s nullglob
 ros_lists=(/etc/apt/sources.list.d/*ros*)
@@ -100,7 +109,8 @@ done
 
 cat <<EOF
 
-Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, and avahi-daemon.
+Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, avahi-daemon, and iw.
+nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off".
 ${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or a gpiochip.
 
 Confirm the LD19 adapter, clone its driver, and build this workspace:

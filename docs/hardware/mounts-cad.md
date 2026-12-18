@@ -1,6 +1,6 @@
 # Mounts and CAD
 
-No mount is designed yet. The chassis, Pi, and case are not in hand (expected 2026-12-14). Dimensions below that come from a listing or a datasheet are starting points. Confirm them on the received parts before a model is frozen. Hole coordinates are not copied onto this page.
+No mount is designed yet. The Pi 5 has booted on the bench (Stage 0). The chassis and case are not part of that record. Dimensions below that come from a listing or a datasheet are starting points. Confirm them on the received parts before a model is frozen. Hole coordinates are not copied onto this page.
 
 ## Constraints
 
