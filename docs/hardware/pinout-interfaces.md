@@ -70,20 +70,82 @@ Control is two PWM inputs per motor, not a DIR pin plus one PWM.
 
 The datasheet's forward and back labels follow the motor leads. Swapping the leads on the output terminal reverses the track. Record the sign at the [smoke test](../bringup/index.md). `invert_left` and `invert_right` flip one side after that test. Both default to false. M1 is left and M2 is right in the driver until the test says otherwise.
 
-Four inputs need four PWM signals. The Pi 5 hardware PWM overlay exposes two channels, so Phase 1 uses lgpio `tx_pwm` at 20 kHz, the MDD3A maximum, on four GPIOs. The header pins are TBD. `motor_driver.yaml` leaves `gpio_m1a`, `gpio_m1b`, `gpio_m2a`, and `gpio_m2b` at `-1`. That value means unset. `dry_run` does not open GPIO. `gpio_chip` defaults to 4, the Pi 5 RP1 header on current kernels. Confirm with `ls /dev/gpiochip*` on the image before `dry_run:=false`.
+Four inputs need four independent 20 kHz PWM signals (`50,000 ns` period, the MDD3A maximum). Phase 1 uses the Raspberry Pi 5 RP1 4-channel hardware PWM controller (`rp1_pwm0`, `pwm@98000` / `1f00098000.pwm`, compatible `raspberrypi,rp1-pwm`) through Linux sysfs (`/sys/class/pwm/pwmchip*`). `motor_driver.yaml` leaves `pwm_m1a`, `pwm_m1b`, `pwm_m2a`, and `pwm_m2b` at `-1` (unset) until header continuity is verified, and sets `pwm_chip: -1` to auto-detect the 4-channel RP1 header controller while rejecting the cooling-fan PWM (`rp1_pwm1` / `pwm@9c000`) and any mismatched chip. `dry_run` defaults to `true` and does not open `/sys/class/pwm`.
 
 ### Pi connection
 
-| MDD3A | Function | Pi 5 | Status |
-| --- | --- | --- | --- |
-| M1A | Motor 1 PWM A | TBD | Not wired |
-| M1B | Motor 1 PWM B | TBD | Not wired |
-| M2A | Motor 2 PWM A | TBD | Not wired |
-| M2B | Motor 2 PWM B | TBD | Not wired |
-| GND | Logic ground | Pi GND, pin TBD | Not wired |
-| 5VO | 5 V / 200 mA output | Leave open | Do not connect |
-| VB+ / VB− | Pack input | 3S LiPo, after the motor voltage limit | Not connected |
-| Motor 1 terminal | M1A / M1B screws | Left or right track, TBD | Not connected |
-| Motor 2 terminal | M2A / M2B screws | The other track, TBD | Not connected |
+| MDD3A | Function | RP1 `pwm0` channel | Pi 5 BCM GPIO | Header pin | RP1 alt | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1A | Motor 1 PWM A | Channel 0 (`pwm0`) | GPIO 12 | 32 | `a0` | Not wired |
+| M1B | Motor 1 PWM B | Channel 1 (`pwm1`) | GPIO 13 | 33 | `a0` | Not wired |
+| M2A | Motor 2 PWM A | Channel 2 (`pwm2`) | GPIO 18 | 12 | `a3` | Not wired |
+| M2B | Motor 2 PWM B | Channel 3 (`pwm3`) | GPIO 19 | 35 | `a3` | Not wired |
+| GND | Logic ground | — | Pi GND | TBD | — | Not wired |
+| 5VO | 5 V / 200 mA output | — | Leave open | — | — | Do not connect |
+| VB+ / VB− | Pack input | — | 3S LiPo, after the motor voltage limit | — | — | Not connected |
+| Motor 1 terminal | M1A / M1B screws | — | Left or right track, TBD | — | — | Not connected |
+| Motor 2 terminal | M2A / M2B screws | — | The other track, TBD | — | — | Not connected |
 
 Signal ground, pack polarity, and the 5VO prohibition are checklist items on [Power and wiring](power-wiring.md).
+
+### Pi 5 4-channel RP1 PWM overlay and udev permissions
+
+The stock `dtoverlay=pwm-2chan` overlay enables `&rp1_pwm0` (exposing all four channels in sysfs) but only pin-muxes two GPIOs (`18` and `19` by default). Repeating `dtoverlay=pwm-2chan` twice does not work because both entries target the same `pinctrl-0` property on `&rp1_pwm0`. On Ubuntu 26.04 / Pi 5, compile a 4-channel overlay (`pwm-4chan-pi5.dtbo`) that enables `&rp1_pwm0` and muxes GPIOs 12, 13, 18, and 19 to `pwm0` with internal pull-downs:
+
+```dts
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2712";
+
+	fragment@0 {
+		target = <&rp1_gpio>;
+		__overlay__ {
+			nomad_pwm0_pins: nomad_pwm0_pins {
+				function = "pwm0";
+				pins = "gpio12", "gpio13", "gpio18", "gpio19";
+				bias-pull-down;
+			};
+		};
+	};
+
+	fragment@1 {
+		target = <&rp1_pwm0>;
+		__overlay__ {
+			pinctrl-names = "default";
+			pinctrl-0 = <&nomad_pwm0_pins>;
+			status = "okay";
+		};
+	};
+};
+```
+
+Compile and install it, add `dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt`, install `udev/99-nomad-pwm.rules` for non-root `gpio` group write access to `/sys/class/pwm/pwmchip*`, and reboot:
+
+```bash
+dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo pwm-4chan-pi5-overlay.dts
+sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=pwm
+```
+
+In `/boot/firmware/config.txt`:
+
+```ini
+[pi5]
+dtoverlay=pwm-4chan-pi5
+```
+
+After reboot, verify pin muxing (`a0` on GPIOs 12–13, `a3` on GPIOs 18–19) and sysfs discovery (`1f00098000.pwm`, `npwm` = `4`):
+
+```bash
+pinctrl get 12,13,18,19
+ls -l /sys/class/pwm/pwmchip*/device
+cat /sys/class/pwm/pwmchip*/npwm
+```
+
+### Hardware PWM fail-safe note
+
+RP1 hardware PWM runs autonomously in silicon once enabled. Clean shutdown (`SIGINT` or `SIGTERM`) stops and disables all four channels, but an abrupt process crash (`SIGKILL`, OOM kill, or kernel hang) leaves hardware PWM driving its last duty cycle until power is removed or another process disables the channels. Fit external **10 kΩ pull-down resistors** from M1A, M1B, M2A, and M2B to GND so inputs stay low whenever pins are unmuxed or high-Z, and run **bench-tethered** (chassis raised, pack fuse in hand) until a hardware watchdog and/or a regulated 6 V motor rail is added.

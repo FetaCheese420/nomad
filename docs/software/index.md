@@ -20,13 +20,13 @@ The ROB0128 motors are rated 6 V, operating 2–7.5 V. The motor pack is a 3S Li
 | `max_duty_delta_per_sec` | 0.50 | Output duty slews. Stop to the cap takes one second. |
 | `cmd_vel_timeout_sec` | 0.5 | If `/cmd_vel` is older than this, both channels go to `(0, 0)` immediately. The next command ramps up from zero. |
 
-`config/motor_driver.yaml` sets those defaults. The code rejects a cap above 1.0. Do not raise 0.50 while the pack is a raw 3S. The MDD3A test buttons are full duty and bypass the cap. Power and the checklist are on [Power and wiring](../hardware/power-wiring.md).
+`config/motor_driver.yaml` sets those defaults. Both `DriveController` and `SysfsPwmBackend` independently enforce a hard 50% ceiling (`HARD_MAX_DUTY_CYCLE = 0.50`) and reject `max_duty_cycle > 0.50` unless `allow_full_duty_for_6v_rail: true` is explicitly set (only for a regulated 6 V rail). Do not raise 0.50 while the pack is a raw 3S. The MDD3A test buttons are full duty and bypass the cap. Startup parameters are declared read-only, and the watchdog and slew limiter run on a monotonic clock (`STEADY_TIME`). Power and the checklist are on [Power and wiring](../hardware/power-wiring.md).
 
-`dry_run` defaults to true. The node logs pin duties and does not open GPIO. BCM numbers in the yaml are `-1` until the [pinout](../hardware/pinout-interfaces.md) table is filled in. M1 is the left track and M2 is the right track until the smoke test says otherwise. `invert_left` and `invert_right` flip one side.
+`dry_run` defaults to true. The node publishes pin duties without opening `/sys/class/pwm`. RP1 PWM0 channel indices (`pwm_m1a`, `pwm_m1b`, `pwm_m2a`, `pwm_m2b`) stay at `-1` until continuity is checked against the [pinout](../hardware/pinout-interfaces.md#mdd3a) table. M1 is the left track and M2 is the right track until the smoke test says otherwise. `invert_left` and `invert_right` flip one side.
 
-Each control cycle also publishes `std_msgs/Float32MultiArray` on `~/duty` (`/nomad_motor_driver/duty`). The four values are left A, left B, right A, and right B. That is the commanded duty, not a measured current. The SIL test reads it.
+Each control cycle writes the hardware backend first and then publishes `std_msgs/Float32MultiArray` on `~/duty` (`/nomad_motor_driver/duty`). The four values are left A, left B, right A, and right B. That is the commanded duty, not a measured current. If a hardware write fails, the node forces a fail-safe stop and publishes all zeros. The SIL test reads `~/duty`.
 
-PWM is `lgpio.tx_pwm` at 20 kHz on four GPIOs. That is the MDD3A maximum. The Pi 5 hardware PWM overlay has two channels, and this driver needs four. `gpio_chip` defaults to 4 (RP1). Confirm it on the image.
+Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`) at 20 kHz (`50,000 ns` period, the MDD3A maximum) via Linux sysfs (`/sys/class/pwm/pwmchip*`) on BCM GPIOs 12, 13, 18, and 19 (channels 0–3). `pwm_chip` defaults to `-1` (auto-detects the 4-channel `raspberrypi,rp1-pwm` header controller and refuses the cooling-fan controller or mismatched chips). Overlay and udev setup are documented under [MDD3A pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions).
 
 ## Node graph
 
@@ -108,7 +108,7 @@ ros2 run tf2_tools view_frames
 
 `/scan` should be `sensor_msgs/msg/LaserScan` with `frame_id` `laser_frame`. Vendor scan rate is 10 Hz. This unit is unmeasured.
 
-Motor command, chassis raised, `dry_run:=true` until the GPIO map exists. Publish faster than the 0.5 s watchdog. A single message is forced to zero when it goes stale. Ctrl-C stops the publisher, and the watchdog zeros the outputs within 0.5 s.
+Motor command, chassis raised, `dry_run:=true` until the RP1 PWM channel map is verified. Publish faster than the 0.5 s watchdog. A single message is forced to zero when it goes stale. Ctrl-C stops the publisher, and the watchdog zeros the outputs within 0.5 s.
 
 ```bash
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10

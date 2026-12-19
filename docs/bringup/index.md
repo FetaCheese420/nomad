@@ -61,13 +61,13 @@ ros2 topic echo /scan --once
 
 Chassis raised. Tracks free. Pack disconnect in reach. The Phase 1 command path is `nomad_motor_driver` with `max_duty_cycle` 0.50, the ramp, and the watchdog. The MDD3A test buttons command full duty and bypass that cap. Do not press them while a 3S pack is connected.
 
-GPIO numbers stay at `-1` until the pinout table is filled in from a continuity check. Until then, `dry_run:=true`.
+RP1 PWM channel numbers (`pwm_m1a`..`pwm_m2b`) stay at `-1` until the pinout table is verified from a continuity check. Until then, `dry_run:=true`.
 
 - [ ] Chassis raised, both tracks free, disconnect in reach.
 - [ ] VB measured inside 4–16 V. Pack is a 3S. The 50% cap is what keeps the average near 6 V.
 - [ ] `dry_run:=true`. A slow `/cmd_vel` logs left and right duties at or below 0.50, slewing rather than stepping.
 - [ ] Stopping the publisher zeros both channels within 0.5 s.
-- [ ] BCM numbers written into `motor_driver.yaml` after continuity. `gpio_chip` checked against `ls /dev/gpiochip*`.
+- [ ] RP1 4-channel PWM overlay (`dtoverlay=pwm-4chan-pi5`) and `udev/99-nomad-pwm.rules` installed; channels `0`–`3` (GPIOs 12, 13, 18, 19) written into `motor_driver.yaml` after continuity and verified against `/sys/class/pwm/pwmchip*`.
 - [ ] `dry_run:=false` on one side only, duty well below the cap, direction written down. Leads may be swapped relative to the datasheet's forward label. Use `invert_left` or `invert_right` for a reversed side.
 - [ ] Opposite direction checked.
 - [ ] Both inputs low: motor stops (brake, per the datasheet).

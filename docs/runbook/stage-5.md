@@ -4,9 +4,13 @@ Tracks off the ground. Both tracks free. The fuse from Stage 2 is in reach. Stag
 
 Reference: [pinout](../hardware/pinout-interfaces.md#mdd3a), [motor policy](../software/index.md#phase-1-motor-policy).
 
-The driver mixes `linear.x` and `angular.z` into left and right commands, multiplies by `max_duty_cycle` (0.50), and slews at 0.50 duty per second. A positive command puts duty on `MxA` and 0 on `MxB`. A negative command does the opposite. Both pins low is the datasheet brake. M1 is left and M2 is right until this stage says otherwise. GPIO numbers in the yaml are `-1` until you write them. `dry_run` does not open GPIO.
+The driver mixes `linear.x` and `angular.z` into left and right commands, multiplies by `max_duty_cycle` (0.50, hard-capped in both controller and hardware backend unless `allow_full_duty_for_6v_rail` is true), and slews at 0.50 duty per second on a monotonic clock. A positive command puts 20 kHz hardware PWM on `MxA` and 0 on `MxB`, always zeroing the inactive channel before driving the active one on reversals. A negative command does the opposite. Both pins low is the datasheet brake. M1 is left and M2 is right until this stage says otherwise. RP1 PWM channel numbers in the yaml (`pwm_m1a`..`pwm_m2b`) are `-1` until you write them. `dry_run` does not open `/sys/class/pwm`.
 
 Do not press the MDD3A test buttons. They are full duty.
+
+!!! warning "Hardware PWM persists on abrupt crashes (`SIGKILL` / OOM)"
+
+    RP1 hardware PWM continues driving its last waveform in silicon if the driver process is killed abruptly (`SIGKILL`, OOM kill, or kernel hang) instead of stopping cleanly via `SIGINT`/`SIGTERM`. Fit external **10 kΩ pull-down resistors** on M1A, M1B, M2A, and M2B to GND and keep the robot **bench-tethered** (chassis raised, pack fuse in reach) until a hardware watchdog and/or regulated 6 V motor rail is installed.
 
 ### 5.1 Tracks up { #step-5-raised .nomad-step data-stage="5" data-step="raised" }
 
@@ -26,7 +30,7 @@ Put the chassis on blocks. Both tracks spin without touching the bench. The fuse
 
 ### 5.2 Dry run { #step-5-dry-run .nomad-step data-stage="5" data-step="dry-run" }
 
-Leave the yaml pins at `-1`. Start the driver in `dry_run`. Publish faster than the 0.5 s watchdog or the outputs will already be zero when you look.
+Leave the yaml PWM channels at `-1`. Start the driver in `dry_run`. Publish faster than the 0.5 s watchdog or the outputs will already be zero when you look.
 
 ```bash
 source /opt/ros/lyrical/setup.bash
@@ -38,16 +42,16 @@ ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=false use_s
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
 ```
 
-`linear.x` of 0.2 is inside the mixer, so each side's duty target is `0.2 × 0.50 = 0.10`. The log approaches that at 0.50 duty per second. It does not step to 0.10 in one tick.
+`linear.x` of 0.2 is inside the mixer, so each side's duty target is `0.2 × 0.50 = 0.10`. `/nomad_motor_driver/duty` approaches that at 0.50 duty per second. It does not step to 0.10 in one tick.
 
 !!! success "Expected result"
 
-    The log shows left and right pin duties at or below 0.10, with the A pin carrying the duty and the B pin at 0. No GPIO errors. The tracks do not move. Pins are still `-1`.
+    `/nomad_motor_driver/duty` shows left and right pin duties at or below 0.10, with the A channel carrying the duty and the B channel at 0. No PWM errors. The tracks do not move. Channel indices are still `-1`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** The node exits with "GPIO pins are unset".
-    - **Cause.** `dry_run` is false, so `LgpioBackend` rejected `-1`.
+    - **Symptom.** The node exits with "pwm_m1a is unset (-1)".
+    - **Cause.** `dry_run` is false, so `PwmChannels` rejected `-1`.
     - **Fix.** Relaunch with `dry_run:=true`. Do not put a guess in the yaml to get past the error.
     - **Symptom.** Duties jump to 0.50 on the first message.
     - **Cause.** The cap or the ramp parameter is not the file in `nomad_bringup`.
@@ -55,26 +59,36 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 5.2 passed</label></p>
 
-### 5.3 GPIO map and continuity { #step-5-pins .nomad-step data-stage="5" data-step="pins" }
+### 5.3 RP1 hardware PWM overlay, udev, and continuity { #step-5-pins .nomad-step data-stage="5" data-step="pins" }
 
-Stop the dry-run launch. Pack fuse open while you ohm the header.
+Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
 
-Pick four free BCM numbers you can actually probe on the Armor Fan Case header. The [MDD3A pin table](../hardware/pinout-interfaces.md#mdd3a) is still TBD on purpose. Continuity-check each wire from the header pin to the MDD3A input, then write the numbers into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`.
-
-| Yaml key | MDD3A pin | BCM |
-| --- | --- | --- |
-| `gpio_m1a` | M1A, left A until this test says otherwise | measured |
-| `gpio_m1b` | M1B | measured |
-| `gpio_m2a` | M2A | measured |
-| `gpio_m2b` | M2B | measured |
-
-Confirm the gpiochip. The yaml default `gpio_chip: 4` is the Pi 5 RP1 header on current kernels. The setup script's udev rule puts `gpiochip*` in group `gpio`.
+Install the Pi 5 4-channel RP1 PWM overlay (`dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt`, full DTS on [Pinout and interfaces](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions)) and the non-root udev rule (`udev/99-nomad-pwm.rules`), then reboot:
 
 ```bash
-ls -l /dev/gpiochip*
+sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=pwm
 ```
 
-Rebuild is unnecessary for a yaml change if the launch reads the source tree through `--symlink-install` and the config install is a copy. The bring-up yaml is installed as a file copy. After editing it, rebuild or edit the installed copy you are actually launching. The source file in the repo is the one that must match the build log.
+Verify the four RP1 `pwm0` header pins and the sysfs chip (`1f00098000.pwm` with `npwm` = `4`, group `gpio`):
+
+```bash
+pinctrl get 12,13,18,19
+ls -l /sys/class/pwm/pwmchip*/device
+cat /sys/class/pwm/pwmchip*/npwm
+```
+
+Continuity-check each wire from the Pi 5 header pin to the MDD3A input (with external 10 kΩ pull-downs to GND fitted on M1A–M2B), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
+
+| Yaml key | MDD3A pin | RP1 `pwm0` channel | Pi 5 BCM GPIO (header pin) |
+| --- | --- | --- | --- |
+| `pwm_m1a` | M1A, left A until this test says otherwise | `0` | GPIO 12 (pin 32, `a0`) |
+| `pwm_m1b` | M1B | `1` | GPIO 13 (pin 33, `a0`) |
+| `pwm_m2a` | M2A | `2` | GPIO 18 (pin 12, `a3`) |
+| `pwm_m2b` | M2B | `3` | GPIO 19 (pin 35, `a3`) |
+
+Rebuild `nomad_bringup` after editing `motor_driver.yaml` so the installed copy matches the source tree:
 
 ```bash
 cd ~/nomad/ros2_ws
@@ -84,22 +98,25 @@ colcon build --symlink-install --packages-select nomad_bringup
 
 !!! success "Expected result"
 
-    The build log lists four BCM numbers, each proved from header to MDD3A screw or pad. None is `-1`. `gpio_chip` matches the `gpiochip` that `ls` shows for the header. `groups` includes `gpio`.
+    `pinctrl get 12,13,18,19` shows `a0` on GPIOs 12–13 and `a3` on GPIOs 18–19. `/sys/class/pwm/pwmchip*` exposes `1f00098000.pwm` (`npwm` = `4`) writable by group `gpio`, and `groups` includes `gpio`. The build log lists all four continuity-checked channel mappings (`0`–`3`), none is `-1`, and `pwm_hz` is `20000`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** Two yaml keys share one BCM number.
+    - **Symptom.** Two yaml keys share one PWM channel index.
     - **Cause.** A wire was counted twice.
-    - **Fix.** The backend rejects duplicate pins. Fix the map. Do not launch live GPIO until the four numbers are distinct.
-    - **Symptom.** `gpiochip4` does not exist and `gpiochip0` is the header.
-    - **Cause.** This kernel aliases the RP1 lines differently.
-    - **Fix.** Set `gpio_chip` to the chip you listed. Write that number in the log. Do not keep 4 because the file shipped with 4.
+    - **Fix.** `PwmChannels` rejects duplicate indices. Fix the map before launching live PWM.
+    - **Symptom.** No `1f00098000.pwm` chip appears under `/sys/class/pwm/`.
+    - **Cause.** `dtoverlay=pwm-4chan-pi5` is missing from `[pi5]` in `/boot/firmware/config.txt` or the `.dtbo` was not installed into `/boot/firmware/overlays/`.
+    - **Fix.** Verify `/boot/firmware/overlays/pwm-4chan-pi5.dtbo` and `/boot/firmware/config.txt`, then reboot and recheck `pinctrl get 12,13,18,19`.
+    - **Symptom.** `SysfsPwmBackend` rejects the configured `pwm_chip` as the cooling-fan controller (`pwm@9c000`) or non-RP1 chip.
+    - **Cause.** `pwm_chip` points at `rp1_pwm1` (cooling fan) or another PWM controller.
+    - **Fix.** Set `pwm_chip: -1` for auto-detection or set it to the chip whose `device` symlink points to `1f00098000.pwm`.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 5.3 passed</label></p>
 
 ### 5.4 Live forward { #step-5-forward .nomad-step data-stage="5" data-step="forward" }
 
-Tracks still on blocks. Fuse in. Launch live GPIO. Publish the same slow forward command.
+Tracks still on blocks. Fuse in. Launch live 20 kHz RP1 hardware PWM. Publish the same slow forward command.
 
 ```bash
 ros2 launch nomad_bringup bringup.launch.py dry_run:=false use_lidar:=false use_slam:=false
@@ -118,8 +135,8 @@ Watch one track, then the other. Stop the publisher with Ctrl-C before you walk 
 ??? failure "If this fails…"
 
     - **Symptom.** The node throws and no track moves.
-    - **Cause.** A pin is still `-1`, `lgpio` cannot open the chip, or the user is not in `gpio`.
-    - **Fix.** Read the exception. `ls -l /dev/gpiochip*` must be group `gpio` and writable by you. Log in again if `groups` is stale.
+    - **Cause.** A channel is still `-1`, the RP1 PWM0 overlay is not loaded, `udev/99-nomad-pwm.rules` is not installed, or the user is not in `gpio`.
+    - **Fix.** Read the exception. Confirm `ls -l /sys/class/pwm/pwmchip*` is group `gpio` and writable by you. Log in again if `groups` is stale.
     - **Symptom.** One track runs away at a high speed.
     - **Cause.** The test button is held, or `max_duty_cycle` is not 0.50, or the terminal voltage is a raw 3S and something is bypassing PWM.
     - **Fix.** Pull the fuse. Do not debug a runaway with the pack connected. Confirm Path A yaml or Path B terminal voltage from Stage 2 before you insert the fuse again.
@@ -195,12 +212,12 @@ Stop the launch. Pull the fuse if you are leaving the bench. Tracks can come off
 
 !!! success "Expected result"
 
-    The build log has the four BCM numbers, the direction map, the invert flags, and a watchdog stop inside 0.5 s. `max_duty_cycle` is still 0.50 on Path A. No test button was used.
+    The build log has the four continuity-checked RP1 PWM channel mappings (GPIOs 12, 13, 18, 19), the direction map, the invert flags, and a watchdog stop inside 0.5 s. `max_duty_cycle` is still 0.50 on Path A. No test button was used.
 
 ??? failure "If this fails…"
 
     - **Symptom.** The gate is ticked from the dry-run log alone.
-    - **Cause.** Live GPIO never ran.
+    - **Cause.** Live PWM never ran.
     - **Fix.** 5.2 is necessary and not sufficient. 5.4 through 5.6 are the live gate. Leave this unticked until those three are in the log.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 5 gate passed</label></p>
