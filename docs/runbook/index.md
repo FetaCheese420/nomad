@@ -81,7 +81,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 | Stage | You may leave the stage when |
 | --- | --- |
-| 0 | `ssh nomad@nomad.local` works at Site A and at Site B, the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
+| 0 | `ssh nomad@nomad.local` works on Site A, both `SSID_A` and `SSID_B` are rendered in `/run/netplan/wpa-wlan0.conf` (Site B link check runs on first visit to Site B), the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
 | 1 | The chassis is a single unit. Unmeasured mast and case numbers are written down, including the word TBD. |
 | 2 | Shorts are open, the fuse and alarm are fitted, `5VO` is open, and the motor-voltage path is chosen. The pack is still not armed for driving. |
 | 3 | `nomad_description` publishes `base_footprint` → `base_link` → `laser_frame`. |
