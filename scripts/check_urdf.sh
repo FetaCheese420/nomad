@@ -9,7 +9,7 @@ trap 'rm -f "$log" "$urdf"' EXIT
 
 if ! xacro "$xacro_file" >"$urdf" 2>"$log"; then
   cat "$log" >&2
-  line=$(grep -oE 'line [0-9]+' "$log" | head -n 1 | awk '{print $2}')
+  line=$(grep -oE 'line [0-9]+' "$log" | awk 'NR == 1 { print $2 }' || true)
   line=${line:-1}
   reason=$(head -n 1 "$log" | tr -d '\r')
   echo "::error file=${xacro_file},line=${line},title=xacro::${reason}"
