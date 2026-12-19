@@ -1,8 +1,19 @@
 # Stage 3 — Pi 5 and ROS 2 Lyrical bring-up
 
-Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open GPIO. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical).
+Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open PWM sysfs. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical), [quick reference](../quick-reference.md).
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw` (pass `--upgrade` to also run `apt-get upgrade`). It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, initializes `rosdep`, and adds the user to `dialout` and `gpio`. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again.
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>Stage 2 gate is ticked. SSH works. Pack fuse open. Tracks cannot move under power.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p>A fresh login prints <code>ROS_DISTRO=lyrical</code>, the four packages are built, and <code>view_frames</code> shows <code>base_footprint</code> → <code>base_link</code> → <code>laser_frame</code>.</p>
+  </section>
+</div>
+
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw`. Pass `--upgrade` to also run `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when the default list is missing, and adds the user to `dialout` and `gpio`. It does **not** run `rosdep update`. Step 3.4 does that. It does **not** install the `pwm-4chan-pi5` overlay. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again. Motor output on this tree is RP1 sysfs PWM. `gpiod` is installed and unused by `nomad_motor_driver`.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
@@ -54,11 +65,12 @@ test -f scripts/setup-pi5.sh && test -f systemd/nomad-wifi-powersave-off.service
 
 ### 3.3 Run the setup script { #step-3-setup .nomad-step data-stage="3" data-step="setup" }
 
-Run it as `nomad`, not as root. It calls sudo. It is idempotent. When it finishes, log out and back in so `dialout` and `gpio` apply. The script also appends `source /opt/ros/lyrical/setup.bash` to `~/.bashrc`.
+Run it as `nomad`, not as root. It calls sudo. It is idempotent. When it finishes, log out and back in, or reboot, so `dialout` and `gpio` apply. The script also appends `source /opt/ros/lyrical/setup.bash` to `~/.bashrc`. Use `--upgrade` only when you intend a full package upgrade.
 
 ```bash
 cd ~/nomad
 bash scripts/setup-pi5.sh
+# optional: bash scripts/setup-pi5.sh --upgrade
 ```
 
 New login, then:
@@ -93,19 +105,23 @@ iw dev wlan0 get power_save
 
 ### 3.4 colcon build { #step-3-build .nomad-step data-stage="3" data-step="build" }
 
-Build the four NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate.
+Build the four NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate. Source the underlay before `rosdep` and `colcon`.
 
 ```bash
 cd ~/nomad/ros2_ws
 source /opt/ros/lyrical/setup.bash
+rosdep update
+rosdep install --from-paths src --ignore-src -y
 colcon build --symlink-install
 source install/setup.bash
 colcon list
+colcon test --event-handlers console_direct+ --python-testing pytest
+colcon test-result --verbose
 ```
 
 !!! success "Expected result"
 
-    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0.
+    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0. `colcon test-result --verbose` reports 0 failures. A skipped ament linter on a Pi that lacks those packages is recorded; it is not a substitute for a failed test.
 
 ??? failure "If this fails…"
 
@@ -115,6 +131,9 @@ colcon list
     - **Symptom.** `package 'nomad_description' not found` later, after a build that looked fine.
     - **Cause.** The workspace `install/setup.bash` was not sourced after the underlay.
     - **Fix.** Source `/opt/ros/lyrical/setup.bash`, then `~/nomad/ros2_ws/install/setup.bash`, in that order.
+    - **Symptom.** `rosdep` cannot resolve `slam_toolbox` or `xacro`.
+    - **Cause.** The setup script did not finish, or `rosdep update` was never run.
+    - **Fix.** Re-run `scripts/setup-pi5.sh`. Then `rosdep update` and `rosdep install` again.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.4 passed</label></p>
 
@@ -125,8 +144,10 @@ In one SSH session start the description. In a second session, with the workspac
 ```bash
 source /opt/ros/lyrical/setup.bash
 source ~/nomad/ros2_ws/install/setup.bash
-ros2 launch nomad_description description.launch.py
+ros2 launch nomad_description description.launch.py laser_yaw:=0.0
 ```
+
+If Stage 1 recorded a non-zero `laser_yaw`, pass that value instead of `0.0`.
 
 ```bash
 source /opt/ros/lyrical/setup.bash
@@ -167,3 +188,17 @@ ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started
     - **Fix.** This image should have one distro. Remove the extra source line from `~/.bashrc`. The only line this stage adds is Lyrical.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 3 gate passed</label></p>
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| `ROS_DISTRO` empty | New login skipped, or bashrc line missing | `source /opt/ros/lyrical/setup.bash`. Confirm the bashrc line exists once. |
+| `groups` lacks `dialout` or `gpio` | Session started before `usermod` | Log out and SSH in again. |
+| `view_frames` empty | Description launch not running, or workspace not sourced | `ros2 node list` must show `robot_state_publisher`. |
+| Setup script exits on codename | Image is not Resolute | Reflash Stage 0. Do not bypass the check. |
+
+<div class="nomad-stage-nav">
+  <a href="../stage-2/">Stage 2 — Power gate</a>
+  <a href="../stage-4/">Stage 4 — LD19</a>
+</div>

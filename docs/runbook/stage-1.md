@@ -2,6 +2,17 @@
 
 Stage 0 is gated. The Pi can reach `ssh nomad@nomad.local`. This stage builds the chassis and records the numbers the URDF is still guessing. Reference: [mounts and CAD](../hardware/mounts-cad.md), [architecture](../architecture/index.md#mass-budget).
 
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>Stage 0 gate is ticked. The 3S pack stays capped. Motors are not connected to the MDD3A.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p>The chassis is one unit, the Pi is in the fan case, the scan plane is clear or the mast is deferred, and every unmeasured offset is written as TBD.</p>
+  </section>
+</div>
+
 The URDF in `nomad_description` uses the ROB0128 listing envelope, 225 × 220 × 108 mm, and a placeholder mast. Those are not measurements. Write what you measure. Where you have not measured, write TBD. Do not invent a number to make the gate look finished.
 
 ### 1.1 Devastator chassis { #step-1-chassis .nomad-step data-stage="1" data-step="chassis" }
@@ -134,3 +145,18 @@ Mechanical work can stop here. Stage 2 is electrical and it is a hard stop. Do n
     - **Fix.** Tick this gate only if the build log says the mast is deferred. Leave 1.3 unticked if the sensor is neither mounted nor explicitly parked.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 1 gate passed</label></p>
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| Track binds by hand | Axle or track seating | Rebuild that corner. Do not power a binding track. |
+| Fan silent after a short boot | Fan plug or blocked inlet | Reseat the fan. Move the mast foot. |
+| Header pins unreachable | Case covers the PWM pins | Change the stack. Stage 5 needs continuity on pins 12, 32, 33, and 35. |
+| Scan plane blocked | Cable, screw, or track in the beam | Raise the mast or reroute the cable. |
+| 0° arrow not on `+X` | Mount rotated for the cable | Remount, or record `laser_yaw` in radians. |
+
+<div class="nomad-stage-nav">
+  <a href="../stage-0/">Stage 0 — Bench prep</a>
+  <a href="../stage-2/">Stage 2 — Power gate</a>
+</div>

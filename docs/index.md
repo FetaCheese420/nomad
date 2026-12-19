@@ -1,12 +1,20 @@
-# NOMAD
+# NOMAD { .nomad-home-title }
 
-Navigation & Odometry Mobile Autonomous Demonstrator. Tracked mobile base for exercising ROS 2 localization and navigation on real hardware: a Raspberry Pi 5 (4 GB), one LD19 360° DToF lidar, a DFRobot Devastator chassis, and a Seeed Studio MAKER MDD3A dual-channel motor driver.
-
-Owner: [FetaCheese420](https://github.com/FetaCheese420)
-
-Target stack: Ubuntu 26.04 LTS (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2.
+<div class="nomad-hero">
+  <p class="nomad-kicker">Hardware manual · ROS 2 Lyrical</p>
+  <p>Navigation &amp; Odometry Mobile Autonomous Demonstrator. Tracked base for ROS 2 localization on real hardware: Raspberry Pi 5 (4 GB), LD19 360° DToF lidar, DFRobot Devastator chassis, Seeed Studio MAKER MDD3A.</p>
+  <ul class="nomad-specs">
+    <li><strong>OS</strong>Ubuntu Server 26.04.1 LTS</li>
+    <li><strong>ROS</strong>Lyrical Luth, LTS to May 2031</li>
+    <li><strong>Motors</strong>20 kHz RP1 PWM, 50% cap</li>
+    <li><strong>Lidar</strong><code>nomad_ld19_driver</code>, 450 bins</li>
+    <li><strong>Owner</strong><a href="https://github.com/FetaCheese420">FetaCheese420</a></li>
+  </ul>
+</div>
 
 **TBD** means this build has not measured or assigned the value. Vendor and datasheet figures are labeled as such. They are not measurements of the received parts. The only mass treated as given is the LD19 at 47 g.
+
+Commission in the [runbook](runbook/index.md). Keep the [quick reference](quick-reference.md) open at the bench.
 
 ## Build status
 
@@ -16,20 +24,23 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
 | --- | --- |
 | Mechanical | Chassis and Armor Fan Case assembly not yet recorded in the build log. Mounts not designed. |
 | Compute | Pi 5 received; Ubuntu Server 26.04.1 LTS (Resolute) flashed and Stage 0 bench bring-up run on the Anker 737 (see [2026-12-17](build-log/index.md#2026-12-17)). |
-| Sensing | LD19 on hand since 2026-12-12. Not yet powered. CP2102 USB-UART adapter not yet confirmed with `lsusb`. |
-| Actuation | MDD3A not yet powered or wired. RP1 4-channel hardware PWM pins assigned in docs (GPIOs 12, 13, 18, 19); `motor_driver.yaml` channel indices stay `-1` until Stage 5 continuity checks. |
-| Power | Anker 737 boots the Pi 5 (600 mA USB peripheral cap active). 3S motor pack not yet connected; Phase 1 uses a 50% PWM duty cap, slew ramp, and 0.5 s watchdog. A motor regulator is still unselected. |
-| Software | `ros2_ws/src` packages implemented and tested in CI for ROS 2 Lyrical (`nomad_motor_driver` targets 20 kHz RP1 sysfs PWM). `scripts/setup-pi5.sh` has not been run on the Pi yet. |
+| Sensing | LD19 on hand since 2026-12-12. Not yet powered. CP2102 USB-UART adapter not yet confirmed with `lsusb`. Driver is native `nomad_ld19_driver`. |
+| Actuation | MDD3A not yet powered or wired. Assigned RP1 PWM pins: GPIOs 12, 13, 18, 19. `motor_driver.yaml` channel indices stay `-1` until Stage 5 continuity checks. Overlay `pwm-4chan-pi5` is not installed by `setup-pi5.sh`. |
+| Power | Anker 737 boots the Pi 5 (600 mA USB peripheral cap active). 3S motor pack not yet connected. Phase 1 uses a hard 50% PWM duty cap, 0.50 duty/s slew, and 0.5 s watchdog. A motor regulator is still unselected. |
+| Software | Four packages in `ros2_ws/src` build and test in CI for ROS 2 Lyrical. `scripts/setup-pi5.sh` has not been run on the Pi yet. |
 
 ## Sections
 
-- [Runbook](runbook/index.md) — ordered commissioning stages, pass criteria, and browser-local progress
-- [Architecture](architecture/index.md) — block diagram, verified BOM, power and mass budgets
-- [Power and wiring](hardware/power-wiring.md) — Phase 1 vs Phase 2, common ground, pre-power-on checklist
-- [Pinout and interfaces](hardware/pinout-interfaces.md) — LD19 USB-UART interface, MDD3A RP1 PWM pinout
-- [Mounts and CAD](hardware/mounts-cad.md) — PLA mounts, fan-case clearance, glTF preview template
-- [Bring-up](bringup/index.md) — Ubuntu 26.04, Lyrical, lidar bench check, motor smoke test
-- [Software](software/index.md) — planned node graph and TF tree
-- [Build log](build-log/index.md) — dated record
+<div class="nomad-cards">
+  <a class="nomad-card" href="runbook/"><strong>Runbook</strong><span>Ordered stages, entry criteria, pass/fail gates, browser-local ticks.</span></a>
+  <a class="nomad-card" href="quick-reference/"><strong>Quick reference</strong><span>Pin map, topics, TF, launch args, and the commands used at the bench.</span></a>
+  <a class="nomad-card" href="architecture/"><strong>Architecture</strong><span>Block diagram, BOM, power budget, mass, open items.</span></a>
+  <a class="nomad-card" href="hardware/power-wiring/"><strong>Power and wiring</strong><span>Phase 1 vs Phase 2, common ground, LiPo safety, power order.</span></a>
+  <a class="nomad-card" href="hardware/pinout-interfaces/"><strong>Pinout and interfaces</strong><span>LD19 USB-UART, MDD3A RP1 PWM, overlay and udev.</span></a>
+  <a class="nomad-card" href="hardware/mounts-cad/"><strong>Mounts and CAD</strong><span>Fan-case clearance, scan plane, 0° lidar arrow, glTF preview.</span></a>
+  <a class="nomad-card" href="bringup/"><strong>Bring-up</strong><span>Ubuntu 26.04, Lyrical, lidar bench check, motor smoke test.</span></a>
+  <a class="nomad-card" href="software/"><strong>Software</strong><span>Packages, 50% cap, lifecycle SLAM, TF tree, bags.</span></a>
+  <a class="nomad-card" href="build-log/"><strong>Build log</strong><span>Dated bench record. Measurements live here, not in the ticks.</span></a>
+</div>
 
 Published docs: <https://fetacheese420.github.io/nomad/>

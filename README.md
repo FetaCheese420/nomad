@@ -2,9 +2,9 @@
 
 Navigation & Odometry Mobile Autonomous Demonstrator.
 
-Tracked mobile base for ROS 2 localization and navigation: a Raspberry Pi 5, an LD19 lidar, a DFRobot Devastator chassis, and a Seeed Studio MAKER MDD3A motor driver. Target stack is Ubuntu 26.04 LTS (Resolute) and ROS 2 Lyrical Luth (LTS until May 2031), with `slam_toolbox` and Nav2.
+Tracked mobile base for ROS 2 localization and navigation: a Raspberry Pi 5, an LD19 lidar, a DFRobot Devastator chassis, and a Seeed Studio MAKER MDD3A motor driver. Target stack is Ubuntu 26.04.1 LTS (Resolute) and ROS 2 Lyrical Luth (LTS until May 2031), with `slam_toolbox` and Nav2.
 
-ROS 2 packages are in `ros2_ws/src/` (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_bringup`). The Pi image script is `scripts/setup-pi5.sh`. Phase 1 motor commands are capped at 50% duty because the 3S pack is above the motor rating. The motor tests do not need ROS:
+ROS 2 packages are in `ros2_ws/src/` (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_bringup`). The Pi image script is `scripts/setup-pi5.sh` (`--upgrade` is opt-in). Phase 1 motor commands use 20 kHz RP1 sysfs PWM on GPIOs 12/13/18/19, a hard 50% duty cap, 0.50 duty/s slew, and a 0.5 s `cmd_vel` watchdog, because the 3S pack is above the motor rating. The lidar driver publishes a fixed 450-bin `/scan` from `/dev/ld19`. The motor tests do not need ROS:
 
 ```bash
 python3 -m pytest ros2_ws/src/nomad_motor_driver/test
@@ -13,6 +13,8 @@ python3 -m pytest ros2_ws/src/nomad_motor_driver/test
 Owner: [FetaCheese420](https://github.com/FetaCheese420)
 
 Documentation: <https://fetacheese420.github.io/nomad/>
+
+Bench sheet: [Quick reference](docs/quick-reference.md). Commissioning order: [Runbook](docs/runbook/index.md). The published site is the link above.
 
 ## Preview the docs
 

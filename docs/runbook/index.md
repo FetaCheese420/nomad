@@ -8,11 +8,11 @@ Ticks live in this browser. They are not a build record. Measurements go in the 
 
     Do not put the 3S pack on the MDD3A until Stage 2 is passed. The board's test buttons are full duty. They bypass the 50% software cap.
 
-55 steps, 7 stages. The bars below read the same browser store as the stage pages.
+57 steps, 7 stages. The bars below read the same browser store as the stage pages.
 
 <div class="nomad-runbook" id="nomad-runbook">
   <div class="nomad-progress">
-    <p class="nomad-progress__label" data-runbook-overall-label aria-live="polite">0 / 55 steps complete — 0%</p>
+    <p class="nomad-progress__label" data-runbook-overall-label aria-live="polite">0 / 57 steps complete — 0%</p>
     <div class="nomad-progress__track" aria-hidden="true"><div class="nomad-progress__fill" data-runbook-overall-fill style="width: 0%"></div></div>
   </div>
   <ol class="nomad-runbook-stages">
@@ -26,9 +26,9 @@ Ticks live in this browser. They are not a build record. Measurements go in the 
       <p class="nomad-progress__label" data-runbook-count>0 / 6 steps complete — 0%</p>
       <div class="nomad-progress__track" aria-hidden="true"><div class="nomad-progress__fill" data-runbook-fill style="width: 0%"></div></div>
     </li>
-    <li data-stage="2" data-total="8">
+    <li data-stage="2" data-total="10">
       <a href="stage-2/">Stage 2 — Power and continuity gate</a>
-      <p class="nomad-progress__label" data-runbook-count>0 / 8 steps complete — 0%</p>
+      <p class="nomad-progress__label" data-runbook-count>0 / 10 steps complete — 0%</p>
       <div class="nomad-progress__track" aria-hidden="true"><div class="nomad-progress__fill" data-runbook-fill style="width: 0%"></div></div>
     </li>
     <li data-stage="3" data-total="6">
@@ -83,7 +83,7 @@ Move that file between the laptop and the phone if both browsers should show the
 | --- | --- |
 | 0 | `ssh nomad@nomad.local` works on Site A, both `SSID_A` and `SSID_B` are rendered in `/run/netplan/wpa-wlan0.conf` (Site B link check runs on first visit to Site B), the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
 | 1 | The chassis is a single unit. Unmeasured mast and case numbers are written down, including the word TBD. |
-| 2 | Shorts are open, the fuse and alarm are fitted, `5VO` is open, and the motor-voltage path is chosen. The pack is still not armed for driving. |
+| 2 | Pack inspected, shorts open, fuse and alarm fitted, `5VO` open, motor-voltage path chosen, power order written down. The pack is still not armed for driving. |
 | 3 | `nomad_description` publishes `base_footprint` → `base_link` → `laser_frame`. |
 | 4 | `/scan` is a steady `LaserScan` in `laser_frame`. Record the rate. Vendor figure is 10 Hz. |
 | 5 | Tracks were off the ground. Directions are written down. Killing `/cmd_vel` zeros the outputs within 0.5 s. |
@@ -97,3 +97,4 @@ Move that file between the laptop and the phone if both browsers should show the
 - [Mounts and CAD](../hardware/mounts-cad.md) — case, mast, clear scan plane
 - [Bring-up](../bringup/index.md) — the same checks as a reference, not the order of work
 - [Software](../software/index.md) — packages, 50% cap, TF, laser odometry
+- [Quick reference](../quick-reference.md) — pins, topics, launch args, bench commands

@@ -1,6 +1,17 @@
 # Stage 0 — Bench prep and Ubuntu 26.04 SD flash
 
-Image the Pi before the chassis is wired. The Anker 737 feeds the Pi. The 3S pack stays disconnected. Reference: [architecture](../architecture/index.md), [bring-up](../bringup/index.md).
+Image the Pi before the chassis is wired. The Anker 737 feeds the Pi. The 3S pack stays disconnected. Reference: [architecture](../architecture/index.md), [bring-up](../bringup/index.md), [quick reference](../quick-reference.md).
+
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>The Pi, card, Anker 737, meter, and workstation are on the bench. The 3S pack is capped. The MDD3A is not in the circuit.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p><code>ssh nomad@nomad.local</code> works on Site A, both SSIDs are in <code>/run/netplan/wpa-wlan0.conf</code>, the codename is <code>resolute</code>, <code>throttled=0x0</code>, Wi-Fi power save is off, and the bootloader is up to date.</p>
+  </section>
+</div>
 
 ### 0.1 Tools and meter { #step-0-tools .nomad-step data-stage="0" data-step="tools" }
 
@@ -594,3 +605,18 @@ Tick this only when 0.1 through 0.15 are passed. The next stage is mechanical. P
     - **Fix.** Treat that as a failed flash. Repeat 0.4. The netplan file in step 0.7 is the second access point, not a substitute for customisation. Do not open Stage 1 on a Pi you cannot reach headless.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 0 gate passed</label></p>
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| `nomad.local` does not resolve on first boot | `avahi-daemon` is not on the image | Find `<pi-ip>`, SSH, then install `avahi-daemon` in step 0.8. |
+| Login banner says the supply cannot provide 5 A | Anker 737 USB cap | Expected. Do not set `usb_max_current_enable=1`. |
+| `vcgencmd get_throttled` is not `0x0` | 5 V sag or clock cap | Reseat USB-C. Do not ignore a non-zero flag. |
+| `iw dev wlan0 get power_save` is `on` after reboot | Unit did not run | `systemctl status nomad-wifi-powersave-off.service`. |
+| Codename is not `resolute` | Wrong image | Reflash Ubuntu Server 26.04. Do not continue. |
+
+<div class="nomad-stage-nav">
+  <a href="../">Runbook overview</a>
+  <a href="../stage-1/">Stage 1 — Mechanical</a>
+</div>
