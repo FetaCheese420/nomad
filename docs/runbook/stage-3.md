@@ -2,7 +2,7 @@
 
 Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and proves the static TF. It does not start the lidar node and it does not open GPIO. Reference: [software](../software/index.md), [bring-up](../bringup/index.md#ubuntu-2604-and-ros-2-lyrical).
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `avahi-daemon`, and `iw`. It installs the LD19 udev rule, installs `systemd/nomad-wifi-powersave-off.service`, and adds the user to `dialout` and `gpio`. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again.
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw` (pass `--upgrade` to also run `apt-get upgrade`). It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, initializes `rosdep`, and adds the user to `dialout` and `gpio`. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
@@ -42,7 +42,7 @@ test -f scripts/setup-pi5.sh && test -f systemd/nomad-wifi-powersave-off.service
 
 !!! success "Expected result"
 
-    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `systemd/nomad-wifi-powersave-off.service` is next to it. `ros2_ws/src` contains `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`.
+    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `systemd/nomad-wifi-powersave-off.service` is next to it. `ros2_ws/src` contains `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`.
 
 ??? failure "If this fails…"
 
@@ -93,7 +93,7 @@ iw dev wlan0 get power_save
 
 ### 3.4 colcon build { #step-3-build .nomad-step data-stage="3" data-step="build" }
 
-Build the three NOMAD packages. Leave `ldlidar_stl_ros2` for Stage 4. The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate.
+Build the four NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate.
 
 ```bash
 cd ~/nomad/ros2_ws
@@ -105,7 +105,7 @@ colcon list
 
 !!! success "Expected result"
 
-    `colcon list` shows `nomad_description`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0.
+    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0.
 
 ??? failure "If this fails…"
 
@@ -158,7 +158,7 @@ ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started
 
 !!! success "Expected result"
 
-    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the three packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
+    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the four packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
 
 ??? failure "If this fails…"
 

@@ -82,11 +82,9 @@ dd if=/dev/ld19 bs=64 count=4 status=none | od -An -tx1
 
 ### 4.4 Launch the driver { #step-4-launch .nomad-step data-stage="4" data-step="launch" }
 
-Clone the driver into this workspace and build it. It is not vendored. The bring-up file starts `ldlidar_stl_ros2_node` with `ld19.yaml`: product `LDLiDAR_LD19`, topic `scan`, frame `laser_frame`, port `/dev/ld19`, baud 230400.
+`nomad_ld19_driver` is built as part of `ros2_ws/src/` (no external `ldlidar_stl_ros2` clone is required). It builds cleanly under ROS 2 Lyrical and publishes fixed-size (`450`-bin), non-overlapping `LaserScan` frames compatible with `slam_toolbox`. The bring-up file starts `ld19_node` (`nomad_ld19_driver`) with `ld19.yaml`: port `/dev/ld19`, baud 230400, topic `scan`, frame `laser_frame`, 450 bins, 0.02–12.0 m range.
 
 ```bash
-cd ~/nomad/ros2_ws/src
-git clone https://github.com/ldrobotSensorTeam/ldlidar_stl_ros2.git
 cd ~/nomad/ros2_ws
 source /opt/ros/lyrical/setup.bash
 rosdep install --from-paths src --ignore-src -y
@@ -99,13 +97,13 @@ Leave that launch running for 4.5. `dry_run` stays true. `use_slam` stays false.
 
 !!! success "Expected result"
 
-    The launch stays up. The LD19 node does not exit with a port error. `ros2 node list` shows the lidar node and `robot_state_publisher`.
+    The launch stays up. The `nomad_ld19_driver` node does not exit with a port error. `ros2 node list` shows `/nomad_ld19_driver` and `/robot_state_publisher`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** Package `ldlidar_stl_ros2` is not found.
-    - **Cause.** The clone or the build did not finish, or `install/setup.bash` was not sourced.
-    - **Fix.** `colcon list` must show `ldlidar_stl_ros2`. Source the workspace in the same shell as the launch.
+    - **Symptom.** Package `nomad_ld19_driver` is not found.
+    - **Cause.** The workspace build did not finish, or `install/setup.bash` was not sourced.
+    - **Fix.** `colcon list` must show `nomad_ld19_driver`. Source the workspace in the same shell as the launch.
     - **Symptom.** The node exits because it cannot open `/dev/ld19`.
     - **Cause.** The symlink is missing, or this shell is not in `dialout`.
     - **Fix.** Repeat 4.2 from a fresh login. Do not point `port_name` at `/dev/ttyUSB0` and leave the udev rule for later. The yaml and the rule are the same contract.
@@ -124,9 +122,11 @@ ros2 topic hz /scan
 ros2 topic echo /scan --once
 ```
 
+Place a flat target (such as a box or wall) at a known measured distance directly in front of the LD19 housing **0° forward arrow** (chassis `+X`). With `scan_bins: 450` and `angle_min: -pi`, the straight-ahead (`0` rad) beam is `ranges[225]` (halfway through the array). Confirm that the distance at `0` rad matches your measured target distance — this verifies both range scaling and that the housing 0° forward arrow matches `laser_frame` `+X` (if the target instead appears at index `0` or another azimuth, set `laser_yaw` in radians on `nomad.urdf.xacro` / launch).
+
 !!! success "Expected result"
 
-    The type is `sensor_msgs/msg/LaserScan`. `frame_id` is `laser_frame`. `ros2 topic hz /scan` is a steady rate. The vendor figure is 10 Hz with the sensor PWM pin grounded. This unit is unmeasured. Write the rate you saw in the build log. A steady rate near that figure passes. A silent topic, or a rate under 1 Hz, fails. One known target distance compared with the scan is written down. Specified range is 0.02–12 m.
+    The type is `sensor_msgs/msg/LaserScan`. `frame_id` is `laser_frame`. `len(ranges)` is constant on every message (`450` bins, with `angle_max = angle_min + angle_increment * 449`, no 0°/360° overlap). `ros2 topic hz /scan` is a steady rate. The vendor figure is 10 Hz with the sensor PWM pin grounded. This unit is unmeasured. Write the rate you saw in the build log. A steady rate near that figure passes. A silent topic, or a rate under 1 Hz, fails. One known target distance directly along the LD19 0° forward arrow compared with the `0` rad beam is written down, confirming both range (0.02–12 m) and forward orientation (`laser_yaw`).
 
 ??? failure "If this fails…"
 
@@ -139,6 +139,9 @@ ros2 topic echo /scan --once
     - **Symptom.** One angle is always a close return.
     - **Cause.** The cable or the case is in the scan plane. Stage 1.3.
     - **Fix.** Move the cable. Confirm the fixed return is gone before you call the scan clean.
+    - **Symptom.** The target directly ahead of the chassis does not appear at the `0` rad beam (`ranges[225]`).
+    - **Cause.** The LD19 housing 0° forward arrow is rotated relative to chassis `+X`, or `laser_yaw` is wrong.
+    - **Fix.** Check the 0° forward arrow on the LD19 housing (Stage 1.3). Either remount it facing `+X` or pass the measured counter-clockwise offset via `laser_yaw:=<rad>` and verify the target aligns with `+X` in TF.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 4.5 passed</label></p>
 

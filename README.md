@@ -4,7 +4,7 @@ Navigation & Odometry Mobile Autonomous Demonstrator.
 
 Tracked mobile base for ROS 2 localization and navigation: a Raspberry Pi 5, an LD19 lidar, a DFRobot Devastator chassis, and a Seeed Studio MAKER MDD3A motor driver. Target stack is Ubuntu 26.04 LTS (Resolute) and ROS 2 Lyrical Luth (LTS until May 2031), with `slam_toolbox` and Nav2.
 
-ROS 2 packages are in `ros2_ws/src/` (`nomad_description`, `nomad_motor_driver`, `nomad_bringup`). The Pi image script is `scripts/setup-pi5.sh`. Phase 1 motor commands are capped at 50% duty because the 3S pack is above the motor rating. The motor tests do not need ROS:
+ROS 2 packages are in `ros2_ws/src/` (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_bringup`). The Pi image script is `scripts/setup-pi5.sh`. Phase 1 motor commands are capped at 50% duty because the 3S pack is above the motor rating. The motor tests do not need ROS:
 
 ```bash
 python3 -m pytest ros2_ws/src/nomad_motor_driver/test
@@ -117,7 +117,7 @@ bash scripts/check_urdf.sh ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
 
 `launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
 
-`sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because `ldlidar_stl_ros2` is not in the image and is not vendored. `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, slewed at 0.50 duty/s, and zero within 0.5 s after `cmd_vel` stops. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
+`sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because no physical `/dev/ld19` UART exists in CI (`nomad_ld19_driver` is built and unit-tested in the `ros` job). `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, slewed at 0.50 duty/s, and zero within 0.5 s after `cmd_vel` stops. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
 
 ```bash
 image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)

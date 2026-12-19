@@ -6,7 +6,7 @@ The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is th
 
 ## Ubuntu 26.04 and ROS 2 Lyrical
 
-`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `avahi-daemon`, and `iw`. It installs `udev/99-ld19-lidar.rules` and `systemd/nomad-wifi-powersave-off.service`, adds the user to `dialout` and `gpio`, and prints the `ldlidar_stl_ros2` clone and `colcon build` commands. It is idempotent. It has not been run.
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-tf2-tools`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw` (pass `--upgrade` to opt in to `apt-get upgrade`). It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, initializes `rosdep`, adds the user to `dialout` and `gpio`, and prints the `colcon build` commands. It is idempotent. It has not been run.
 
 The Lyrical documentation is the reference if the script and the release diverge: [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/).
 
@@ -14,7 +14,7 @@ The Lyrical documentation is the reference if the script and the release diverge
 - [ ] `scripts/setup-pi5.sh` completed, then a new login so `dialout` and `gpio` apply.
 - [ ] `ROS_DISTRO` prints `lyrical`.
 - [ ] `lsusb` on the LD19 adapter recorded. The udev rule matches CP2102 `10c4:ea60`. A different ID means the rule is edited before `/dev/ld19` is trusted.
-- [ ] `ldlidar_stl_ros2` cloned into `ros2_ws/src` and `colcon build --symlink-install` completed, using the commands the script prints.
+- [ ] `ros2_ws` built with `colcon build --symlink-install` (includes `nomad_ld19_driver`), using the commands the script prints.
 - [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. The command is `vcgencmd get_throttled` from `raspi-utils-core`. A missing command is not a pass. The pass value is `throttled=0x0`.
 
 ```bash
@@ -41,7 +41,7 @@ Do this only after the [pre-power-on checklist](../hardware/power-wiring.md#pre-
 - [ ] Voltage at P5V inside 4.5–5.5 V.
 - [ ] TX idle level is 3.3 V logic, not 5 V.
 - [ ] Bytes at 230400 8N1 contain the `0x54` header.
-- [ ] `ldlidar_stl_ros2` publishes `sensor_msgs/msg/LaserScan` on `/scan`.
+- [ ] `nomad_ld19_driver` publishes fixed-size (`450`-bin) `sensor_msgs/msg/LaserScan` on `/scan`.
 - [ ] `ros2 topic hz /scan` recorded. Vendor scan rate is 10 Hz. This unit is unmeasured. Pass criterion is the recorded rate.
 - [ ] `frame_id` is `laser_frame`.
 - [ ] One known target distance compared with the scan and written down. Specified range is 0.02–12 m.

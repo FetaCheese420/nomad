@@ -4,11 +4,12 @@ Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until 
 
 | Package | Role |
 | --- | --- |
-| `nomad_description` | URDF. `base_footprint` → `base_link` → `laser_frame`. `imu_link` is commented out. |
+| `nomad_description` | URDF. `base_footprint` → `base_link` → `laser_frame` (with configurable `laser_yaw`). `imu_link` is commented out. |
+| `nomad_ld19_driver` | Native ROS 2 Lyrical C++17 UART driver for the LD19 lidar. Publishes fixed-size (`450`-bin), non-overlapping `LaserScan` frames on `/scan`. |
 | `nomad_motor_driver` | `/cmd_vel` to MDD3A PWM. Mixer, 50% cap, ramp, and watchdog are pure Python. |
-| `nomad_bringup` | Launch and parameter files for the description, the motor driver, the LD19, and `slam_toolbox`. |
+| `nomad_bringup` | Launch and parameter files for the description, the LD19 driver, the motor driver, and lifecycle-managed `slam_toolbox`. |
 
-The LD19 driver is `ldlidar_stl_ros2`. It is not vendored. The setup script prints the clone and `colcon build` commands. The chassis is skid-steer. Track separation and sprocket radius are **TBD**, so the mixer is a normalized arcade mix, not calibrated kinematics.
+The LD19 driver is `nomad_ld19_driver` in `ros2_ws/src/nomad_ld19_driver/`, built with `colcon build` alongside the rest of the workspace. The chassis is skid-steer. Track separation and sprocket radius are **TBD**, so the mixer is a normalized arcade mix, not calibrated kinematics.
 
 ## Phase 1 motor policy
 
@@ -32,7 +33,7 @@ Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`
 
 ```mermaid
 flowchart LR
-  driver["ldlidar_stl_ros2"] -->|LaserScan| scan["/scan"]
+  driver["nomad_ld19_driver"] -->|LaserScan| scan["/scan"]
   scan --> slam["slam_toolbox"]
   scan --> odom["laser odometry"]
   scan --> local["Nav2 local costmap"]
@@ -75,7 +76,7 @@ Phase 1 has no wheel encoders on the ROB0128, and none were ordered. `odom` → 
 
 ## slam_toolbox
 
-`scripts/setup-pi5.sh` installs `ros-lyrical-slam-toolbox`. The bring-up launch starts `async_slam_toolbox_node` only when `use_slam:=true`. The parameter file sets `scan_topic: /scan`, `base_frame: base_footprint`, `odom_frame: odom`, and `map_frame: map`. `max_laser_range: 12.0` is the LD19 vendor range, not a measurement of this unit. Other solver knobs stay at the package defaults.
+`scripts/setup-pi5.sh` installs `ros-lyrical-slam-toolbox`. The bring-up launch starts `async_slam_toolbox_node` as a lifecycle node with automatic configure and activate transitions when `use_slam:=true` (forwarding `use_sim_time`). The parameter file sets `scan_topic: /scan`, `base_frame: base_footprint`, `odom_frame: odom`, and `map_frame: map`. `max_laser_range: 12.0` is the LD19 vendor range, not a measurement of this unit. Other solver knobs stay at the package defaults.
 
 ## Nav2
 

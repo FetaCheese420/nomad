@@ -21,9 +21,10 @@
 """
 SIL smoke test for dry-run bringup, a synthetic LD19 bag, and motor limits.
 
-``ldlidar_stl_ros2`` is not in the lyrical image and is not vendored, so the
-launch sets ``use_lidar:=false`` and ``ros2 bag play`` feeds ``/scan``. The
-assertions below are the bringup boundary: the scan is received on ``/scan``,
+No physical ``/dev/ld19`` UART exists in CI, so the launch sets
+``use_lidar:=false`` and ``ros2 bag play`` feeds ``/scan`` (``nomad_ld19_driver``
+is built and unit-tested separately in the ``ros`` job). The assertions below
+are the bringup boundary: the scan is received on ``/scan``,
 ``base_footprint`` → ``base_link`` → ``laser_frame`` resolves, and ``cmd_vel``
 produces ``/nomad_motor_driver/duty`` that is nonzero, capped, slew-limited,
 and cleared by the watchdog.
