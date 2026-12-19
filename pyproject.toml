@@ -26,6 +26,7 @@ known-third-party = [
     "launch",
     "launch_ros",
     "launch_testing",
+    "lifecycle_msgs",
     "nomad_bringup",
     "nomad_description",
     "nomad_motor_driver",

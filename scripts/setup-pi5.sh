@@ -1,8 +1,33 @@
 #!/usr/bin/env bash
 # Provision Ubuntu 26.04 LTS (Resolute) on a Raspberry Pi 5 for NOMAD.
-# Idempotent: apt installs, the udev rule, group membership, and the bashrc
-# line can be applied again. Run as the login user. The script calls sudo.
+# Idempotent: apt installs, udev rules, group membership, rosdep init, and the
+# bashrc line can be applied again. Run as the login user; the script calls sudo.
 set -euo pipefail
+
+RUN_UPGRADE=false
+for arg in "$@"; do
+  case "${arg}" in
+    --upgrade)
+      RUN_UPGRADE=true
+      ;;
+    -h|--help)
+      cat <<'USAGE'
+Usage: setup-pi5.sh [--upgrade]
+
+Options:
+  --upgrade  Also run 'apt-get upgrade' during provisioning (off by default so
+             re-runs do not unexpectedly upgrade system packages).
+  -h, --help Show this help message and exit.
+USAGE
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: ${arg}" >&2
+      echo "Usage: $(basename "$0") [--upgrade]" >&2
+      exit 2
+      ;;
+  esac
+done
 
 if [[ "${EUID}" -eq 0 ]]; then
   echo "Run this as the login user, not root. It calls sudo itself." >&2
@@ -20,12 +45,16 @@ if [[ "${codename}" != "resolute" ]]; then
   exit 1
 fi
 
-export DEBIAN_FRONTEND=noninteractive
-APT_OPTS=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+APT_OPTS=(
+  -o DPkg::Lock::Timeout=120
+  -o Dpkg::Options::=--force-confdef
+  -o Dpkg::Options::=--force-confold
+)
 
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl locales software-properties-common
-sudo add-apt-repository -y universe
+sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" update
+sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y \
+  ca-certificates curl locales software-properties-common
+sudo DEBIAN_FRONTEND=noninteractive add-apt-repository -y universe
 
 if ! locale | grep -q 'UTF-8'; then
   sudo locale-gen en_US.UTF-8
@@ -45,40 +74,48 @@ fi
 deb="/tmp/ros2-apt-source_${ros_apt_version}.resolute_all.deb"
 curl -fL --retry 5 -o "${deb}" \
   "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ros_apt_version}/ros2-apt-source_${ros_apt_version}.resolute_all.deb"
-sudo dpkg -i "${deb}"
+sudo DEBIAN_FRONTEND=noninteractive dpkg -i "${deb}"
 rm -f "${deb}"
 
-sudo apt-get update
-sudo apt-get upgrade -y "${APT_OPTS[@]}"
-sudo apt-get install -y "${APT_OPTS[@]}" \
+sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" update
+if [[ "${RUN_UPGRADE}" == "true" ]]; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" upgrade -y
+fi
+sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y \
   ros-lyrical-ros-base \
   ros-lyrical-slam-toolbox \
   ros-lyrical-navigation2 \
   ros-lyrical-nav2-bringup \
   ros-lyrical-robot-state-publisher \
   ros-lyrical-xacro \
+  ros-lyrical-tf2-tools \
   ros-lyrical-teleop-twist-keyboard \
   ros-dev-tools \
   python3-lgpio \
+  gpiod \
   avahi-daemon \
   iw
-
-sudo install -m 0644 \
-  "${ROOT}/udev/99-ld19-lidar.rules" \
-  /etc/udev/rules.d/99-ld19-lidar.rules
 
 if ! getent group gpio >/dev/null; then
   sudo groupadd gpio
 fi
 sudo usermod -aG dialout,gpio "${USER}"
 
-sudo tee /etc/udev/rules.d/99-nomad-gpio.rules >/dev/null <<'EOF'
-# lgpio opens the Pi 5 gpiochip. The header chip is gpiochip4 (RP1) on current kernels.
-SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
-EOF
+# Install versioned udev rules and remove any legacy broad gpiochip* rule.
+sudo install -m 0644 \
+  "${ROOT}/udev/99-ld19-lidar.rules" \
+  /etc/udev/rules.d/99-ld19-lidar.rules
+sudo install -m 0644 \
+  "${ROOT}/udev/99-nomad-pwm.rules" \
+  /etc/udev/rules.d/99-nomad-pwm.rules
+sudo rm -f /etc/udev/rules.d/99-nomad-gpio.rules
 
 sudo udevadm control --reload-rules
-sudo udevadm trigger
+sudo udevadm trigger --subsystem-match=tty --subsystem-match=pwm
+
+if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
+  sudo rosdep init
+fi
 
 bashrc="${HOME}/.bashrc"
 marker="source /opt/ros/lyrical/setup.bash"
@@ -92,7 +129,13 @@ sudo install -m 0644 \
   /etc/systemd/system/nomad-wifi-powersave-off.service
 sudo systemctl daemon-reload
 sudo systemctl enable nomad-wifi-powersave-off.service
-sudo systemctl start nomad-wifi-powersave-off.service
+if [[ -d /sys/class/net/wlan0 ]]; then
+  if ! sudo systemctl start nomad-wifi-powersave-off.service; then
+    echo "Warning: nomad-wifi-powersave-off.service did not start now; it is enabled for when wlan0 is up." >&2
+  fi
+else
+  echo "Note: wlan0 is not present; nomad-wifi-powersave-off.service is enabled and will run once wlan0 appears."
+fi
 
 echo "ROS apt source:"
 shopt -s nullglob
@@ -109,25 +152,23 @@ done
 
 cat <<EOF
 
-Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, avahi-daemon, and iw.
-nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off".
-${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or a gpiochip.
+Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, gpiod, avahi-daemon, and iw.
+Installed udev rules for /dev/ld19 (99-ld19-lidar.rules) and RP1 sysfs PWM (99-nomad-pwm.rules).
+nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off" when wlan0 is present.
+${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or /sys/class/pwm/pwmchip*.
 
-Confirm the LD19 adapter, clone its driver, and build this workspace:
+Confirm the LD19 adapter and build this workspace (nomad_ld19_driver is included in ros2_ws/src/):
 
   lsusb
   # The udev rule links CP2102 10c4:ea60 to /dev/ld19.
   # If lsusb shows a different id, edit udev/99-ld19-lidar.rules and re-run this script.
-  ls -l /dev/ld19 /dev/gpiochip*
+  ls -l /dev/ld19 /sys/class/pwm/pwmchip*
 
   source /opt/ros/lyrical/setup.bash
   echo "\$ROS_DISTRO"    # lyrical
 
-  cd ${ROOT}/ros2_ws/src
-  git clone https://github.com/ldrobotSensorTeam/ldlidar_stl_ros2.git
   cd ${ROOT}/ros2_ws
   source /opt/ros/lyrical/setup.bash
-  sudo rosdep init || true
   rosdep update
   rosdep install --from-paths src --ignore-src -y
   colcon build --symlink-install

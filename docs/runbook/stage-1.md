@@ -56,15 +56,20 @@ Vendor pitch is 0–2°. A rigid mast with no shim bakes that tilt into `laser_f
 
 The cable is fixed to the body. The optics spin inside. There is no slip ring.
 
+Check the **0° forward arrow** molded on the LD19 housing ("This forward"). Align that arrow with the chassis forward (`+X`) direction so `laser_frame` yaw stays `0.0` rad. If cable clearance forces a rotated mount (for example 90° or 180°), record the measured mounting yaw (radians, positive counter-clockwise per REP-103) and pass it via the `laser_yaw` xacro/launch argument instead of guessing in Stage 4.
+
 !!! success "Expected result"
 
-    Either the sensor is mounted above the track line with the cable out of the scan plane, or the mount is explicitly deferred and Stage 4 will run the sensor on the bench. Optical-center height is a measured number or the word TBD. It is not the 0.10 m placeholder in the xacro unless you measured 0.10 m.
+    Either the sensor is mounted above the track line with the cable out of the scan plane and the LD19 housing 0° forward arrow aligned with chassis `+X` (or the non-zero `laser_yaw` recorded in radians), or the mount is explicitly deferred and Stage 4 will run the sensor on the bench. Optical-center height is a measured number or the word TBD. It is not the 0.10 m placeholder in the xacro unless you measured 0.10 m.
 
 ??? failure "If this fails…"
 
     - **Symptom.** A case screw, track, or sprocket sits in the scan plane.
     - **Cause.** The deck is too low, or a cable droops through the beam.
     - **Fix.** Raise the sensor or relocate the cable. Confirm by eye at the optical center, then again in Stage 4 when `/scan` shows a fixed close return at the same angle in every revolution.
+    - **Symptom.** The LD19 0° housing arrow points backward or sideways instead of along chassis `+X`.
+    - **Cause.** The mast bracket was oriented for the cable exit without recording the yaw offset.
+    - **Fix.** Either rotate the sensor so the 0° forward arrow points along chassis `+X`, or measure the exact counter-clockwise yaw in radians and pass `laser_yaw:=<rad>` (and record it in Step 1.5). Stage 4 Step 4.5 verifies the 0° forward return against a physical target.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 1.3 passed</label></p>
 
@@ -98,6 +103,7 @@ Open `ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro` and the [mounts page]
 | --- | --- | --- |
 | `base_link` z | 0.054 m, half the published 108 mm height | Measured chassis height, or TBD |
 | `laser_frame` xyz | 0, 0, 0.10 m | Measured optical center relative to `base_link`, or TBD |
+| `laser_yaw` | `0.0` rad (LD19 0° housing arrow aligned with `+X`) | Measured counter-clockwise yaw offset (rad) if rotated, or `0.0` once aligned |
 | Fan-case envelope | TBD | Measured with the Pi installed, or TBD |
 | Pitch shim | TBD | Range you left for the 0–2° vendor pitch, or TBD |
 

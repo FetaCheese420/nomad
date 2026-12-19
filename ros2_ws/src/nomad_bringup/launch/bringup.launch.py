@@ -27,12 +27,22 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument,
+    EmitEvent,
+    IncludeLaunchDescription,
+    LogInfo,
+    RegisterEventHandler,
+)
 from launch.conditions import IfCondition
+from launch.events import matches_action
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode, Node
+from launch_ros.event_handlers import OnStateTransition
+from launch_ros.events.lifecycle import ChangeState
 from launch_ros.parameter_descriptions import ParameterValue
+from lifecycle_msgs.msg import Transition
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -41,6 +51,51 @@ def generate_launch_description() -> LaunchDescription:
     dry_run = LaunchConfiguration('dry_run')
     use_lidar = LaunchConfiguration('use_lidar')
     use_slam = LaunchConfiguration('use_slam')
+    use_sim_time = LaunchConfiguration('use_sim_time')
+    laser_yaw = LaunchConfiguration('laser_yaw')
+    use_sim_time_bool = ParameterValue(use_sim_time, value_type=bool)
+
+    slam_node = LifecycleNode(
+        package='slam_toolbox',
+        executable='async_slam_toolbox_node',
+        name='slam_toolbox',
+        namespace='',
+        output='screen',
+        condition=IfCondition(use_slam),
+        parameters=[
+            os.path.join(bringup, 'config', 'slam_toolbox.yaml'),
+            {
+                'use_lifecycle_manager': False,
+                'use_sim_time': use_sim_time_bool,
+            },
+        ],
+    )
+
+    activate_slam = RegisterEventHandler(
+        OnStateTransition(
+            target_lifecycle_node=slam_node,
+            start_state='configuring',
+            goal_state='inactive',
+            entities=[
+                LogInfo(msg='[LifecycleLaunch] slam_toolbox is activating.'),
+                EmitEvent(
+                    event=ChangeState(
+                        lifecycle_node_matcher=matches_action(slam_node),
+                        transition_id=Transition.TRANSITION_ACTIVATE,
+                    )
+                ),
+            ],
+        ),
+        condition=IfCondition(use_slam),
+    )
+
+    configure_slam = EmitEvent(
+        event=ChangeState(
+            lifecycle_node_matcher=matches_action(slam_node),
+            transition_id=Transition.TRANSITION_CONFIGURE,
+        ),
+        condition=IfCondition(use_slam),
+    )
 
     return LaunchDescription(
         [
@@ -52,17 +107,31 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument(
                 'use_lidar',
                 default_value='true',
-                description='Start the LD19 driver. Requires ldlidar_stl_ros2.',
+                description='Start the nomad_ld19_driver node on /dev/ld19.',
             ),
             DeclareLaunchArgument(
                 'use_slam',
                 default_value='false',
                 description='Start slam_toolbox. Needs a publisher of odom to base_footprint.',
             ),
+            DeclareLaunchArgument(
+                'use_sim_time',
+                default_value='false',
+                description='Use simulation (/clock) time.',
+            ),
+            DeclareLaunchArgument(
+                'laser_yaw',
+                default_value='0.0',
+                description='Yaw offset (radians) from base_link to laser_frame.',
+            ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(description, 'launch', 'description.launch.py')
-                )
+                ),
+                launch_arguments={
+                    'use_sim_time': use_sim_time,
+                    'laser_yaw': laser_yaw,
+                }.items(),
             ),
             Node(
                 package='nomad_motor_driver',
@@ -73,24 +142,23 @@ def generate_launch_description() -> LaunchDescription:
                     os.path.join(bringup, 'config', 'motor_driver.yaml'),
                     {
                         'dry_run': ParameterValue(dry_run, value_type=bool),
+                        'use_sim_time': use_sim_time_bool,
                     },
                 ],
             ),
             Node(
-                package='ldlidar_stl_ros2',
-                executable='ldlidar_stl_ros2_node',
-                name='LD19',
+                package='nomad_ld19_driver',
+                executable='ld19_node',
+                name='nomad_ld19_driver',
                 output='screen',
                 condition=IfCondition(use_lidar),
-                parameters=[os.path.join(bringup, 'config', 'ld19.yaml')],
+                parameters=[
+                    os.path.join(bringup, 'config', 'ld19.yaml'),
+                    {'use_sim_time': use_sim_time_bool},
+                ],
             ),
-            Node(
-                package='slam_toolbox',
-                executable='async_slam_toolbox_node',
-                name='slam_toolbox',
-                output='screen',
-                condition=IfCondition(use_slam),
-                parameters=[os.path.join(bringup, 'config', 'slam_toolbox.yaml')],
-            ),
+            slam_node,
+            activate_slam,
+            configure_slam,
         ]
     )

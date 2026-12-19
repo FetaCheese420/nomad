@@ -10,6 +10,8 @@
     Optical-center height, fore-aft offset, and the 0-2 degree vendor pitch
     are unmeasured.
   -->
+  <xacro:arg name="laser_yaw" default="0.0"/>
+
   <xacro:property name="chassis_length" value="0.225"/>
   <xacro:property name="chassis_width" value="0.220"/>
   <xacro:property name="chassis_height" value="0.108"/>
@@ -44,7 +46,7 @@
   <joint name="base_link_to_laser_frame" type="fixed">
     <parent link="base_link"/>
     <child link="laser_frame"/>
-    <origin xyz="${laser_x} ${laser_y} ${laser_z}" rpy="0 0 0"/>
+    <origin xyz="${laser_x} ${laser_y} ${laser_z}" rpy="0 0 $(arg laser_yaw)"/>
   </joint>
 
   <!--

@@ -21,9 +21,6 @@ build/
 install/
 log/
 
-# Cloned by scripts/setup-pi5.sh. Not vendored.
-ros2_ws/src/ldlidar_stl_ros2/
-
 # CAD temp and lock files
 # Sources (.FCStd, .step, .f3d, .stl) stay tracked.
 *.FCStd1

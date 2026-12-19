@@ -1,12 +1,18 @@
-LD19:
+nomad_ld19_driver:
   ros__parameters:
     use_sim_time: false
-    product_name: LDLiDAR_LD19
-    topic_name: scan
-    frame_id: laser_frame
     port_name: /dev/ld19
-    port_baudrate: 230400
-    laser_scan_dir: true
-    enable_angle_crop_func: false
-    angle_crop_min: 135.0
-    angle_crop_max: 225.0
+    baudrate: 230400
+    frame_id: laser_frame
+    topic_name: scan
+    # Fixed bin count matching LD19 4500 Hz / 10 Hz (0.8 deg), non-overlapping
+    # [-pi, pi - 2*pi/450] so slam_toolbox receives constant-length scans.
+    scan_bins: 450
+    range_min: 0.02
+    range_max: 12.0
+    # Convert LD19 clockwise left-handed angles to ROS REP-103 CCW angles.
+    counterclockwise: true
+    enable_angle_crop: false
+    angle_crop_min_deg: 135.0
+    angle_crop_max_deg: 225.0
+    serial_timeout_ms: 1000

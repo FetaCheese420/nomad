@@ -8,9 +8,12 @@
   <license>MIT</license>
 
   <!-- Lyrical rosdep has no ament_python key. The build type is the export below. -->
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
   <exec_depend>nomad_description</exec_depend>
+  <exec_depend>nomad_ld19_driver</exec_depend>
   <exec_depend>nomad_motor_driver</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
 
@@ -22,6 +25,8 @@
   <test_depend>launch_testing</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>rclpy</test_depend>
+  <test_depend>ros2bag</test_depend>
+  <test_depend>rosbag2_storage_mcap</test_depend>
   <test_depend>sensor_msgs</test_depend>
   <test_depend>std_msgs</test_depend>
   <test_depend>tf2_ros</test_depend>
