@@ -473,16 +473,18 @@ On the first board the command printed `BOOTLOADER: up to date` with CURRENT `Fr
 
 `iw dev wlan0 get power_save` reads `Power save: on` on a fresh boot. That is the brcmfmac default. Netplan's `wifis:` keys have `regulatory-domain` and `wakeonwlan`. They have no power-save key, and systemd-networkd has no equivalent. Turn it off with a oneshot that runs `iw dev wlan0 set power_save off`.
 
-The unit is `systemd/nomad-wifi-powersave-off.service` in this repo. The Pi does not have the repo yet, so write the same file now. `scripts/setup-pi5.sh` installs that repo file to the same path at Stage 3 and enables it again. The `iw` package puts the binary at `/usr/sbin/iw`. The unit is ordered after `netplan-wpa-wlan0.service` (the unit netplan generates for wpa_supplicant on `wlan0`) and after `network-online.target`. It is wanted by that wpa unit and by the `wlan0` device unit, and it is `PartOf=` the wpa unit, so a reboot or a restart of `netplan-wpa-wlan0.service` runs it again. A roam that leaves wpa_supplicant running does not reset the flag. The flag clears when the netdev is destroyed, and the device binding sets it again when `wlan0` returns.
+The unit is `systemd/nomad-wifi-powersave-off.service` in this repo. The Pi does not have the repo yet, so write the same file now. `scripts/setup-pi5.sh` installs that repo file to the same path at Stage 3 and enables it again. The `iw` package puts the binary at `/usr/sbin/iw`. The unit guards itself with `ConditionPathExists=/sys/class/net/wlan0` and `ConditionPathExists=/usr/sbin/iw`, orders itself after `sys-subsystem-net-devices-wlan0.device` and `netplan-wpa-wlan0.service` (without `network-online.target` or `BindsTo=`, so offline or Ethernet-only boots never stall for 90–120 s), and is wanted by `multi-user.target` and the `wlan0` device unit. `PartOf=netplan-wpa-wlan0.service` re-applies the setting whenever `netplan-wpa-wlan0.service` restarts. A roam that leaves wpa_supplicant running does not reset the flag.
 
 ```bash
 sudo tee /etc/systemd/system/nomad-wifi-powersave-off.service >/dev/null <<'EOF'
 # netplan has no Wi-Fi power-save key. Ubuntu Server starts wpa_supplicant as
-# netplan-wpa-wlan0.service. Run with that unit, and again whenever wlan0 appears.
+# netplan-wpa-wlan0.service. Run at boot and whenever wlan0 appears, without
+# waiting on network-online.target or timing out on Ethernet-only boots.
 [Unit]
 Description=Disable Wi-Fi power save on wlan0
-After=sys-subsystem-net-devices-wlan0.device netplan-wpa-wlan0.service network-online.target
-BindsTo=sys-subsystem-net-devices-wlan0.device
+ConditionPathExists=/sys/class/net/wlan0
+ConditionPathExists=/usr/sbin/iw
+After=sys-subsystem-net-devices-wlan0.device netplan-wpa-wlan0.service
 PartOf=netplan-wpa-wlan0.service
 
 [Service]
@@ -491,7 +493,7 @@ ExecStart=/usr/sbin/iw dev wlan0 set power_save off
 RemainAfterExit=yes
 
 [Install]
-WantedBy=netplan-wpa-wlan0.service sys-subsystem-net-devices-wlan0.device
+WantedBy=multi-user.target sys-subsystem-net-devices-wlan0.device
 EOF
 sudo systemctl daemon-reload
 sudo systemctl enable nomad-wifi-powersave-off.service

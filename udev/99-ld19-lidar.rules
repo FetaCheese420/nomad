@@ -2,4 +2,6 @@
 # CP2102 VID:PID is 10c4:ea60. Confirm with `lsusb` on the adapter in this kit
 # before trusting the symlink. Other Silicon Labs devices share this ID; if more
 # than one matches, add ATTRS{serial} from `udevadm info -a` on the tty.
-SUBSYSTEM=="tty", KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="ld19", MODE="0660", GROUP="dialout"
+# ID_MM_DEVICE_IGNORE=1 prevents ModemManager from probing the lidar UART.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea60", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="ld19", MODE="0660", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1"
