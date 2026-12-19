@@ -72,7 +72,7 @@ Install Imager from the official pages, then pick the server image. The owner fl
     grep 'ubuntu-26.04.1-preinstalled-server-arm64+raspi.img.xz$' SHA256SUMS | shasum -a 256 -c
     ```
 
-    `shasum` prints `OK` only when the file bytes match [SHA256SUMS](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/SHA256SUMS). The release directory is [resolute/release](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/). In Imager's OS tab, at the bottom of the list, choose **Use custom** and select that `.img.xz`. Imager 2 does not open the Customisation tab for a file picked this way, because a local file declares no `init_format`. Finish the write in step 0.4, then put the hostname, user, and SSH key into `user-data` on `system-boot` before the first boot, using the [Ubuntu headless seed](https://ubuntu.com/hardware/docs/boards/how-to/special_hardware/headless-usage/). Step 0.5 adds the second access point after boot. Editing `network-config` before boot is the optional path in that step, not the one to use when the workstation cannot mount the card.
+    `shasum` prints `OK` only when the file bytes match [SHA256SUMS](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/SHA256SUMS). The release directory is [resolute/release](https://cdimage.ubuntu.com/ubuntu/releases/resolute/release/). In Imager's OS tab, at the bottom of the list, choose **Use custom** and select that `.img.xz`. Imager 2 does not open the Customisation tab for a file picked this way, because a local file declares no `init_format`. Finish the write in step 0.4, then put the hostname, user, and SSH key into `user-data` on `system-boot` before the first boot, using the [Ubuntu headless seed](https://ubuntu.com/hardware/docs/boards/how-to/special_hardware/headless-usage/). Step 0.7 adds the second access point over SSH after boot. Editing `network-config` before boot is the optional path in that step, not the one to use when the workstation cannot mount the card.
 
 !!! success "Expected result"
 
@@ -101,7 +101,7 @@ Write the card only after OS customisation. On Ubuntu Server, Imager stores thos
     | Hostname | `nomad` |
     | Localisation | Capital city Berlin. Time zone `Europe/Berlin`. Keyboard German (`de`) if Imager offers another layout. The city sets the Wi-Fi regulatory domain to DE. On Imager 1.8, a separate Wi-Fi country field is also DE. |
     | User | Username `nomad`. The password is for a local console only. Do not write it into this repo. |
-    | Wi-Fi | Site A SSID and passphrase. Clear a network Imager prefilled from the Mac if it is not Site A. Site B is step 0.5. |
+    | Wi-Fi | Site A SSID and passphrase. Clear a network Imager prefilled from the Mac if it is not Site A. Site B is added over SSH in step 0.7. |
     | Remote access | Enable SSH. Choose public-key authentication. Password authentication stays off. Leave Raspberry Pi Connect off. |
 
 3. On the Mac, print an existing ed25519 public key, or create one. Paste the single line that starts with `ssh-ed25519` into the key field. Imager may prefill a key. Confirm it is that line.
@@ -118,11 +118,11 @@ Write the card only after OS customisation. On Ubuntu Server, Imager stores thos
     ```
 
 4. Next, then Write. Confirm **I understand, erase and write**. Let verification finish. The Done tab is the pass. Skip verification is not a pass.
-5. Eject the card when Done is up. Step 0.5 adds Site B over SSH after boot and does not need the boot partition mounted. The optional pre-boot edit in that step is the only reason to mount `system-boot` again, and only on a machine that mounts it without offering to format it. On the Mac the volume is `system-boot`, at `/Volumes/system-boot`. If Windows says the card must be formatted before it can be used, choose Cancel. Formatting erases the image.
+5. Eject the card when Done is up. Step 0.7 adds Site B over SSH after boot and does not need the boot partition mounted. The optional pre-boot edit noted in step 0.7 is the only reason to mount `system-boot` again, and only on a machine that mounts it without offering to format it. On the Mac the volume is `system-boot`, at `/Volumes/system-boot`. If Windows says the card must be formatted before it can be used, choose Cancel. Formatting erases the image.
 
 !!! success "Expected result"
 
-    Imager's Done tab is up after verification. Hostname `nomad`, user `nomad`, SSH public-key login, Berlin, `Europe/Berlin`, regulatory domain DE, and the Site A Wi-Fi were set before the write. The card is ejected. Site B is not on the card yet.
+    Imager's Done tab is up after verification. Hostname `nomad`, user `nomad`, SSH public-key login, Berlin, `Europe/Berlin`, regulatory domain DE, and the Site A Wi-Fi were set before the write. The card is ejected. Site B is not on the card yet (unless you used the optional pre-boot `network-config` seed).
 
 ??? failure "If this fails…"
 
@@ -137,13 +137,99 @@ Write the card only after OS customisation. On Ubuntu Server, Imager stores thos
     - **Fix.** Edit `user-data` and `network-config` on `system-boot` before boot, as step 0.3 says. Do not boot the stock user.
     - **Symptom.** Windows says the card must be formatted before use.
     - **Cause.** Windows often does not mount this boot FAT volume, and the format prompt would erase the image.
-    - **Fix.** Cancel. Do not format. Eject the card. Add Site B with the main path in step 0.5 after SSH works.
+    - **Fix.** Cancel. Do not format. Eject the card. Add Site B with the main SSH path in step 0.7 after first boot.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.4 passed</label></p>
 
-### 0.5 Second Wi-Fi network { #step-0-sites .nomad-step data-stage="0" data-step="sites" }
+### 0.5 First boot { #step-0-boot .nomad-step data-stage="0" data-step="boot" }
 
-The rover moves between Site A and Site B. Imager writes one access point, `SSID_A`. Add `SSID_B` over SSH after step 0.7, and do it before the upgrade in step 0.8. The Pi uses DHCP on `wlan0`. Do not write an address into a netplan file or into this repo. `nomad.local` does not resolve until step 0.8 installs `avahi-daemon`. Until then, SSH to `<pi-ip>`.
+The card is finished. Site B is not needed yet; step 0.7 adds it over SSH after login. Power is still disconnected. The [getting started](https://www.raspberrypi.com/documentation/computers/getting-started.html) hardware order is card, then power. This boot is headless. No monitor is required.
+
+1. Turn the Pi 5 over. The microSD slot is on the underside. Slide the card in with the label facing away from the board, so the contacts face the board (up, toward the PCB). On Pi 3 and later, including the Pi 5, the card slides in and stops. It does not click. Pull it straight out to remove it.
+2. Leave the Armor Fan Case and its fan off. Stage 1 fits them. The slot and the USB-C power port stay reachable for this boot.
+3. Plug the Anker 737 into the USB-C port marked for power. The Pi 5 asks for 5 V at 5 A over USB Power Delivery. The 737's USB-C output is 5 V at 3 A maximum. The board still boots. The firmware then limits the USB ports to 600 mA together. The login banner is `This power supply is not capable of supplying 5A; power to peripherals will be restricted`. That banner is expected on this supply. Ubuntu Server has no desktop dialog for it. The 600 mA cap is enough for the LD19, which draws about 180 mA through its USB-UART. Do not set `usb_max_current_enable=1` on the 737. Set that only later, with the 5 V 5 A buck, and then together with `PSU_MAX_CURRENT=5000` in the EEPROM config. After SSH works, `vcgencmd get_config usb_max_current_enable` prints `0` while the cap is in force and `1` when a 5 V at 5 A profile was negotiated. The binary comes from `raspi-utils-core` (step 0.11). The 3S pack stays disconnected. Do not feed the Pi from MDD3A `5VO`. This stage still plugs nothing into a USB-A port.
+4. The Pi powers on when the cable is connected, unless the EEPROM was changed to wait for the power button. The status LED is the bi-colour LED beside that button. It lights red when power is applied, turns green as the firmware starts, and stays green while the system runs. It blinks off during microSD activity. After a shutdown it returns to red. cloud-init is still working for about 2 to 5 minutes after the LED goes green. Do not pull power because the first SSH attempt failed at 30 seconds. Step 0.6 is the login.
+5. If the Pi is still absent from the router's device list after that wait, power-cycle once before you re-flash. Unplug the USB-C cable, wait ten seconds, and plug it back. On the first board, Wi-Fi came up only on the second boot.
+
+!!! success "Expected result"
+
+    The card is seated contacts toward the board. The case is still off. The bank is the only supply. The status LED has gone green and stayed green, with activity blinks, for the cloud-init wait. A second boot was used only if the first boot never joined the LAN.
+
+??? failure "If this fails…"
+
+    - **Symptom.** The LED stays off and the bank is negotiating a low-power USB-C profile.
+    - **Cause.** The 737 did not offer a 5 V profile the Pi will boot from.
+    - **Fix.** Try the bank's USB-C port that advertises 5 V. Record the result. A missing boot is not a pass.
+    - **Symptom.** Five minutes after power-on, and again after one power-cycle, the router device list has no `nomad` and step 0.6's ARP sweep shows no Raspberry Pi prefix.
+    - **Cause.** On the first board the radio stayed down until the second boot. If a second boot still shows nothing: the AP is WPA3-only or requires PMF, the SSID is 6 GHz only (the Pi 5 radio is 2.4 GHz and 5 GHz), the passphrase is wrong, or the Wi-Fi country is not DE.
+    - **Fix.** Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz, with country DE. Power off and check `network-config` on `system-boot` only if you can mount that volume without formatting it (step 0.7, optional pre-boot path). Re-flash from step 0.4 if that file is wrong. If Wi-Fi still fails, plug Ethernet from the Pi to the same router. `eth0` stays on DHCP in the seed. Find the lease and continue at step 0.6 with `ssh nomad@<pi-ip>`.
+    - **Symptom.** The LED repeats a pattern of long flashes, then short flashes, with a pause of about two seconds.
+    - **Cause.** The bootloader is reporting a fault, not a slow first boot.
+    - **Fix.** Count the long flashes and the short flashes. Compare them with the [LED warning flash codes](https://www.raspberrypi.com/documentation/computers/configuration.html#led-warning-flash-codes). A green LED that merely blinks off during card activity is normal and is not one of those codes.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.5 passed</label></p>
+
+### 0.6 SSH and hostname { #step-0-ssh .nomad-step data-stage="0" data-step="ssh" }
+
+From the workstation, on Site A's Wi-Fi. Wait out the 2 to 5 minutes in step 0.5 before treating a miss as a failure. `nomad.local` does not resolve on this boot. Ubuntu Server 26.04.1 does not ship `avahi-daemon`. Step 0.8 installs it. Find `<pi-ip>` first, then log in with the key.
+
+1. On the router, open the device list and find hostname `nomad`. On a Fritz!Box that list is Heimnetz > Netzwerk.
+2. Or sweep the site subnet from Windows PowerShell. `ping -n 3` is the Windows count. `ping -c 3` is macOS and Linux, and it fails here for the same reason: the name is not advertised yet. Replace `x` with the site's third octet. The `findstr` filter is Raspberry Pi MAC prefixes. The first Pi 5 answered from `98-fe-54`.
+
+    ```powershell
+    ping -n 3 nomad.local
+    1..254 | % { ping -n 1 -w 100 "192.168.x.$_" > $null }
+    arp -a | findstr /i "2c-cf-67 d8-3a-dd 88-a2-9e 98-fe-54"
+    ```
+
+    ```bash
+    ping -c 3 nomad.local
+    ```
+
+3. Log in. The banner `This power supply is not capable of supplying 5A; power to peripherals will be restricted` is the 600 mA USB cap from step 0.5. It is expected on the Anker 737. It is not a failed boot.
+
+    ```bash
+    ssh nomad@<pi-ip>
+    hostname
+    lsb_release -cs
+    cloud-init status --long
+    ```
+
+`cloud-init status --long` prints `status: done` when the seed has been applied. If it prints `status: error`, read the log and do not treat the login as a finished boot:
+
+```bash
+sudo tail -n 80 /var/log/cloud-init-output.log
+```
+
+Do not start `apt` in this step. Add Site B in step 0.7 from this shell, then run the first upgrade in step 0.8.
+
+!!! success "Expected result"
+
+    `ssh nomad@<pi-ip>` logs in as `nomad` with the public key and does not ask for a password. `hostname` prints `nomad`. `lsb_release -cs` prints `resolute`. `cloud-init status --long` prints `status: done`. `nomad.local` is not required yet. The 5 A banner may be the first lines of the login.
+
+??? failure "If this fails…"
+
+    - **Symptom.** `ping` says it cannot resolve `nomad.local`, on Windows (`ping -n`) or on macOS and Linux (`ping -c`).
+    - **Cause.** `avahi-daemon` is not installed. That is the image default, not a failed flash.
+    - **Fix.** Find `<pi-ip>` with the router list or the PowerShell sweep above, then `ssh nomad@<pi-ip>`. Step 0.8 makes `ssh nomad@nomad.local` work. If the sweep shows no Raspberry Pi prefix, use the five-minute branch in step 0.5, including one power-cycle. Do not guess at a serial console you have not fitted.
+    - **Symptom.** SSH warns that the host key has changed, or `REMOTE HOST IDENTIFICATION HAS CHANGED`.
+    - **Cause.** `known_hosts` still has the previous card.
+    - **Fix.** `ssh-keygen -R <pi-ip>`, then connect again. Confirm you meant to replace the card.
+    - **Symptom.** SSH asks for a password.
+    - **Cause.** The public key was not written into customisation, or password authentication was left on.
+    - **Fix.** Re-flash with the contents of `id_ed25519.pub` and public-key authentication selected. Do not enable password login to get past this step. Step 0.10 checks the running daemon.
+    - **Symptom.** `cloud-init status --long` prints `status: error` or still prints `status: running`.
+    - **Cause.** The seed failed, or the first boot is not finished.
+    - **Fix.** If it is still running, wait and run the status command again. If it is an error, read `/var/log/cloud-init-output.log` before changing the card. Do not start step 0.7 or 0.8 while the status is `running`.
+    - **Symptom.** The codename is `noble` or anything other than `resolute`.
+    - **Cause.** The card is Ubuntu 24.04 or another release.
+    - **Fix.** Stop. Stage 3's script refuses any codename but `resolute`. Flash 26.04 again.
+
+<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.6 passed</label></p>
+
+### 0.7 Second Wi-Fi network { #step-0-sites .nomad-step data-stage="0" data-step="sites" }
+
+The rover moves between Site A and Site B. Imager wrote `SSID_A`. From the `ssh nomad@<pi-ip>` session opened in step 0.6 (after `cloud-init status --long` reported `done`), add `SSID_B` before starting the upgrade in step 0.8. The Pi uses DHCP on `wlan0`. Do not write an address into a netplan file or into this repo.
 
 Ubuntu Server 26.04 leaves the renderer unset, so systemd-networkd stays in charge and starts `netplan-wpa-wlan0.service` for `wlan0`. cloud-init has already copied the boot seed to `/etc/netplan/50-cloud-init.yaml` and will not apply `network-config` again on a normal boot. A later `cloud-init clean` can still rewrite that file from the seed, which has only `SSID_A`. Stop that, then add Site B in its own file so the two access points merge.
 
@@ -176,7 +262,7 @@ sudo grep 'ssid=' /run/netplan/wpa-wlan0.conf
 
 A 64-hex PSK is optional. `wpasupplicant` is already on this image. `wpa_passphrase "SSID_B"` prompts for the passphrase and prints a `psk=` line of 64 hex characters. Put that hex string in `password` instead of the passphrase. Netplan writes 64 hex characters as a raw PSK. Either form is the network key, in a root-only file. If the rover is lost, rotate both site passphrases.
 
-Optional path, before the first boot. Use it only when the workstation mounts the boot partition. Windows often cannot. If Windows asks to format the card, cancel. Never format it. On the Mac the volume is `system-boot`. Replace Imager's `network-config` with both access points. cloud-init applies this file once and writes `/etc/netplan/50-cloud-init.yaml`. After that boot, do not use the main path as well, or `SSID_B` is defined twice.
+Optional pre-boot seed path (alternative to `60-site-b.yaml`). Use it only if you mounted `system-boot` before step 0.5 on a workstation that mounts FAT boot partitions without prompting to format (macOS mounts `/Volumes/system-boot`; Windows often prompts to format — cancel and use the SSH path above instead). Replace Imager's `network-config` with both access points so cloud-init writes both into `/etc/netplan/50-cloud-init.yaml` on first boot; if you used this path, skip creating `60-site-b.yaml` (defining `SSID_B` twice is unnecessary) and still run the `grep 'ssid='` check above.
 
 ```yaml
 network:
@@ -197,26 +283,15 @@ network:
           password: "SSID_B-passphrase"
 ```
 
-`iw` is not installed yet. The image's first boot reports `Command 'iw' not found`. Step 0.8 installs it. Run the link checks after that step. `iw` runs on the Pi. `ssh` and `ros2 topic list` run on the workstation. Source the workstation's ROS 2 environment before `ros2 topic list`. A signal stronger than -70 dBm means the number on the `signal:` line is greater than -70.
+Physical Site B field check (decoupled from the Stage 0 gate): Stage 0 does not require physically carrying the Pi to Site B before moving on to Stage 1. Step 0.8 installs `avahi-daemon` and `iw` and verifies Site A (`iw dev wlan0 link` and `ssh nomad@nomad.local`). On the rover's first visit to Site B, run the same checks there:
 
 ```bash
-# Site A, on the Pi, after step 0.8. Expect SSID SSID_A.
+# Site B, on the Pi (first visit to Site B, after step 0.8). Expect SSID SSID_B, signal > -70 dBm.
 iw dev wlan0 link
 ```
 
 ```bash
-# Site A, from the workstation.
-ssh nomad@nomad.local
-ros2 topic list
-```
-
-```bash
-# Site B, on the Pi, after step 0.8. Expect SSID SSID_B.
-iw dev wlan0 link
-```
-
-```bash
-# Site B, from the workstation.
+# Site B, from the workstation. Source the workstation's ROS 2 environment before ros2 topic list (after Stage 3).
 ssh nomad@nomad.local
 ros2 topic list
 ```
@@ -225,7 +300,7 @@ ROS 2 needs no change in this repo. The workstation and the Pi share `ROS_DOMAIN
 
 !!! success "Expected result"
 
-    `sudo grep 'ssid=' /run/netplan/wpa-wlan0.conf` lists `SSID_A` and `SSID_B`. At Site A, `iw dev wlan0 link` shows SSID `SSID_A` and a signal stronger than -70 dBm, and `ssh nomad@nomad.local` logs in. At Site B the same checks show `SSID_B` and log in. Tick this step when the grep lists both SSIDs and both sites have passed those two checks. After Stage 3 has a node running, `ros2 topic list` on the workstation shows the Pi's topics while both machines are on that site's LAN. Stage 1 does not wait on that command.
+    `ls -l /etc/netplan/` shows mode `0600` files (including `60-site-b.yaml` on the SSH path), and `sudo grep 'ssid=' /run/netplan/wpa-wlan0.conf` lists both `SSID_A` and `SSID_B`. Tick this step once the netplan configuration is confirmed and both SSIDs appear in `/run/netplan/wpa-wlan0.conf`. Step 0.8 verifies `iw dev wlan0 link` and `ssh nomad@nomad.local` at Site A; run the Site B field check above on your first visit to Site B (Stage 1 does not wait on traveling to Site B or on `ros2 topic list`).
 
 ??? failure "If this fails…"
 
@@ -235,125 +310,34 @@ ROS 2 needs no change in this repo. The workstation and the Pi share `ROS_DOMAIN
     - **Symptom.** `sudo netplan generate` prints `Permissions for /etc/netplan/60-site-b.yaml are too open`.
     - **Cause.** `chmod 600` was skipped. The file still holds a passphrase.
     - **Fix.** `sudo chmod 600 /etc/netplan/50-cloud-init.yaml /etc/netplan/60-site-b.yaml`, then `sudo netplan generate` again. The second run prints nothing.
-    - **Symptom.** `iw dev wlan0 link` reports `Not connected`, or the SSID is not the one for this site.
+    - **Symptom.** On Site A (step 0.8) or on first visit to Site B, `iw dev wlan0 link` reports `Not connected` or the wrong SSID.
     - **Cause.** A typo in the SSID or passphrase, `regulatory-domain` missing so a 5 GHz channel stays disabled, the access point is WPA3-only or requires PMF, or the SSID is 6 GHz only. The Pi 5 radio is 2.4 GHz and 5 GHz.
     - **Fix.** Set `regulatory-domain: DE` on `wlan0` in `/etc/netplan/50-cloud-init.yaml`. Step 0.14 checks `iw reg get`. Read `journalctl -u netplan-wpa-wlan0` and `journalctl -u systemd-networkd`. On this image netplan starts wpa_supplicant as `netplan-wpa-wlan0.service`. `journalctl -u wpa_supplicant` is empty unless a separate `wpa_supplicant.service` was enabled. Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz.
-    - **Symptom.** `ssh: Could not resolve hostname nomad.local`.
-    - **Cause.** Step 0.8 has not installed `avahi-daemon`, or the workstation has no mDNS client.
-    - **Fix.** This is expected before step 0.8. Use `ssh nomad@<pi-ip>`. After step 0.8, `systemctl is-active avahi-daemon` prints `active`. `scripts/setup-pi5.sh` installs the same package again at Stage 3.
-    - **Symptom.** `Command 'iw' not found`.
-    - **Cause.** Step 0.8 has not installed `iw`. The server image does not ship it.
-    - **Fix.** Finish step 0.8, then run `iw dev wlan0 link` again.
-    - **Symptom.** SSH works, and `ros2 topic list` on the workstation does not show the Pi's topics.
+    - **Symptom.** SSH works, and `ros2 topic list` on the workstation (after Stage 3) does not show the Pi's topics.
     - **Cause.** The access point isolates clients, the Pi is on a guest network, `ROS_DOMAIN_ID` differs between the two shells, or a firewall drops multicast. A Tailscale session is not the LAN.
     - **Fix.** Use the same LAN subnet for the workstation and the Pi. `echo "$ROS_DOMAIN_ID"` on both. An empty value is domain 0. Change it only when both sides change together. Guest Wi-Fi and client isolation are access-point settings. DDS multicast stays on the LAN. It does not cross Tailscale without extra peer configuration, and this step does not add any.
-
-<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.5 passed</label></p>
-
-### 0.6 First boot { #step-0-boot .nomad-step data-stage="0" data-step="boot" }
-
-The card is finished. Site B may still be missing; step 0.5 adds it after SSH. Power is still disconnected. The [getting started](https://www.raspberrypi.com/documentation/computers/getting-started.html) hardware order is card, then power. This boot is headless. No monitor is required.
-
-1. Turn the Pi 5 over. The microSD slot is on the underside. Slide the card in with the label facing away from the board, so the contacts face the board (up, toward the PCB). On Pi 3 and later, including the Pi 5, the card slides in and stops. It does not click. Pull it straight out to remove it.
-2. Leave the Armor Fan Case and its fan off. Stage 1 fits them. The slot and the USB-C power port stay reachable for this boot.
-3. Plug the Anker 737 into the USB-C port marked for power. The Pi 5 asks for 5 V at 5 A over USB Power Delivery. The 737's USB-C output is 5 V at 3 A maximum. The board still boots. The firmware then limits the USB ports to 600 mA together. The login banner is `This power supply is not capable of supplying 5A; power to peripherals will be restricted`. That banner is expected on this supply. Ubuntu Server has no desktop dialog for it. The 600 mA cap is enough for the LD19, which draws about 180 mA through its USB-UART. Do not set `usb_max_current_enable=1` on the 737. Set that only later, with the 5 V 5 A buck, and then together with `PSU_MAX_CURRENT=5000` in the EEPROM config. After SSH works, `vcgencmd get_config usb_max_current_enable` prints `0` while the cap is in force and `1` when a 5 V at 5 A profile was negotiated. The binary comes from `raspi-utils-core` (step 0.11). The 3S pack stays disconnected. Do not feed the Pi from MDD3A `5VO`. This stage still plugs nothing into a USB-A port.
-4. The Pi powers on when the cable is connected, unless the EEPROM was changed to wait for the power button. The status LED is the bi-colour LED beside that button. It lights red when power is applied, turns green as the firmware starts, and stays green while the system runs. It blinks off during microSD activity. After a shutdown it returns to red. cloud-init is still working for about 2 to 5 minutes after the LED goes green. Do not pull power because the first SSH attempt failed at 30 seconds. Step 0.7 is the login.
-5. If the Pi is still absent from the router's device list after that wait, power-cycle once before you re-flash. Unplug the USB-C cable, wait ten seconds, and plug it back. On the first board, Wi-Fi came up only on the second boot.
-
-!!! success "Expected result"
-
-    The card is seated contacts toward the board. The case is still off. The bank is the only supply. The status LED has gone green and stayed green, with activity blinks, for the cloud-init wait. A second boot was used only if the first boot never joined the LAN.
-
-??? failure "If this fails…"
-
-    - **Symptom.** The LED stays off and the bank is negotiating a low-power USB-C profile.
-    - **Cause.** The 737 did not offer a 5 V profile the Pi will boot from.
-    - **Fix.** Try the bank's USB-C port that advertises 5 V. Record the result. A missing boot is not a pass.
-    - **Symptom.** Five minutes after power-on, and again after one power-cycle, the router device list has no `nomad` and step 0.7's ARP sweep shows no Raspberry Pi prefix.
-    - **Cause.** On the first board the radio stayed down until the second boot. If a second boot still shows nothing: the AP is WPA3-only or requires PMF, the SSID is 6 GHz only (the Pi 5 radio is 2.4 GHz and 5 GHz), the passphrase is wrong, or the Wi-Fi country is not DE.
-    - **Fix.** Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz, with country DE. Power off and check `network-config` on `system-boot` only if you can mount that volume without formatting it (step 0.5, optional path). Re-flash from step 0.4 if that file is wrong. If Wi-Fi still fails, plug Ethernet from the Pi to the same router. `eth0` stays on DHCP in the seed. Find the lease and continue at step 0.7 with `ssh nomad@<pi-ip>`.
-    - **Symptom.** The LED repeats a pattern of long flashes, then short flashes, with a pause of about two seconds.
-    - **Cause.** The bootloader is reporting a fault, not a slow first boot.
-    - **Fix.** Count the long flashes and the short flashes. Compare them with the [LED warning flash codes](https://www.raspberrypi.com/documentation/computers/configuration.html#led-warning-flash-codes). A green LED that merely blinks off during card activity is normal and is not one of those codes.
-
-<p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.6 passed</label></p>
-
-### 0.7 SSH and hostname { #step-0-ssh .nomad-step data-stage="0" data-step="ssh" }
-
-From the workstation, on Site A's Wi-Fi. Wait out the 2 to 5 minutes in step 0.6 before treating a miss as a failure. `nomad.local` does not resolve on this boot. Ubuntu Server 26.04.1 does not ship `avahi-daemon`. Step 0.8 installs it. Find `<pi-ip>` first, then log in with the key.
-
-1. On the router, open the device list and find hostname `nomad`. On a Fritz!Box that list is Heimnetz > Netzwerk.
-2. Or sweep the site subnet from Windows PowerShell. `ping -n 3` is the Windows count. `ping -c 3` is macOS and Linux, and it fails here for the same reason: the name is not advertised yet. Replace `x` with the site's third octet. The `findstr` filter is Raspberry Pi MAC prefixes. The first Pi 5 answered from `98-fe-54`.
-
-    ```powershell
-    ping -n 3 nomad.local
-    1..254 | % { ping -n 1 -w 100 "192.168.x.$_" > $null }
-    arp -a | findstr /i "2c-cf-67 d8-3a-dd 88-a2-9e 98-fe-54"
-    ```
-
-    ```bash
-    ping -c 3 nomad.local
-    ```
-
-3. Log in. The banner `This power supply is not capable of supplying 5A; power to peripherals will be restricted` is the 600 mA USB cap from step 0.6. It is expected on the Anker 737. It is not a failed boot.
-
-    ```bash
-    ssh nomad@<pi-ip>
-    hostname
-    lsb_release -cs
-    cloud-init status --long
-    ```
-
-`cloud-init status --long` prints `status: done` when the seed has been applied. If it prints `status: error`, read the log and do not treat the login as a finished boot:
-
-```bash
-sudo tail -n 80 /var/log/cloud-init-output.log
-```
-
-Do not start `apt` in this step. The first upgrade is step 0.8, after this status says `done`. Step 0.5's netplan edit also happens from this shell, before that upgrade.
-
-!!! success "Expected result"
-
-    `ssh nomad@<pi-ip>` logs in as `nomad` with the public key and does not ask for a password. `hostname` prints `nomad`. `lsb_release -cs` prints `resolute`. `cloud-init status --long` prints `status: done`. `nomad.local` is not required yet. The 5 A banner may be the first lines of the login.
-
-??? failure "If this fails…"
-
-    - **Symptom.** `ping` says it cannot resolve `nomad.local`, on Windows (`ping -n`) or on macOS and Linux (`ping -c`).
-    - **Cause.** `avahi-daemon` is not installed. That is the image default, not a failed flash.
-    - **Fix.** Find `<pi-ip>` with the router list or the PowerShell sweep above, then `ssh nomad@<pi-ip>`. Step 0.8 makes `ssh nomad@nomad.local` work. If the sweep shows no Raspberry Pi prefix, use the five-minute branch in step 0.6, including one power-cycle. Do not guess at a serial console you have not fitted.
-    - **Symptom.** SSH warns that the host key has changed, or `REMOTE HOST IDENTIFICATION HAS CHANGED`.
-    - **Cause.** `known_hosts` still has the previous card.
-    - **Fix.** `ssh-keygen -R <pi-ip>`, then connect again. Confirm you meant to replace the card.
-    - **Symptom.** SSH asks for a password.
-    - **Cause.** The public key was not written into customisation, or password authentication was left on.
-    - **Fix.** Re-flash with the contents of `id_ed25519.pub` and public-key authentication selected. Do not enable password login to get past this step. Step 0.10 checks the running daemon.
-    - **Symptom.** `cloud-init status --long` prints `status: error` or still prints `status: running`.
-    - **Cause.** The seed failed, or the first boot is not finished.
-    - **Fix.** If it is still running, wait and run the status command again. If it is an error, read `/var/log/cloud-init-output.log` before changing the card. Do not start step 0.8 while the status is `running`.
-    - **Symptom.** The codename is `noble` or anything other than `resolute`.
-    - **Cause.** The card is Ubuntu 24.04 or another release.
-    - **Fix.** Stop. Stage 3's script refuses any codename but `resolute`. Flash 26.04 again.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.7 passed</label></p>
 
 ### 0.8 Package baseline { #step-0-baseline .nomad-step data-stage="0" data-step="baseline" }
 
-`cloud-init status` in step 0.7 is `done`, and step 0.5's netplan try has been confirmed. Upgrade, then install the two packages this image does not ship and the later steps need. `avahi-daemon` advertises `nomad.local`. `iw` is the radio tool for steps 0.5, 0.13, and 0.14. The 26.04.1 raspi server manifest contains neither package. `scripts/setup-pi5.sh` installs both again at Stage 3. It is idempotent. Do not run that script now. It also installs ROS, and the repo is not on the Pi yet.
+`cloud-init status` in step 0.6 is `done`, and step 0.7's netplan try has been confirmed. Upgrade, then install the two packages this image does not ship and the later steps need. `avahi-daemon` advertises `nomad.local`. `iw` is the radio tool for link checks here and for steps 0.13 and 0.14. The 26.04.1 raspi server manifest contains neither package. `scripts/setup-pi5.sh` installs both again at Stage 3. It is idempotent. Do not run that script now. It also installs ROS, and the repo is not on the Pi yet.
 
 ```bash
 sudo apt update && sudo apt full-upgrade -y && sudo apt install -y avahi-daemon iw
 sudo reboot
 ```
 
-From the workstation, after the Pi is back:
+From the workstation, after the Pi is back, verify mDNS SSH and the Site A Wi-Fi link (a signal stronger than -70 dBm means the number on the `signal:` line is greater than -70):
 
 ```bash
 ssh nomad@nomad.local
+iw dev wlan0 link
 ```
 
 !!! success "Expected result"
 
-    The apt line finishes, the Pi reboots, and `ssh nomad@nomad.local` logs in from the workstation. `systemctl is-active avahi-daemon` prints `active`. `command -v iw` prints a path.
+    The apt line finishes, the Pi reboots, and `ssh nomad@nomad.local` logs in from the workstation. `systemctl is-active avahi-daemon` prints `active`. `command -v iw` prints a path. `iw dev wlan0 link` shows SSID `SSID_A` and a signal stronger than -70 dBm.
 
 ??? failure "If this fails…"
 
@@ -451,7 +435,7 @@ vcgencmd get_throttled
     - **Cause.** The card is not the raspi image, or the arm64 archive is not reachable.
     - **Fix.** `lsb_release -cs` is `resolute` and `dpkg --print-architecture` is `arm64`. `apt-cache policy raspi-utils-core` shows a candidate. Do not install a generic `libraspberrypi-bin` note from an older release and call it done. A missing command is not a pass.
     - **Symptom.** `get_throttled` prints anything other than `throttled=0x0`.
-    - **Cause.** The 5 V rail sagged, or the firmware has been capping the clocks. The 737's 600 mA USB cap is a separate flag (`usb_max_current_enable`, step 0.6) and does not by itself set this hex.
+    - **Cause.** The 5 V rail sagged, or the firmware has been capping the clocks. The 737's 600 mA USB cap is a separate flag (`usb_max_current_enable`, step 0.5) and does not by itself set this hex.
     - **Fix.** Reseat the USB-C cable in the port that advertises 5 V. Reboot and read the flag again. Do not clear it by ignoring a non-zero value. Do not set `usb_max_current_enable=1` on the 737 to chase this.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.11 passed</label></p>
@@ -487,7 +471,7 @@ On the first board the command printed `BOOTLOADER: up to date` with CURRENT `Fr
 
 ### 0.13 Wi-Fi power save { #step-0-powersave .nomad-step data-stage="0" data-step="powersave" }
 
-`iw wlan0 get power_save` reads `Power save: on` on a fresh boot. That is the brcmfmac default. Netplan's `wifis:` keys have `regulatory-domain` and `wakeonwlan`. They have no power-save key, and systemd-networkd has no equivalent. Turn it off with a oneshot that runs `iw dev wlan0 set power_save off`.
+`iw dev wlan0 get power_save` reads `Power save: on` on a fresh boot. That is the brcmfmac default. Netplan's `wifis:` keys have `regulatory-domain` and `wakeonwlan`. They have no power-save key, and systemd-networkd has no equivalent. Turn it off with a oneshot that runs `iw dev wlan0 set power_save off`.
 
 The unit is `systemd/nomad-wifi-powersave-off.service` in this repo. The Pi does not have the repo yet, so write the same file now. `scripts/setup-pi5.sh` installs that repo file to the same path at Stage 3 and enables it again. The `iw` package puts the binary at `/usr/sbin/iw`. The unit is ordered after `netplan-wpa-wlan0.service` (the unit netplan generates for wpa_supplicant on `wlan0`) and after `network-online.target`. It is wanted by that wpa unit and by the `wlan0` device unit, and it is `PartOf=` the wpa unit, so a reboot or a restart of `netplan-wpa-wlan0.service` runs it again. A roam that leaves wpa_supplicant running does not reset the flag. The flag clears when the netdev is destroyed, and the device binding sets it again when `wlan0` returns.
 
@@ -512,7 +496,7 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable nomad-wifi-powersave-off.service
 sudo systemctl start nomad-wifi-powersave-off.service
-iw wlan0 get power_save
+iw dev wlan0 get power_save
 sudo reboot
 ```
 
@@ -520,24 +504,24 @@ After the reboot, from the workstation and then on the Pi:
 
 ```bash
 ssh nomad@nomad.local
-iw wlan0 get power_save
+iw dev wlan0 get power_save
 ```
 
 !!! success "Expected result"
 
-    After the reboot, `iw wlan0 get power_save` prints `Power save: off`. `systemctl is-enabled nomad-wifi-powersave-off.service` prints `enabled`.
+    After the reboot, `iw dev wlan0 get power_save` prints `Power save: off`. `systemctl is-enabled nomad-wifi-powersave-off.service` prints `enabled`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** `iw wlan0 get power_save` still prints `Power save: on` after the reboot.
+    - **Symptom.** `iw dev wlan0 get power_save` still prints `Power save: on` after the reboot.
     - **Cause.** The unit did not run, or it ran before `wlan0` existed and was not started again.
-    - **Fix.** `systemctl status nomad-wifi-powersave-off.service` and `journalctl -u nomad-wifi-powersave-off.service -b`. `systemctl start nomad-wifi-powersave-off.service`, then read `iw wlan0 get power_save` again. The ExecStart path is `/usr/sbin/iw`. `command -v iw` must find it. Step 0.8 installs the `iw` package.
+    - **Fix.** `systemctl status nomad-wifi-powersave-off.service` and `journalctl -u nomad-wifi-powersave-off.service -b`. `systemctl start nomad-wifi-powersave-off.service`, then read `iw dev wlan0 get power_save` again. The ExecStart path is `/usr/sbin/iw`. `command -v iw` must find it. Step 0.8 installs the `iw` package.
     - **Symptom.** `systemctl start` fails with `Unit netplan-wpa-wlan0.service not found`.
     - **Cause.** Netplan has not generated the wpa unit, or the interface is not `wlan0`.
     - **Fix.** `sudo netplan generate`. `systemctl status netplan-wpa-wlan0.service` shows the generated unit. `iw dev` must list `wlan0`. Do not rename the unit for another interface in this runbook.
-    - **Symptom.** `iw wlan0 get power_save` says the command is not found, or permission is denied.
+    - **Symptom.** `iw dev wlan0 get power_save` says the command is not found, or permission is denied.
     - **Cause.** `iw` is missing, or this build refuses the get without root.
-    - **Fix.** Step 0.8 installed `iw`. If the get is denied, `sudo iw wlan0 get power_save`. The pass text is still `Power save: off`.
+    - **Fix.** Step 0.8 installed `iw`. If the get is denied, `sudo iw dev wlan0 get power_save`. The pass text is still `Power save: off`.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.13 passed</label></p>
 
@@ -557,7 +541,7 @@ iw reg get
 
     - **Symptom.** The global section shows `country 00` or any country other than `DE`.
     - **Cause.** Imager localisation was not Berlin, or `regulatory-domain: DE` is missing from the netplan `wlan0` that cloud-init wrote. `iw reg set DE` alone does not survive a reboot.
-    - **Fix.** Put `regulatory-domain: DE` under `wifis.wlan0` in `/etc/netplan/50-cloud-init.yaml`. `sudo chmod 600` that file, `sudo netplan generate`, and `sudo netplan try` as in step 0.5. Reboot and run `iw reg get` again. The phy#0 country 99 block can stay.
+    - **Fix.** Put `regulatory-domain: DE` under `wifis.wlan0` in `/etc/netplan/50-cloud-init.yaml`. `sudo chmod 600` that file, `sudo netplan generate`, and `sudo netplan try` as in step 0.7. Reboot and run `iw reg get` again. The phy#0 country 99 block can stay.
     - **Symptom.** `iw reg get` says the command is not found.
     - **Cause.** Step 0.8 did not install `iw`.
     - **Fix.** `sudo apt install -y iw`, then run `iw reg get` again.
@@ -566,7 +550,7 @@ iw reg get
 
 ### 0.15 DHCP reservation { #step-0-dhcp .nomad-step data-stage="0" data-step="dhcp" }
 
-Reserve `<pi-ip>` on the site router for the Pi's MAC. The address is the one found in step 0.7, a `192.168.x.y` lease on that site. Site A and Site B each have their own reservation. Do not write the address into netplan. The Pi stays on DHCP, and the router hands back the same lease.
+Reserve `<pi-ip>` on the site router for the Pi's MAC. The address is the one found in step 0.6, a `192.168.x.y` lease on that site. Site A and Site B each have their own reservation. Do not write the address into netplan. The Pi stays on DHCP, and the router hands back the same lease.
 
 On Windows, resolving `nomad.local` on the bring-up workstation cost about 3 seconds more than SSH to the IP. An optional client alias avoids that. The file is `C:\Users\<user>\.ssh\config`:
 
@@ -599,12 +583,12 @@ Tick this only when 0.1 through 0.15 are passed. The next stage is mechanical. P
 
 !!! success "Expected result"
 
-    You can open a new terminal and `ssh nomad@nomad.local` without a password prompt. `lsb_release -cs` is `resolute`. `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `sudo rpi-eeprom-update` prints `BOOTLOADER: up to date`. No motor rail exists yet.
+    You can open a new terminal and `ssh nomad@nomad.local` without a password prompt on Site A, both `SSID_A` and `SSID_B` appear in `/run/netplan/wpa-wlan0.conf` (verify Site B live on your first visit to Site B), `lsb_release -cs` is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `sudo rpi-eeprom-update` prints `BOOTLOADER: up to date`. No motor rail exists yet.
 
 ??? failure "If this fails…"
 
     - **Symptom.** SSH works only after you repair `user-data` on the card in another machine.
     - **Cause.** Customisation did not stick.
-    - **Fix.** Treat that as a failed flash. Repeat 0.4. The netplan file in step 0.5 is the second access point, not a substitute for customisation. Do not open Stage 1 on a Pi you cannot reach headless.
+    - **Fix.** Treat that as a failed flash. Repeat 0.4. The netplan file in step 0.7 is the second access point, not a substitute for customisation. Do not open Stage 1 on a Pi you cannot reach headless.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 0 gate passed</label></p>

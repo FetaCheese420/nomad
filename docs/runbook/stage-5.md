@@ -88,7 +88,7 @@ Continuity-check each wire from the Pi 5 header pin to the MDD3A input (with ext
 | `pwm_m2a` | M2A | `2` | GPIO 18 (pin 12, `a3`) |
 | `pwm_m2b` | M2B | `3` | GPIO 19 (pin 35, `a3`) |
 
-Rebuild `nomad_bringup` after editing `motor_driver.yaml` so the installed copy matches the source tree:
+In `ament_python`, `colcon build --symlink-install` copies `data_files` (`config/*.yaml`) into `build/` and symlinks `install/` → `build/`, not directly to `src/`. After editing `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`, rebuild `nomad_bringup` so the change takes effect:
 
 ```bash
 cd ~/nomad/ros2_ws

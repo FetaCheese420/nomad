@@ -38,22 +38,24 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
 
 === "Phase 1 — Anker 737 + 3S LiPo"
 
-    Bring-up configuration. The bank feeds only the Pi. The pack feeds only the MDD3A. The LD19 takes 5 V from the Pi rail. Which header pin is TBD.
+    Bring-up configuration. The bank feeds only the Pi. The pack feeds only the MDD3A through an inline fuse. The LD19 connects through its kit **CP2102 USB-UART adapter** plugged into a Pi 5 USB-A port, which supplies both 5 V (~180 mA, inside the 600 mA Anker 737 USB cap) and `/dev/ld19` serial. The 40-pin header UART is unused.
 
     | Rail | Path |
     | --- | --- |
     | Compute | Anker 737 USB-C → Pi 5 |
-    | Lidar | Pi 5 V rail → LD19 P5V |
-    | Motors | 3S LiPo → MDD3A VB, PWM duty capped at 50% |
-    | Logic | Pi GPIO 3.3 V → M1A, M1B, M2A, M2B. Pins TBD. |
+    | Lidar | Pi 5 USB-A → CP2102 USB-UART adapter → LD19 P5V (~180 mA) and `/dev/ld19` serial (40-pin header UART unused) |
+    | Motors | 3S LiPo → 5–7.5 A inline fuse → MDD3A VB, PWM duty capped at 50% |
+    | Logic | Pi 5 RP1 hardware PWM0 (3.3 V, 20 kHz): GPIOs 12, 13, 18, 19 (header pins 32, 33, 12, 35) → M1A, M1B, M2A, M2B, with external 10 kΩ pull-downs to GND |
 
-    The official Pi 5 supply is 5.1 V / 5 A. The Anker 737 boots the board and the login banner reports the supply cannot provide 5 A, so the USB ports share 600 mA. That is expected on this bank (5 V at 3 A maximum). Do not set `usb_max_current_enable=1` on it. Read `vcgencmd get_throttled` before treating Phase 1 as adequate. On Ubuntu 26.04 that binary is `/usr/bin/vcgencmd` from `raspi-utils-core`, which the raspi server image already installs. `libraspberrypi-bin` in Resolute is only a transitional package. A missing command is not a pass. The pass value is `throttled=0x0`.
+    The official Pi 5 supply is 5.1 V / 5 A. The Anker 737 boots the board and the login banner reports the supply cannot provide 5 A, so the USB ports share 600 mA. That is expected on this bank (5 V at 3 A maximum) and still leaves headroom for the LD19 (~180 mA over USB-A). Do not set `usb_max_current_enable=1` on it. Read `vcgencmd get_throttled` before treating Phase 1 as adequate. On Ubuntu 26.04 that binary is `/usr/bin/vcgencmd` from `raspi-utils-core`, which the raspi server image already installs. `libraspberrypi-bin` in Resolute is only a transitional package. A missing command is not a pass. The pass value is `throttled=0x0`.
 
     ```mermaid
     flowchart LR
       bank["Anker 737"] --> pi["Pi 5 USB-C"]
-      pi --> ld["LD19 P5V"]
-      pack["3S LiPo"] --> mdd["MDD3A VB"]
+      pi -->|"USB-A (5 V ~180 mA + /dev/ld19)"| usb["CP2102 USB-UART adapter"]
+      usb --> ld["LD19 (P5V, GND, TX)"]
+      pack["3S LiPo"] --> fuse["5–7.5 A inline fuse"]
+      fuse --> mdd["MDD3A VB"]
       mdd --> mot["Motors, 50% duty cap"]
     ```
 
@@ -73,30 +75,36 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
     ```mermaid
     flowchart LR
       pack["3S LiPo"] --> buck["5 V / 5 A buck, part TBD"]
-      pack --> mdd["MDD3A VB"]
+      pack --> fuse["5–7.5 A inline fuse"]
+      fuse --> mdd["MDD3A VB"]
       buck --> pi["Pi 5 USB-C"]
-      pi --> ld["LD19 P5V"]
+      pi -->|"USB-A (5 V ~180 mA + /dev/ld19)"| usb["CP2102 USB-UART adapter"]
+      usb --> ld["LD19 (P5V, GND, TX)"]
       mdd --> mot["Motors, 50% duty cap"]
     ```
 
 ## Common ground and rails
 
-Tie Pi GND to the MDD3A logic GND before any PWM or UART wire is attached. The datasheet connection diagram uses that GND pin as the controller return and VB− as the pack return. Confirm continuity between GND and VB− on the received board. The dotted link on the diagram is that check, not a net that has been traced.
+Tie Pi GND to the MDD3A logic GND before any PWM wire is attached. The datasheet connection diagram uses that GND pin as the controller return and VB− as the pack return. Confirm continuity between GND and VB− on the received board. The dotted link on the diagram is that check, not a net that has been traced.
 
-LD19 GND joins the same reference. LD19 TX is an output into a Pi RX pin. There is no lidar RX. Leave Pi TX open. Pin numbers are TBD; the signals are not.
+The LD19 connects through its kit **CP2102 USB-UART adapter** plugged into a Pi 5 USB-A port, supplying 5 V (~180 mA, within the 600 mA Anker 737 USB cap), common ground through USB, and one-way 3.3 V serial TX into the adapter RX (`/dev/ld19`). There is no lidar RX (leave adapter TX open), and the Pi 40-pin header UART (GPIO 14/15) is unused. See [Pinout and interfaces](pinout-interfaces.md#ld19) and [Stage 4](../runbook/stage-4.md).
+
+Motor inputs (`M1A`, `M1B`, `M2A`, `M2B`) are driven by Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, 20 kHz) on BCM GPIOs 12, 13, 18, and 19 (header pins 32, 33, 12, and 35; continuity-check before enabling). Fit external **10 kΩ pull-down resistors** from M1A–M2B to GND so the driver inputs stay low whenever pins are unmuxed or high-Z. Because RP1 hardware PWM keeps driving its last waveform in silicon after an abrupt crash (`SIGKILL`, OOM kill, or kernel hang), keep the chassis bench-tethered with the pack disconnect in reach until a hardware watchdog or regulated 6 V motor rail is added (see [hardware PWM fail-safe note](pinout-interfaces.md#hardware-pwm-fail-safe-note)).
 
 ```mermaid
 flowchart TB
-  packPos["3S LiPo +"] --> vbPos["MDD3A VB+"]
+  packPos["3S LiPo +"] --> fuse["Inline fuse (5–7.5 A)"]
+  fuse --> vbPos["MDD3A VB+"]
   packNeg["3S LiPo −"] --> vbNeg["MDD3A VB−"]
   vbPos --> motors["Motor terminals"]
   vbNeg --> motors
   bank["Phase 1 bank or Phase 2 buck"] --> pi["Pi 5 USB-C"]
-  pi --> ld5["LD19 P5V"]
-  pi -->|"PWM, pins TBD"| pwm["M1A M1B M2A M2B"]
-  ldTx["LD19 TX"] --> piRx["Pi UART RX, pin TBD"]
+  pi -->|"USB-A (5 V ~180 mA, /dev/ld19)"| usb["CP2102 USB-UART adapter"]
+  usb -->|"P5V + GND"| ld["LD19 (ZH1.5, PWM→GND)"]
+  ld -->|"3.3 V TX → adapter RX"| usb
+  pi -->|"RP1 PWM0: GPIO 12/13/18/19 + 10 kΩ pull-downs"| pwm["M1A M1B M2A M2B"]
   piGnd["Pi GND"] --- mddGnd["MDD3A GND"]
-  mddGnd --- ldGnd["LD19 GND"]
+  piGnd --- usbGnd["USB-UART / LD19 GND"]
   mddGnd -.->|"confirm continuity"| vbNeg
 ```
 
@@ -111,12 +119,12 @@ Run this with a meter before the first time any rail is energized. Ticks stay in
 - [ ] VB+ and VB− polarity checked at the terminal, not assumed from lead color.
 - [ ] Continuity checked between MDD3A GND and VB−. Pi GND then tied to MDD3A GND. No PWM wire fitted before that.
 - [ ] MDD3A 5VO is open. It is not tied to the Pi 5 V rail or to USB-C.
-- [ ] LD19 P5V comes from the Pi 5 V rail in Phase 1, or from the Pi after the Phase 2 buck. Not from 5VO.
+- [ ] LD19 is powered and connected through its kit CP2102 USB-UART adapter on a Pi 5 USB-A port (~180 mA, within the 600 mA Anker 737 USB cap; not from 5VO and not from the 40-pin header).
 - [ ] LD19 adapter pinout checked against the sensor ZH1.5 connector before 5 V is applied. Wire colors are not trusted.
 - [ ] LD19 PWM is at GND for internal speed control. The pin is not floating.
-- [ ] LD19 TX lands only on a Pi RX input. Pi TX is not connected to the lidar.
-- [ ] MDD3A inputs are driven by 3.3 V GPIO, not by 5 V.
+- [ ] LD19 TX lands on the CP2102 USB-UART adapter RX only (adapter TX stays open; Pi 40-pin header UART GPIO 14/15 is unused).
+- [ ] MDD3A inputs (M1A–M2B) are driven by 3.3 V Pi 5 RP1 PWM0 outputs (GPIOs 12, 13, 18, 19 — header pins 32, 33, 12, 35), not 5 V, with external 10 kΩ pull-down resistors to GND fitted.
 - [ ] Both tracks are clear of the bench and free to spin. The chassis cannot walk off the table.
-- [ ] A pack disconnect is in reach. Fuse rating is still TBD. The open fuse value does not remove the disconnect.
+- [ ] An inline automotive blade or fast-blow fuse (5–7.5 A, ≥ 32 V DC; see [Stage 2.3](../runbook/stage-2.md#step-2-fuse)) is fitted in the pack positive lead and serves as a pullable disconnect in reach.
 - [ ] Pi supply is the Anker 737 or the Phase 2 buck, into USB-C.
-- [ ] Armor Fan Case fan inlet is clear. The header you intend to use is accessible. The pin map is still TBD; this item is mechanical.
+- [ ] Armor Fan Case fan inlet is clear, and header pins 12, 32, 33, 35 (GPIOs 18, 12, 13, 19) plus a Pi GND pin are physically accessible for continuity checks.

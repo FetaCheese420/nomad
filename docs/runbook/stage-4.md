@@ -37,7 +37,7 @@ The setup script copies the rule and adds `dialout`. A login from before that sc
 cd ~/nomad
 sudo install -m 0644 udev/99-ld19-lidar.rules /etc/udev/rules.d/99-ld19-lidar.rules
 sudo udevadm control --reload-rules
-sudo udevadm trigger
+sudo udevadm trigger --subsystem-match=tty
 ls -l /dev/ld19
 ```
 

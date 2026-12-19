@@ -58,15 +58,20 @@ Write the four readings in the build log.
 
 ### 2.3 Inline fuse, 5–7.5 A { #step-2-fuse .nomad-step data-stage="2" data-step="fuse" }
 
-Fit an inline fuse in the pack positive lead, before the MDD3A, rated between 5 A and 7.5 A. The published stall at 6 V is 2.3 A per motor. Two motors are 4.6 A at that voltage, so a 5 A fuse is the tight end of the range and a 7.5 A fuse is the high end. Do not scale 2.3 A up to 3S and call the result a design current.
+Fit an inline **automotive blade fuse (ATC/ATO or mini blade, fast-acting) or fast-blow glass/ceramic fuse rated 5 A to 7.5 A (≥ 32 V DC)** in the pack positive lead, immediately before the MDD3A.
 
-The fuse holder is also the disconnect. It stays in reach for every later stage.
+Why this rating — and what it does and does not protect:
 
-Record the fitted rating in the build log. The [power page](../hardware/power-wiring.md#pre-power-on-checklist) left the exact part open. This gate closes it to the 5–7.5 A band and the value you actually fitted.
+- The ROB0128 published stall current at 6 V is 2.3 A per motor (4.6 A across two stalled motors at 6 V). On a full 3S LiPo (12.6 V), peak PWM pulse stall current is roughly **2×** that 6 V figure (~4.6 A per motor during the on-pulse), while the MDD3A is rated **3 A continuous / 5 A peak (< 5 s) per channel**. At the Phase 1 50% duty cap, average dual-motor current stays inside the 5–7.5 A band (5 A is the tight bench limit; 7.5 A avoids nuisance trips on brief dual-track startup transients).
+- This inline fuse protects the **3S LiPo pack and wiring harness from dead shorts, sustained over-current, and fire**. It does **not** protect the 6 V motors from 12.6 V over-voltage pulses — that protection is the 50% software duty cap (Path A) or a regulated 6 V buck / 2S supply (Path B) in Step 2.7.
+
+The fuse holder is also the pullable disconnect. It stays in reach for every later stage.
+
+Record the fitted fuse type and rating in the build log (see also the [pre-power-on checklist](../hardware/power-wiring.md#pre-power-on-checklist)).
 
 !!! success "Expected result"
 
-    The pack positive cannot reach the MDD3A without passing through a fuse holder you can pull. The fitted rating is written down and is inside 5–7.5 A.
+    The pack positive cannot reach the MDD3A without passing through a pullable fuse holder fitted with an automotive blade or fast-blow fuse rated between 5 A and 7.5 A (≥ 32 V DC). The fitted type and rating are written down in the build log.
 
 ??? failure "If this fails…"
 

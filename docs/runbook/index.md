@@ -81,7 +81,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 | Stage | You may leave the stage when |
 | --- | --- |
-| 0 | `ssh nomad@nomad.local` works at Site A and at Site B, the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
+| 0 | `ssh nomad@nomad.local` works on Site A, both `SSID_A` and `SSID_B` are rendered in `/run/netplan/wpa-wlan0.conf` (Site B link check runs on first visit to Site B), the codename is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `rpi-eeprom-update` prints `BOOTLOADER: up to date`. Motors are still disconnected. |
 | 1 | The chassis is a single unit. Unmeasured mast and case numbers are written down, including the word TBD. |
 | 2 | Shorts are open, the fuse and alarm are fitted, `5VO` is open, and the motor-voltage path is chosen. The pack is still not armed for driving. |
 | 3 | `nomad_description` publishes `base_footprint` → `base_link` → `laser_frame`. |
@@ -93,7 +93,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 - [Architecture](../architecture/index.md) — BOM, power budget, mass, open items
 - [Power and wiring](../hardware/power-wiring.md) — rails, 5VO, pre-power checklist
-- [Pinout and interfaces](../hardware/pinout-interfaces.md) — LD19, MDD3A, GPIO still TBD
+- [Pinout and interfaces](../hardware/pinout-interfaces.md) — LD19 USB-UART, MDD3A RP1 PWM pinout
 - [Mounts and CAD](../hardware/mounts-cad.md) — case, mast, clear scan plane
 - [Bring-up](../bringup/index.md) — the same checks as a reference, not the order of work
 - [Software](../software/index.md) — packages, 50% cap, TF, laser odometry
