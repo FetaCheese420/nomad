@@ -47,7 +47,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument(
                 'dry_run',
                 default_value='true',
-                description='Log motor outputs and do not open GPIO.',
+                description='Log motor outputs and do not open PWM hardware.',
             ),
             DeclareLaunchArgument(
                 'use_lidar',

@@ -1,0 +1,400 @@
+# Copyright 2026 FetaCheese420
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+"""MotorNode parameter validation, read-only guards, monotonic clock, ordering, and shutdown."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+import math
+from pathlib import Path
+
+from geometry_msgs.msg import Twist
+from nomad_motor_driver import motor_node
+from nomad_motor_driver.motor_node import _as_bool, main, MotorNode
+from nomad_motor_driver.pwm_backend import RP1_PWM_COMPATIBLE
+import pytest
+import rclpy
+from rclpy.clock import ClockType
+from rclpy.exceptions import InvalidHandle
+from rclpy.executors import ExternalShutdownException
+from rclpy.parameter import Parameter
+from rclpy.subscription import RCLError
+
+
+def _create_preexported_rp1_sysfs(root: Path) -> Path:
+    chip_dir = root / 'pwmchip0'
+    chip_dir.mkdir(parents=True, exist_ok=True)
+    (chip_dir / 'npwm').write_text('4\n', encoding='utf-8')
+    (chip_dir / 'export').write_text('', encoding='utf-8')
+    (chip_dir / 'unexport').write_text('', encoding='utf-8')
+
+    dev_target = root / '_devices' / '1f00098000.pwm'
+    dev_target.mkdir(parents=True, exist_ok=True)
+    of_node = dev_target / 'of_node'
+    of_node.mkdir(exist_ok=True)
+    (of_node / 'compatible').write_bytes(RP1_PWM_COMPATIBLE.encode('utf-8') + b'\x00')
+    (chip_dir / 'device').symlink_to(dev_target)
+
+    for ch in range(4):
+        ch_dir = chip_dir / f'pwm{ch}'
+        ch_dir.mkdir(exist_ok=True)
+        for attr in ('period', 'duty_cycle', 'enable'):
+            (ch_dir / attr).write_text('0\n', encoding='utf-8')
+    return chip_dir
+
+
+@pytest.fixture()
+def ros_context() -> Iterator[None]:
+    """Ensure an active rclpy context for each test and shut it down cleanly afterward."""
+    if not rclpy.ok():
+        rclpy.init()
+    yield
+    rclpy.try_shutdown()
+
+
+class TestAsBool:
+    """Fail-closed boolean parsing."""
+
+    @pytest.mark.parametrize(
+        ('raw', 'expected'),
+        [
+            (True, True),
+            (False, False),
+            ('true', True),
+            ('TRUE', True),
+            (' 1 ', True),
+            ('yes', True),
+            ('on', True),
+            ('false', False),
+            ('FALSE', False),
+            (' 0 ', False),
+            ('no', False),
+            ('off', False),
+        ],
+    )
+    def test_accepts_valid_booleans(self, raw: object, expected: bool) -> None:
+        assert _as_bool(raw) is expected
+
+    @pytest.mark.parametrize(
+        'raw',
+        ['ture', 'flase', 'maybe', '', '2', None, 0, 1, 2, 1.0, []],
+    )
+    def test_rejects_typos_and_non_bools(self, raw: object) -> None:
+        with pytest.raises(ValueError):
+            _as_bool(raw)
+
+
+class TestMotorNodeValidation:
+    """Startup parameter bounds, read-only enforcement, and dry_run=False channel checks."""
+
+    @pytest.mark.parametrize(
+        'override',
+        [
+            Parameter('control_rate_hz', Parameter.Type.DOUBLE, 0.5),
+            Parameter('control_rate_hz', Parameter.Type.DOUBLE, 200.1),
+            Parameter('control_rate_hz', Parameter.Type.DOUBLE, math.nan),
+            Parameter('control_rate_hz', Parameter.Type.DOUBLE, math.inf),
+            Parameter('max_duty_cycle', Parameter.Type.DOUBLE, 0.0),
+            Parameter('max_duty_cycle', Parameter.Type.DOUBLE, 0.51),
+            Parameter('max_duty_cycle', Parameter.Type.DOUBLE, 1.5),
+            Parameter('max_duty_cycle', Parameter.Type.DOUBLE, math.nan),
+            Parameter('max_duty_delta_per_sec', Parameter.Type.DOUBLE, 0.0),
+            Parameter('max_duty_delta_per_sec', Parameter.Type.DOUBLE, -0.5),
+            Parameter('max_duty_delta_per_sec', Parameter.Type.DOUBLE, 10.5),
+            Parameter('cmd_vel_timeout_sec', Parameter.Type.DOUBLE, 0.0),
+            Parameter('cmd_vel_timeout_sec', Parameter.Type.DOUBLE, -1.0),
+            Parameter('cmd_vel_timeout_sec', Parameter.Type.DOUBLE, 6.0),
+            Parameter('pwm_hz', Parameter.Type.INTEGER, 0),
+            Parameter('pwm_hz', Parameter.Type.INTEGER, 20_001),
+            Parameter('pwm_chip', Parameter.Type.INTEGER, -2),
+        ],
+    )
+    def test_rejects_out_of_range_startup_parameters(
+        self,
+        ros_context: None,
+        override: Parameter,
+    ) -> None:
+        del ros_context
+        with pytest.raises(ValueError):
+            MotorNode(parameter_overrides=[override])
+
+    def test_all_startup_parameters_are_read_only(self, ros_context: None) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            startup_params = (
+                'dry_run',
+                'control_rate_hz',
+                'max_duty_cycle',
+                'allow_full_duty_for_6v_rail',
+                'max_duty_delta_per_sec',
+                'cmd_vel_timeout_sec',
+                'pwm_hz',
+                'pwm_chip',
+                'pwm_m1a',
+                'pwm_m1b',
+                'pwm_m2a',
+                'pwm_m2b',
+                'invert_left',
+                'invert_right',
+            )
+            for name in startup_params:
+                assert node.describe_parameter(name).read_only is True
+
+            results = node.set_parameters(
+                [Parameter('max_duty_cycle', Parameter.Type.DOUBLE, 0.25)]
+            )
+            assert len(results) == 1
+            assert not results[0].successful
+            assert node.get_parameter('max_duty_cycle').value == pytest.approx(0.50)
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_dry_run_false_rejects_unset_channels(
+        self,
+        ros_context: None,
+        tmp_path: Path,
+    ) -> None:
+        del ros_context
+        _create_preexported_rp1_sysfs(tmp_path)
+        with pytest.raises(ValueError, match='unset'):
+            MotorNode(
+                parameter_overrides=[Parameter('dry_run', Parameter.Type.BOOL, False)],
+                sysfs_root=tmp_path,
+            )
+
+    def test_dry_run_false_runs_against_rp1_sysfs_and_stops_cleanly(
+        self,
+        ros_context: None,
+        tmp_path: Path,
+    ) -> None:
+        del ros_context
+        chip_dir = _create_preexported_rp1_sysfs(tmp_path)
+        node = MotorNode(
+            parameter_overrides=[
+                Parameter('dry_run', Parameter.Type.BOOL, False),
+                Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+            ],
+            sysfs_root=tmp_path,
+        )
+        try:
+            assert (chip_dir / 'pwm0' / 'period').read_text(encoding='utf-8').strip() == '50000'
+            twist = Twist()
+            twist.linear.x = 1.0
+            node._on_cmd(twist)
+            node._on_timer()
+        finally:
+            node.release()
+            node.destroy_node()
+        for ch in range(4):
+            ch_dir = chip_dir / f'pwm{ch}'
+            assert (ch_dir / 'duty_cycle').read_text(encoding='utf-8').strip() == '0'
+            assert (ch_dir / 'enable').read_text(encoding='utf-8').strip() == '0'
+
+
+class TestMotorNodeRuntimeAndShutdown:
+    """Monotonic clock, write-before-publish ordering, fault stop, and SIGTERM exit."""
+
+    def test_uses_monotonic_steady_time_clock(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._steady_clock.clock_type == ClockType.STEADY_TIME
+            assert node.get_clock().clock_type != ClockType.STEADY_TIME
+
+            calls: list[str] = []
+            orig_steady_now = node._steady_clock.now
+
+            def _tracked_steady_now() -> object:
+                calls.append('steady')
+                return orig_steady_now()
+
+            def _forbid_ros_clock_now() -> object:
+                raise AssertionError('MotorNode._now() must not read CLOCK_REALTIME / ROS_TIME')
+
+            monkeypatch.setattr(node._steady_clock, 'now', _tracked_steady_now)
+            monkeypatch.setattr(node.get_clock(), 'now', _forbid_ros_clock_now)
+            now = node._now()
+            assert math.isfinite(now)
+            assert calls == ['steady']
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_writes_backend_before_publishing_duty(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            events: list[str] = []
+            assert node._backend is not None
+            assert node._duty_pub is not None
+            orig_write = node._backend.write
+            orig_publish = node._duty_pub.publish
+
+            def _tracked_write(output: object) -> None:
+                events.append('write')
+                orig_write(output)  # type: ignore[arg-type]
+
+            def _tracked_publish(msg: object) -> None:
+                events.append('publish')
+                orig_publish(msg)
+
+            monkeypatch.setattr(node._backend, 'write', _tracked_write)
+            monkeypatch.setattr(node._duty_pub, 'publish', _tracked_publish)
+
+            node._on_timer()
+            assert events == ['write', 'publish']
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_write_failure_forces_failsafe_stop_and_publishes_zeros(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+            assert node._duty_pub is not None
+            published: list[list[float]] = []
+
+            def _record_publish(msg: object) -> None:
+                published.append(list(msg.data))  # type: ignore[attr-defined]
+
+            write_calls = {'count': 0}
+
+            def _failing_write(output: object) -> None:
+                del output
+                write_calls['count'] += 1
+                raise OSError('simulated sysfs failure')
+
+            monkeypatch.setattr(node._duty_pub, 'publish', _record_publish)
+            monkeypatch.setattr(node._backend, 'write', _failing_write)
+
+            twist = Twist()
+            twist.linear.x = 1.0
+            node._on_cmd(twist)
+            node._on_timer()
+
+            assert write_calls['count'] == 1
+            assert node._backend.stopped is True  # type: ignore[attr-defined]
+            assert published == [[0.0, 0.0, 0.0, 0.0]]
+
+            # Subsequent ticks stay latched in faulted zero state without re-writing hardware.
+            node._on_timer()
+            assert write_calls['count'] == 1
+            assert published == [[0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_release_stops_backend_and_publishes_zero_duty(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+            assert node._duty_pub is not None
+            events: list[tuple[str, object]] = []
+            orig_stop = node._backend.stop
+
+            def _tracked_stop() -> None:
+                events.append(('stop', None))
+                orig_stop()
+
+            def _tracked_publish(msg: object) -> None:
+                events.append(('publish', list(msg.data)))  # type: ignore[attr-defined]
+
+            monkeypatch.setattr(node._backend, 'stop', _tracked_stop)
+            monkeypatch.setattr(node._duty_pub, 'publish', _tracked_publish)
+
+            node.release()
+            assert events == [('stop', None), ('publish', [0.0, 0.0, 0.0, 0.0])]
+        finally:
+            node.destroy_node()
+
+    @pytest.mark.parametrize('exc_type', [InvalidHandle, RCLError])
+    def test_release_ignores_post_shutdown_publish_errors(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+        exc_type: type[Exception],
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+            assert node._duty_pub is not None
+
+            def _raise_publish(msg: object) -> None:
+                del msg
+                raise exc_type('context already shut down')
+
+            monkeypatch.setattr(node._duty_pub, 'publish', _raise_publish)
+            node.release()
+            assert node._backend.stopped is True  # type: ignore[attr-defined]
+        finally:
+            node.destroy_node()
+
+    @pytest.mark.parametrize(
+        'shutdown_exc',
+        [KeyboardInterrupt, ExternalShutdownException, RCLError],
+    )
+    def test_main_exits_cleanly_on_sigterm_and_interrupt(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        shutdown_exc: type[BaseException],
+    ) -> None:
+        rclpy.try_shutdown()
+        released: list[bool] = []
+        orig_release = MotorNode.release
+
+        def _tracked_release(self: MotorNode) -> None:
+            released.append(True)
+            orig_release(self)
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            raise shutdown_exc('simulated signal shutdown')
+
+        monkeypatch.setattr(MotorNode, 'release', _tracked_release)
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+
+        main([])
+        assert released == [True]
+        assert not rclpy.ok()
