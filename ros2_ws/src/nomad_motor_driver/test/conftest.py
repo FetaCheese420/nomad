@@ -52,7 +52,6 @@ def _install_fake_ros_modules() -> None:
     @dataclass
     class _ParameterDescriptor:
         name: str = ''
-        type: int = 0
         description: str = ''
         read_only: bool = False
 
@@ -71,6 +70,8 @@ def _install_fake_ros_modules() -> None:
         nanoseconds: int
 
     class _Clock:
+        """Minimal rclpy Clock shim."""
+
         def __init__(self, *, clock_type: _ClockType = _ClockType.SYSTEM_TIME) -> None:
             self._clock_type = clock_type
 
@@ -125,6 +126,8 @@ def _install_fake_ros_modules() -> None:
         pass
 
     class _FakeLogger:
+        """Minimal rclpy logger shim."""
+
         def __init__(self) -> None:
             self.messages: list[tuple[str, str]] = []
 
@@ -141,6 +144,8 @@ def _install_fake_ros_modules() -> None:
             self.messages.append(('debug', msg))
 
     class _FakePublisher:
+        """Minimal rclpy publisher shim."""
+
         def __init__(self, msg_type: object, topic: str, qos_profile: int) -> None:
             self.msg_type = msg_type
             self.topic = topic
@@ -151,6 +156,8 @@ def _install_fake_ros_modules() -> None:
             self.published.append(msg)
 
     class _FakeSubscription:
+        """Minimal rclpy subscription shim."""
+
         def __init__(
             self,
             msg_type: object,
@@ -164,6 +171,8 @@ def _install_fake_ros_modules() -> None:
             self.qos_profile = qos_profile
 
     class _FakeTimer:
+        """Minimal rclpy timer shim."""
+
         def __init__(
             self,
             period_sec: float,
@@ -175,6 +184,8 @@ def _install_fake_ros_modules() -> None:
             self.clock = clock
 
     class _FakeNode:
+        """Minimal rclpy Node shim."""
+
         def __init__(
             self,
             node_name: str,
