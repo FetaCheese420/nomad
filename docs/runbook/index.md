@@ -93,7 +93,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 - [Architecture](../architecture/index.md) — BOM, power budget, mass, open items
 - [Power and wiring](../hardware/power-wiring.md) — rails, 5VO, pre-power checklist
-- [Pinout and interfaces](../hardware/pinout-interfaces.md) — LD19, MDD3A, GPIO still TBD
+- [Pinout and interfaces](../hardware/pinout-interfaces.md) — LD19 USB-UART, MDD3A RP1 PWM pinout
 - [Mounts and CAD](../hardware/mounts-cad.md) — case, mast, clear scan plane
 - [Bring-up](../bringup/index.md) — the same checks as a reference, not the order of work
 - [Software](../software/index.md) — packages, 50% cap, TF, laser odometry
