@@ -30,6 +30,7 @@ known-third-party = [
     "nomad_description",
     "nomad_motor_driver",
     "pytest",
+    "rcl_interfaces",
     "rclpy",
     "rosbag2_py",
     "sensor_msgs",

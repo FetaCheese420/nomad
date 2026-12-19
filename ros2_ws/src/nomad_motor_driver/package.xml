@@ -3,12 +3,13 @@
 <package format="3">
   <name>nomad_motor_driver</name>
   <version>0.1.0</version>
-  <description>Skid-steer mixer and MDD3A PWM for NOMAD.</description>
+  <description>Skid-steer mixer and 20 kHz RP1 hardware PWM for MDD3A on NOMAD.</description>
   <maintainer email="FetaCheese420@users.noreply.github.com">FetaCheese420</maintainer>
   <license>MIT</license>
 
   <!-- Lyrical rosdep has no ament_python key. The build type is the export below. -->
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
 
