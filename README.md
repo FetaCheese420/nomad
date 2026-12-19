@@ -47,7 +47,7 @@ GitHub Pages deploys from `main` via [`.github/workflows/ci.yml`](.github/workfl
 
 The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch index digest in [`docker/Dockerfile`](docker/Dockerfile). That index contains `linux/amd64` and `linux/arm64`. It is Ubuntu 26.04 with ROS 2 Lyrical (`ROS_DISTRO=lyrical`). Dependabot's docker ecosystem updates the Dockerfile. It does not edit a workflow `container:` key, so [`scripts/check_supply_chain.py`](scripts/check_supply_chain.py) fails if `ci.yml` and the Dockerfile disagree.
 
-Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `shellcheck`, `yamllint`, and `actionlint`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
 
 `ros`, `urdf`, `launch`, and `sil` each run on `ubuntu-24.04` (`x86_64`) and `ubuntu-24.04-arm` (`arm64`). Both architectures are required.
 
@@ -148,7 +148,7 @@ pip install --require-hashes -r requirements-ci.lock
 python3 scripts/check_params.py
 ```
 
-`ruff`, `shellcheck`, `yamllint`, and `actionlint`:
+`ruff`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
 
 ```bash
 pip install --require-hashes -r requirements-ci.lock
@@ -160,6 +160,8 @@ shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
 yamllint -f parsable .github mkdocs.yml ros2_ws/src/nomad_bringup/config
 python3 scripts/check_supply_chain.py
 actionlint -color
+python3 -m unittest -v scripts/test_check_privacy.py
+python3 scripts/check_privacy.py
 ```
 
 The motor tests alone, without the container:
