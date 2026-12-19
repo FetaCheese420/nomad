@@ -51,6 +51,11 @@ if(BUILD_TESTING)
     LIBRARIES googletest
     INCLUDE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/include
   )
+  # Ubuntu 26.04 ships cppcheck >= 2.0, which ament_cppcheck skips unless
+  # explicitly enabled; this small package completes in under a second.
+  set_tests_properties(cppcheck PROPERTIES
+    ENVIRONMENT "AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1"
+  )
   ament_cpplint()
   ament_lint_cmake()
   ament_xmllint()
