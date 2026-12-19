@@ -471,7 +471,7 @@ On the first board the command printed `BOOTLOADER: up to date` with CURRENT `Fr
 
 ### 0.13 Wi-Fi power save { #step-0-powersave .nomad-step data-stage="0" data-step="powersave" }
 
-`iw wlan0 get power_save` reads `Power save: on` on a fresh boot. That is the brcmfmac default. Netplan's `wifis:` keys have `regulatory-domain` and `wakeonwlan`. They have no power-save key, and systemd-networkd has no equivalent. Turn it off with a oneshot that runs `iw dev wlan0 set power_save off`.
+`iw dev wlan0 get power_save` reads `Power save: on` on a fresh boot. That is the brcmfmac default. Netplan's `wifis:` keys have `regulatory-domain` and `wakeonwlan`. They have no power-save key, and systemd-networkd has no equivalent. Turn it off with a oneshot that runs `iw dev wlan0 set power_save off`.
 
 The unit is `systemd/nomad-wifi-powersave-off.service` in this repo. The Pi does not have the repo yet, so write the same file now. `scripts/setup-pi5.sh` installs that repo file to the same path at Stage 3 and enables it again. The `iw` package puts the binary at `/usr/sbin/iw`. The unit is ordered after `netplan-wpa-wlan0.service` (the unit netplan generates for wpa_supplicant on `wlan0`) and after `network-online.target`. It is wanted by that wpa unit and by the `wlan0` device unit, and it is `PartOf=` the wpa unit, so a reboot or a restart of `netplan-wpa-wlan0.service` runs it again. A roam that leaves wpa_supplicant running does not reset the flag. The flag clears when the netdev is destroyed, and the device binding sets it again when `wlan0` returns.
 
@@ -496,7 +496,7 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable nomad-wifi-powersave-off.service
 sudo systemctl start nomad-wifi-powersave-off.service
-iw wlan0 get power_save
+iw dev wlan0 get power_save
 sudo reboot
 ```
 
@@ -504,24 +504,24 @@ After the reboot, from the workstation and then on the Pi:
 
 ```bash
 ssh nomad@nomad.local
-iw wlan0 get power_save
+iw dev wlan0 get power_save
 ```
 
 !!! success "Expected result"
 
-    After the reboot, `iw wlan0 get power_save` prints `Power save: off`. `systemctl is-enabled nomad-wifi-powersave-off.service` prints `enabled`.
+    After the reboot, `iw dev wlan0 get power_save` prints `Power save: off`. `systemctl is-enabled nomad-wifi-powersave-off.service` prints `enabled`.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** `iw wlan0 get power_save` still prints `Power save: on` after the reboot.
+    - **Symptom.** `iw dev wlan0 get power_save` still prints `Power save: on` after the reboot.
     - **Cause.** The unit did not run, or it ran before `wlan0` existed and was not started again.
-    - **Fix.** `systemctl status nomad-wifi-powersave-off.service` and `journalctl -u nomad-wifi-powersave-off.service -b`. `systemctl start nomad-wifi-powersave-off.service`, then read `iw wlan0 get power_save` again. The ExecStart path is `/usr/sbin/iw`. `command -v iw` must find it. Step 0.8 installs the `iw` package.
+    - **Fix.** `systemctl status nomad-wifi-powersave-off.service` and `journalctl -u nomad-wifi-powersave-off.service -b`. `systemctl start nomad-wifi-powersave-off.service`, then read `iw dev wlan0 get power_save` again. The ExecStart path is `/usr/sbin/iw`. `command -v iw` must find it. Step 0.8 installs the `iw` package.
     - **Symptom.** `systemctl start` fails with `Unit netplan-wpa-wlan0.service not found`.
     - **Cause.** Netplan has not generated the wpa unit, or the interface is not `wlan0`.
     - **Fix.** `sudo netplan generate`. `systemctl status netplan-wpa-wlan0.service` shows the generated unit. `iw dev` must list `wlan0`. Do not rename the unit for another interface in this runbook.
-    - **Symptom.** `iw wlan0 get power_save` says the command is not found, or permission is denied.
+    - **Symptom.** `iw dev wlan0 get power_save` says the command is not found, or permission is denied.
     - **Cause.** `iw` is missing, or this build refuses the get without root.
-    - **Fix.** Step 0.8 installed `iw`. If the get is denied, `sudo iw wlan0 get power_save`. The pass text is still `Power save: off`.
+    - **Fix.** Step 0.8 installed `iw`. If the get is denied, `sudo iw dev wlan0 get power_save`. The pass text is still `Power save: off`.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 0.13 passed</label></p>
 

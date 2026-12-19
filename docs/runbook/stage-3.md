@@ -67,12 +67,12 @@ New login, then:
 echo "$ROS_DISTRO"
 groups
 vcgencmd get_throttled
-iw wlan0 get power_save
+iw dev wlan0 get power_save
 ```
 
 !!! success "Expected result"
 
-    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. `vcgencmd get_throttled` prints `throttled=0x0`, the same pass as Stage 0 step 0.11. `iw wlan0 get power_save` prints `Power save: off`.
+    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. `vcgencmd get_throttled` prints `throttled=0x0`, the same pass as Stage 0 step 0.11. `iw dev wlan0 get power_save` prints `Power save: off`.
 
 ??? failure "If this fails…"
 
