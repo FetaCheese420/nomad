@@ -151,6 +151,7 @@ source .venv/bin/activate
 pip install --require-hashes -r requirements-ci.lock
 python3 scripts/check_params.py
 python3 -m unittest -v scripts/test_check_params.py
+python3 -m unittest -v scripts/test_setup_pi5.py
 ```
 
 `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:

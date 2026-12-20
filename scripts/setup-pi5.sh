@@ -124,9 +124,42 @@ rosdep update
 read_os_prefix() {
   local config="$1"
   local raw=""
+  # Normal boot on a Pi 5 applies lines before any [section], plus [all] and
+  # [pi5]. Ubuntu 26.04 piboot-try also writes os_prefix=new/ under [tryboot];
+  # that slot is inactive until a tryboot, so skip it and other filters.
   if [[ -f "${config}" ]]; then
     raw="$(
-      grep -E '^[[:space:]]*os_prefix=' "${config}" | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true
+      awk '
+        function trim(value) {
+          sub(/^[[:space:]]+/, "", value)
+          sub(/[[:space:]]+$/, "", value)
+          return value
+        }
+        BEGIN { active = 1; prefix = "" }
+        {
+          line = $0
+          sub(/#.*/, "", line)
+          line = trim(line)
+          if (line == "") next
+          if (line ~ /^\[.*\]$/) {
+            section = trim(substr(line, 2, length(line) - 2))
+            section = tolower(section)
+            if (section == "all" || section == "pi5") {
+              active = 1
+            } else {
+              active = 0
+            }
+            next
+          }
+          if (!active) next
+          if (line ~ /^os_prefix[[:space:]]*=/) {
+            sub(/^os_prefix[[:space:]]*=[[:space:]]*/, "", line)
+            gsub(/[[:space:]]/, "", line)
+            prefix = line
+          }
+        }
+        END { printf "%s", prefix }
+      ' "${config}"
     )"
   fi
   raw="${raw#/}"
