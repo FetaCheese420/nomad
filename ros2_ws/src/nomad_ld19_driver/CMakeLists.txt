@@ -24,13 +24,24 @@ target_include_directories(ld19_protocol PUBLIC
   $<INSTALL_INTERFACE:include>
 )
 
-add_executable(ld19_node
+add_library(ld19_driver_node STATIC
   src/ld19_node.cpp
 )
-target_link_libraries(ld19_node PRIVATE
+target_include_directories(ld19_driver_node PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(ld19_driver_node PUBLIC
   ld19_protocol
   rclcpp::rclcpp
   ${sensor_msgs_TARGETS}
+)
+
+add_executable(ld19_node
+  src/ld19_main.cpp
+)
+target_link_libraries(ld19_node PRIVATE
+  ld19_driver_node
 )
 
 install(TARGETS ld19_node
@@ -65,6 +76,13 @@ if(BUILD_TESTING)
   )
   if(TARGET test_ld19_protocol)
     target_link_libraries(test_ld19_protocol ld19_protocol)
+  endif()
+
+  ament_add_gtest(test_ld19_node
+    test/test_ld19_node.cpp
+  )
+  if(TARGET test_ld19_node)
+    target_link_libraries(test_ld19_node ld19_driver_node)
   endif()
 endif()
 

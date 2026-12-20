@@ -62,8 +62,9 @@ def build_scan(scan_index: int, stamp_ns: int) -> LaserScan:
     msg.angle_min = -math.pi
     msg.angle_max = msg.angle_min + increment * (POINTS - 1)
     msg.angle_increment = increment
-    msg.time_increment = (1.0 / RATE_HZ) / POINTS
     msg.scan_time = 1.0 / RATE_HZ
+    # N bins have N-1 intervals, matching the live driver contract.
+    msg.time_increment = msg.scan_time / (POINTS - 1)
     msg.range_min = RANGE_MIN
     msg.range_max = RANGE_MAX
     msg.ranges = ranges_for(scan_index)

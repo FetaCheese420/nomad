@@ -23,11 +23,11 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
 | Area | State |
 | --- | --- |
 | Mechanical | Chassis and Armor Fan Case assembly not yet recorded in the build log. Mounts not designed. |
-| Compute | Pi 5 received; Ubuntu Server 26.04.1 LTS (Resolute) flashed and Stage 0 bench bring-up run on the Anker 737 (see [2026-12-17](build-log/index.md#2026-12-17)). |
-| Sensing | LD19 on hand since 2026-12-12. Not yet powered. CP2102 USB-UART adapter not yet confirmed with `lsusb`. Driver is native `nomad_ld19_driver`. |
-| Actuation | MDD3A not yet powered or wired. Assigned RP1 PWM pins: GPIOs 12, 13, 18, 19. `motor_driver.yaml` channel indices stay `-1` until Stage 5 continuity checks. Overlay source is `hardware/overlays/pwm-4chan-pi5.dts`; `setup-pi5.sh` installs the `.dtbo` into `/boot/firmware/current/overlays/` on Ubuntu 26.04. |
+| Compute | Pi 5 received; Ubuntu Server 26.04.1 LTS (Resolute) flashed and Stage 0 bench bring-up run on the Anker 737 (see [2026-12-17](build-log/index.md#2026-12-17)). Stage 3 bench verification on 2026-12-20: kernel `7.0.0-1024-raspi aarch64`, Python 3.14.4, ROS 2 Lyrical Luth (see [2026-12-20](build-log/index.md#2026-12-20)). |
+| Sensing | LD19 on hand since 2026-12-12. Not yet powered. CP2102 USB-UART adapter not yet confirmed with `lsusb`. Driver is native `nomad_ld19_driver`. Next gate is Stage 4 LD19 USB-UART bring-up. |
+| Actuation | MDD3A not yet powered or wired. Assigned RP1 PWM pins: GPIOs 12, 13, 18, 19. `motor_driver.yaml` channel indices stay `-1` until Stage 5 continuity checks. 2026-12-20 Stage 3: `pwm-4chan-pi5.dtbo` compiled and installed; `[pi5] dtoverlay=pwm-4chan-pi5` active; post-reboot `pwmchip0` is `1f00098000.pwm` (`npwm=4`). |
 | Power | Anker 737 boots the Pi 5 (600 mA USB peripheral cap active). 3S motor pack not yet connected. Phase 1 uses a hard 50% PWM duty cap, 0.50 duty/s slew, and 0.5 s watchdog. A motor regulator is still unselected. |
-| Software | Four packages in `ros2_ws/src` build and test in CI for ROS 2 Lyrical. `scripts/setup-pi5.sh` has not been run on the Pi yet. |
+| Software | Four packages in `ros2_ws/src` built natively on the Pi on 2026-12-20 in 17.7 s; 192/192 native tests passed. Dual-SSID Wi-Fi `key-management: "psk"` verified on Site A and Site B. |
 
 ## Sections
 
