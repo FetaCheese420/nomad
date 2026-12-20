@@ -27,6 +27,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- `scripts/setup-pi5.sh` reads the normal-boot `os_prefix` from `[all]` / `[pi5]` and ignores the Ubuntu 26.04 `[tryboot]` slot.
 - Runbook `localStorage.setItem` no longer throws in private mode or over quota.
 - Gate logs in the Actions step summary use a 4-tilde fence.
 
