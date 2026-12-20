@@ -1,8 +1,9 @@
 # Architecture
 
-Four blocks: power, compute, sensing, actuation. Lines that are not yet wired are labeled on the diagram. No current or mass (except the vendor LD19 figure) on this page is a bench measurement; planned RP1 PWM pins await Stage 5 continuity checks.
+Four blocks: power, compute, sensing, actuation. Lines that are not yet wired are labeled on the diagram. No current or mass (except the vendor LD19 figure) on this page is a bench measurement. Assigned RP1 PWM pins await Stage 5 continuity checks.
 
 ```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "padding": 8}, "themeVariables": {"fontSize": "16px"}}}%%
 flowchart LR
   subgraph Power
     pack["3S LiPo"]
@@ -18,14 +19,14 @@ flowchart LR
     mdd["MDD3A"]
     tracks["Track motors"]
   end
-  pack -->|"3S LiPo + 5–7.5 A fuse"| mdd
+  pack -->|"3S + 5–7.5 A fuse"| mdd
   bank -->|"USB-C"| pi
-  pi <-->|"USB-A (CP2102: 5 V + 230400 TX)"| ld
-  pi -->|"RP1 PWM0: GPIO 12/13/18/19"| mdd
+  pi <-->|"CP2102 USB"| ld
+  pi -->|"RP1 PWM 12/13/18/19"| mdd
   mdd --> tracks
 ```
 
-Phase 1 uses the bank and the pack as separate sources. Phase 2 replaces the bank with a 5 V / 5 A buck fed from the same pack. Neither phase has a selected regulator for the motor terminals. See [Power and wiring](../hardware/power-wiring.md).
+Phase 1 uses the bank and the pack as separate sources. Phase 2 replaces the bank with a 5 V / 5 A buck fed from the same pack. Neither phase has a selected regulator for the motor terminals. See [Power and wiring](../hardware/power-wiring.md). Bench commands: [Quick reference](../quick-reference.md).
 
 ## Bill of materials
 
@@ -47,6 +48,17 @@ The case is an Armor Fan Case, not the official Raspberry Pi Active Cooler. That
 
 The Pi was ordered as a bare board. No official 27 W USB-C PSU is in the BOM. Phase 1 compute power is the Anker 737.
 
+## Interface map
+
+| Link | From | To | Notes |
+| --- | --- | --- | --- |
+| Compute power | Anker 737 USB-C | Pi 5 USB-C | 5 V / 3 A max. Firmware caps USB peripherals at 600 mA. |
+| Lidar | Pi USB-A | CP2102 → LD19 ZH1.5 | 5 V, GND, TX only. `/dev/ld19`. |
+| Motor power | 3S LiPo + | Fuse, then MDD3A VB+ | Pack − to VB−. Fuse is the pullable disconnect. |
+| Motor PWM | GPIO 12/13/18/19 | M1A/M1B/M2A/M2B | 20 kHz RP1 PWM0. 10 kΩ pull-downs to GND. |
+| Logic ground | Pi GND | MDD3A GND | Tie before any PWM wire. Confirm GND to VB− on the received board. |
+| Forbidden | MDD3A 5VO | anything | 5 V / 200 mA. Leave open. |
+
 ## Power budget
 
 Measured current is empty on purpose. Datasheet numbers are the design ceiling or the published typical, not a load test of this vehicle.
@@ -58,7 +70,7 @@ Measured current is empty on purpose. Datasheet numbers are the design ceiling o
 | Motors | 3S LiPo through 5–7.5 A inline fuse and MDD3A | Driver VB: 4–16 V. ROB0128 motors: 2–7.5 V operating, 6 V rated. Phase 1 caps PWM at 50%. Pulses are still pack voltage. | Stall 2.3 A per motor at 6 V (published). Do not reuse that figure at pack voltage. | TBD |
 | Logic | Pi GPIO (RP1 PWM0: GPIOs 12, 13, 18, 19) | 3.3 V. MDD3A logic high is valid from 1.7 V. GPIO is not 5 V tolerant. | Not budgeted. | TBD |
 
-The motor-voltage conflict is the gating power issue. Phase 1 controls it with a 50% duty cap, a ramp, and a `cmd_vel` watchdog. A series regulator is still unselected. Detail and the pre-power-on checklist are on [Power and wiring](../hardware/power-wiring.md).
+The motor-voltage conflict is the gating power issue. Phase 1 controls it with a hard 50% duty cap, a 0.50 duty/s ramp, and a 0.5 s `cmd_vel` watchdog. A series regulator is still unselected. Detail and the pre-power-on checklist are on [Power and wiring](../hardware/power-wiring.md).
 
 ## Mass budget
 
@@ -82,6 +94,7 @@ Weigh the as-built vehicle. Do not add the published chassis mass to the LD19 fi
 | Motor-terminal voltage. Phase 1 uses the 50% duty cap. A regulator is still unselected. | [Power and wiring](../hardware/power-wiring.md) |
 | MDD3A RP1 PWM0 header continuity (GPIOs 12, 13, 18, 19; pins 32, 33, 12, 35) and Pi GND pin | [Pinout](../hardware/pinout-interfaces.md) |
 | LD19 adapter is USB-UART. `lsusb` ID and ZH1.5 wire colors are still open. | [Pinout](../hardware/pinout-interfaces.md) |
+| `pwm-4chan-pi5` overlay source is documented, not packaged. `setup-pi5.sh` does not install it. | [Pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions), Stage 5 |
 | `odom` source. Phase 1 is laser scan matching. No wheel encoders. The publisher is not in this repo. | [Software](../software/index.md) |
 | Phase 2 buck part number | [Power and wiring](../hardware/power-wiring.md) |
 | As-built mass and current under load | This page, after the bench work |

@@ -4,6 +4,17 @@ Tracks off the ground. Both tracks free. The fuse from Stage 2 is in reach. Stag
 
 Reference: [pinout](../hardware/pinout-interfaces.md#mdd3a), [motor policy](../software/index.md#phase-1-motor-policy).
 
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>Stage 4 gate is ticked. Stage 2 Path A or Path B is named. Overlay is not required for the dry run. Live PWM needs the overlay, udev, gpio group, and continuity-checked channels.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p>Tracks stayed off the ground. Direction map and invert flags are written down. Killing <code>/cmd_vel</code> zeros the outputs within 0.5 s.</p>
+  </section>
+</div>
+
 The driver mixes `linear.x` and `angular.z` into left and right commands, multiplies by `max_duty_cycle` (0.50, hard-capped in both controller and hardware backend unless `allow_full_duty_for_6v_rail` is true), and slews at 0.50 duty per second on a monotonic clock. A positive command puts 20 kHz hardware PWM on `MxA` and 0 on `MxB`, always zeroing the inactive channel before driving the active one on reversals. A negative command does the opposite. Both pins low is the datasheet brake. M1 is left and M2 is right until this stage says otherwise. RP1 PWM channel numbers in the yaml (`pwm_m1a`..`pwm_m2b`) are `-1` until you write them. `dry_run` does not open `/sys/class/pwm`.
 
 Do not press the MDD3A test buttons. They are full duty.
@@ -14,7 +25,7 @@ Do not press the MDD3A test buttons. They are full duty.
 
 ### 5.1 Tracks up { #step-5-raised .nomad-step data-stage="5" data-step="raised" }
 
-Put the chassis on blocks. Both tracks spin without touching the bench. The fuse holder is in your hand's reach. The Anker 737 feeds the Pi. The motor path is the one Stage 2 recorded.
+Put the chassis on blocks or chocks. Both tracks spin without touching the bench. The chassis cannot walk. The fuse holder is in your hand's reach. The Anker 737 feeds the Pi. The motor path is the one Stage 2 recorded. Power-up order from Stage 2.9: Pi already up, fuse last, and only when a live command is about to run.
 
 !!! success "Expected result"
 
@@ -63,13 +74,33 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
 
-Install the Pi 5 4-channel RP1 PWM overlay (`dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt`, full DTS on [Pinout and interfaces](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions)) and the non-root udev rule (`udev/99-nomad-pwm.rules`), then reboot:
+`scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`. It did **not** install the overlay. Pack fuse open. Write the DTS from [Pinout and interfaces](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions) to `~/pwm-4chan-pi5-overlay.dts`, then:
 
 ```bash
+cd ~/nomad
+sudo apt-get install -y device-tree-compiler
+dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo ~/pwm-4chan-pi5-overlay.dts
+sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
 sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=pwm
+grep -n 'pwm-4chan-pi5' /boot/firmware/config.txt
 ```
+
+If that grep prints nothing, add the overlay. If `[pi5]` already exists, put the line under that section. Do not append a second `[pi5]`.
+
+```bash
+# Only when [pi5] is absent:
+printf '\n[pi5]\ndtoverlay=pwm-4chan-pi5\n' | sudo tee -a /boot/firmware/config.txt
+```
+
+Confirm `grep -n 'pwm-4chan-pi5' /boot/firmware/config.txt` prints the overlay line, then:
+
+```bash
+sudo reboot
+```
+
+After the reboot, SSH back in. `groups` must include `gpio`.
 
 Verify the four RP1 `pwm0` header pins and the sysfs chip (`1f00098000.pwm` with `npwm` = `4`, group `gpio`):
 
@@ -130,7 +161,7 @@ Watch one track, then the other. Stop the publisher with Ctrl-C before you walk 
 
 !!! success "Expected result"
 
-    Both tracks move in the direction you are calling forward, at a creep, not a snap to full cap. No connector is too hot to touch after a short run. If a side is backwards, leave the wires and set `invert_left` or `invert_right`. Do not swap leads and also set the invert.
+    Both tracks move in the direction you are calling forward, at a creep, not a snap to full cap. No connector is too hot to touch after a short run. If one side is backwards, pull the fuse, then either swap that motor's two leads on the MDD3A terminal **or** set `invert_left` / `invert_right`. Do not do both. If the left command moves the right track, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap. Write which correction you used.
 
 ??? failure "If this fails…"
 
@@ -221,3 +252,20 @@ Stop the launch. Pull the fuse if you are leaving the bench. Tracks can come off
     - **Fix.** 5.2 is necessary and not sufficient. 5.4 through 5.6 are the live gate. Leave this unticked until those three are in the log.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 5 gate passed</label></p>
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| Live node rejects `pwm_m1a` `-1` | Channels not written after continuity | Keep `dry_run:=true` until the four indices are set. |
+| No `1f00098000.pwm` | Overlay missing or no reboot | Recheck `.dtbo`, `[pi5]`, reboot. |
+| Permission denied on sysfs PWM | Not in `gpio`, or udev rule missing | New login. Reinstall `99-nomad-pwm.rules`. |
+| One track backward | Motor leads or invert flag | Fuse out. Swap that motor's leads **or** set invert. Not both. |
+| Left/right swapped | M1/M2 connectors swapped | Swap the motor connectors. Do not use invert flags. |
+| Tracks keep turning after Ctrl-C | Extra `/cmd_vel` publisher or wrong timeout | `ros2 topic info /cmd_vel`. Pull the fuse if still moving. |
+| Runaway speed | Test button or cap not 0.50 | Pull the fuse. Do not debug a runaway live. |
+
+<div class="nomad-stage-nav">
+  <a href="../stage-4/">Stage 4 — LD19</a>
+  <a href="../stage-6/">Stage 6 — First map</a>
+</div>

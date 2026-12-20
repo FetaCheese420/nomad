@@ -1,12 +1,22 @@
 # Bring-up
 
-Stage 0 has been run on the Pi 5 with Ubuntu Server 26.04.1. The chassis and MDD3A are not in this record. The LD19 is in hand and has not been powered. The ordered procedure is the [commissioning runbook](../runbook/index.md). This page stays the reference for the same checks. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md).
+Stage 0 has been run on the Pi 5 with Ubuntu Server 26.04.1. The chassis and MDD3A are not in this record. The LD19 is in hand and has not been powered. The ordered procedure is the [commissioning runbook](../runbook/index.md). This page stays the reference for the same checks. Power rules are on [Power and wiring](../hardware/power-wiring.md). Pins are on [Pinout and interfaces](../hardware/pinout-interfaces.md). The node graph is on [Software](../software/index.md). Commands: [Quick reference](../quick-reference.md).
 
 The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is the distro, LTS until May 2031. The Pi has 4 GB and runs `ros-lyrical-ros-base`, not the desktop variant. RViz stays off the Pi.
 
 ## Ubuntu 26.04 and ROS 2 Lyrical
 
-`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-tf2-tools`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw` (pass `--upgrade` to opt in to `apt-get upgrade`). It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, initializes `rosdep`, adds the user to `dialout` and `gpio`, and prints the `colcon build` commands. It is idempotent. It has not been run.
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-tf2-tools`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw`. Pass `--upgrade` to opt in to `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when needed, adds the user to `dialout` and `gpio`, and prints the `rosdep update` and `colcon build` commands. It does not run `rosdep update` itself. It is idempotent. It has not been run on the Pi.
+
+The script does **not** compile or install `pwm-4chan-pi5.dtbo` and does **not** edit `/boot/firmware/config.txt`. That overlay is Stage 5. `gpiod` and `python3-lgpio` are installed by the script. Motor output on this tree is RP1 sysfs PWM, not `gpiod`.
+
+After the script, log out and back in so `dialout` and `gpio` apply. Then:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+echo "$ROS_DISTRO"
+groups
+```
 
 The Lyrical documentation is the reference if the script and the release diverge: [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/).
 
@@ -14,13 +24,8 @@ The Lyrical documentation is the reference if the script and the release diverge
 - [ ] `scripts/setup-pi5.sh` completed, then a new login so `dialout` and `gpio` apply.
 - [ ] `ROS_DISTRO` prints `lyrical`.
 - [ ] `lsusb` on the LD19 adapter recorded. The udev rule matches CP2102 `10c4:ea60`. A different ID means the rule is edited before `/dev/ld19` is trusted.
-- [ ] `ros2_ws` built with `colcon build --symlink-install` (includes `nomad_ld19_driver`), using the commands the script prints.
+- [ ] `ros2_ws` built with `colcon build --symlink-install` (includes `nomad_ld19_driver`). `rosdep update` ran before `rosdep install`. The setup script initializes rosdep and does not update it.
 - [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. The command is `vcgencmd get_throttled` from `raspi-utils-core`. A missing command is not a pass. The pass value is `throttled=0x0`.
-
-```bash
-source /opt/ros/lyrical/setup.bash
-echo "$ROS_DISTRO"
-```
 
 ## Software checks
 
@@ -30,7 +35,17 @@ These run from a checkout of this repo. They do not need the Pi, the lidar, or R
 python3 -m pytest ros2_ws/src/nomad_motor_driver/test
 ```
 
-The suite covers skid-steer mixing, the 50% duty cap, the slew limit, the 0.5 s watchdog, and the MDD3A two-pin map.
+The suite covers skid-steer mixing, the 50% duty cap, the slew limit, the 0.5 s watchdog, and the RP1 PWM backend.
+
+On the Pi, after the workspace build:
+
+```bash
+cd ~/nomad/ros2_ws
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+colcon test --event-handlers console_direct+ --python-testing pytest
+colcon test-result --verbose
+```
 
 ## LD19 bench verification
 
@@ -44,7 +59,7 @@ Do this only after the [pre-power-on checklist](../hardware/power-wiring.md#pre-
 - [ ] `nomad_ld19_driver` publishes fixed-size (`450`-bin) `sensor_msgs/msg/LaserScan` on `/scan`.
 - [ ] `ros2 topic hz /scan` recorded. Vendor scan rate is 10 Hz. This unit is unmeasured. Pass criterion is the recorded rate.
 - [ ] `frame_id` is `laser_frame`.
-- [ ] One known target distance compared with the scan and written down. Specified range is 0.02–12 m.
+- [ ] One known target distance compared with the scan and written down. Specified range is 0.02–12 m. Forward beam at 0 rad is `ranges[225]` when `laser_yaw` is 0.
 
 ```bash
 stty -F /dev/ld19 230400 cs8 -cstopb -parenb raw -echo
@@ -61,14 +76,14 @@ ros2 topic echo /scan --once
 
 Chassis raised. Tracks free. Pack disconnect in reach. The Phase 1 command path is `nomad_motor_driver` with `max_duty_cycle` 0.50, the ramp, and the watchdog. The MDD3A test buttons command full duty and bypass that cap. Do not press them while a 3S pack is connected.
 
-RP1 PWM channel numbers (`pwm_m1a`..`pwm_m2b`) stay at `-1` until the pinout table is verified from a continuity check. Until then, `dry_run:=true`.
+RP1 PWM channel numbers (`pwm_m1a`..`pwm_m2b`) stay at `-1` until the pinout table is verified from a continuity check. Until then, `dry_run:=true`. Live PWM also needs `dtoverlay=pwm-4chan-pi5` and a reboot.
 
 - [ ] Chassis raised, both tracks free, disconnect in reach.
 - [ ] VB measured inside 4–16 V. Pack is a 3S. The 50% cap is what keeps the average near 6 V.
 - [ ] `dry_run:=true`. A slow `/cmd_vel` logs left and right duties at or below 0.50, slewing rather than stepping.
 - [ ] Stopping the publisher zeros both channels within 0.5 s.
 - [ ] RP1 4-channel PWM overlay (`dtoverlay=pwm-4chan-pi5`) and `udev/99-nomad-pwm.rules` installed; channels `0`–`3` (GPIOs 12, 13, 18, 19) written into `motor_driver.yaml` after continuity and verified against `/sys/class/pwm/pwmchip*`.
-- [ ] `dry_run:=false` on one side only, duty well below the cap, direction written down. Leads may be swapped relative to the datasheet's forward label. Use `invert_left` or `invert_right` for a reversed side.
+- [ ] `dry_run:=false` with a slow forward `/cmd_vel`. Both tracks move. Direction written down. If a side runs backward, swap that motor's two leads **or** set `invert_left` / `invert_right`. Do not do both. If left and right are swapped, swap the M1/M2 motor connectors.
 - [ ] Opposite direction checked.
 - [ ] Both inputs low: motor stops (brake, per the datasheet).
 - [ ] The undriven channel stays still.
@@ -80,6 +95,8 @@ RP1 PWM channel numbers (`pwm_m1a`..`pwm_m2b`) stay at `-1` until the pinout tab
 Source the workspace first. Description and motors, lidar on, slam off until laser odometry is publishing `odom` → `base_footprint`:
 
 ```bash
+source /opt/ros/lyrical/setup.bash
+source ~/nomad/ros2_ws/install/setup.bash
 ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
 ```
 
@@ -88,7 +105,7 @@ ros2 topic hz /scan
 ros2 run tf2_tools view_frames
 ```
 
-`view_frames` should show `base_footprint` → `base_link` → `laser_frame` from `robot_state_publisher`. `map` → `odom` appears only after `use_slam:=true`, and that mode waits on a real odometry publisher. The URDF offsets are provisional.
+`view_frames` should show `base_footprint` → `base_link` → `laser_frame` from `robot_state_publisher`. `map` → `odom` appears only after `use_slam:=true`, and that mode waits on a real odometry publisher. The URDF offsets are provisional. Pass `laser_yaw:=<rad>` when the housing 0° arrow is not along chassis `+X`.
 
 Publish faster than the watchdog. Ctrl-C stops the stream. The driver then forces the outputs to zero.
 
@@ -101,3 +118,5 @@ Keyboard teleop, same cap and watchdog, once the direction map from the smoke te
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
+
+Inspect `/scan` or `/map` from laptop RViz2 on the same LAN. Do not start RViz on the Pi.

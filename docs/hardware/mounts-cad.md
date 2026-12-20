@@ -12,6 +12,8 @@ The order lists lidar pitch as 0–2°. A rigid mast with no shim will bake that
 
 The lidar cable is fixed to the body. The optics spin inside. Route the cable so it never enters the scan plane. There is no slip ring to design.
 
+Align the LD19 housing **0° forward arrow** with chassis `+X`. If the cable forces a rotated mount, record the counter-clockwise yaw in radians and pass `laser_yaw:=<rad>` at launch. Do not leave a silent 90° or 180° rotation for Stage 4 to discover.
+
 **Driver.** MDD3A datasheet figure: board about 48.26 × 41.66 mm, four ø3 mm holes on a 43.18 × 36.58 mm pattern. Confirm that figure on the received board before it drives a print. Do not machine from this paragraph alone.
 
 **Pi mounting holes.** Use the Raspberry Pi 5 mechanical drawing. This page does not repeat hole pitch.

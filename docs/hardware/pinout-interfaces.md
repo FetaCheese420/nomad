@@ -2,7 +2,77 @@
 
 LD19 electrical and UART data below are from the order and from the LD19 development manual (ZH1.5 connector, 230400 8N1, PWM-grounded internal speed). MDD3A input behaviour is from the Cytron MDD3A datasheet, Rev 1.0, March 2019. The Seeed Studio MAKER MDD3A is that board.
 
-Every Pi header pin is **TBD**. Nothing has been wired. Fill the tables during bring-up after a continuity check, and correct this page in the same change.
+Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Continuity-check each wire in [Stage 5](../runbook/stage-5.md) before writing channel indices into `motor_driver.yaml`. The Pi GND pin used for MDD3A logic ground is still TBD. Nothing on this vehicle has been wired.
+
+## Master map
+
+| Function | Pi 5 | Other end | Status |
+| --- | --- | --- | --- |
+| Compute power | USB-C | Anker 737 | Stage 0 done |
+| Lidar USB | USB-A | CP2102 → `/dev/ld19` | Adapter ID unconfirmed |
+| M1A PWM | GPIO 12, pin 32, channel 0 | MDD3A M1A | Assigned, not wired |
+| M1B PWM | GPIO 13, pin 33, channel 1 | MDD3A M1B | Assigned, not wired |
+| M2A PWM | GPIO 18, pin 12, channel 2 | MDD3A M2A | Assigned, not wired |
+| M2B PWM | GPIO 19, pin 35, channel 3 | MDD3A M2B | Assigned, not wired |
+| Logic ground | Pi GND, pin TBD | MDD3A GND | Not wired |
+| Motor pack | — | 3S → fuse → VB+/VB− | Not connected |
+| 5VO | — | leave open | Do not connect |
+| Header UART | GPIO 14/15 | unused | LD19 is USB |
+
+## Pi 5 40-pin header
+
+Pin 1 is the 3V3 pin nearest the SD card end on a Pi 5. Odd pins are one row, even pins the other. Confirm orientation on the board before probing. Blue cells are the assigned RP1 PWM pins. Dark cells are GND. Red cells are 3V3 or 5 V and are not motor signals. The Pi GND pin for MDD3A logic ground is still TBD.
+
+<div class="nomad-pin-legend">
+  <span class="nomad-pin nomad-pin--pwm"><b>PWM</b><span>GPIO 12/13/18/19</span></span>
+  <span class="nomad-pin nomad-pin--gnd"><b>GND</b><span>header ground</span></span>
+  <span class="nomad-pin nomad-pin--pwr"><b>PWR</b><span>3V3 or 5 V</span></span>
+</div>
+
+<div class="nomad-pinout">
+  <div class="nomad-pin nomad-pin--pwr"><b>1</b><span>3V3</span></div>
+  <div class="nomad-pin nomad-pin--pwr"><b>2</b><span>5V</span></div>
+  <div class="nomad-pin"><b>3</b><span>GPIO 2</span></div>
+  <div class="nomad-pin nomad-pin--pwr"><b>4</b><span>5V</span></div>
+  <div class="nomad-pin"><b>5</b><span>GPIO 3</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>6</b><span>GND</span></div>
+  <div class="nomad-pin"><b>7</b><span>GPIO 4</span></div>
+  <div class="nomad-pin"><b>8</b><span>GPIO 14 UART TX, unused</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>9</b><span>GND</span></div>
+  <div class="nomad-pin"><b>10</b><span>GPIO 15 UART RX, unused</span></div>
+  <div class="nomad-pin"><b>11</b><span>GPIO 17</span></div>
+  <div class="nomad-pin nomad-pin--pwm"><b>12</b><span>GPIO 18 · M2A · pwm0 ch 2</span></div>
+  <div class="nomad-pin"><b>13</b><span>GPIO 27</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>14</b><span>GND</span></div>
+  <div class="nomad-pin"><b>15</b><span>GPIO 22</span></div>
+  <div class="nomad-pin"><b>16</b><span>GPIO 23</span></div>
+  <div class="nomad-pin nomad-pin--pwr"><b>17</b><span>3V3</span></div>
+  <div class="nomad-pin"><b>18</b><span>GPIO 24</span></div>
+  <div class="nomad-pin"><b>19</b><span>GPIO 10</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>20</b><span>GND</span></div>
+  <div class="nomad-pin"><b>21</b><span>GPIO 9</span></div>
+  <div class="nomad-pin"><b>22</b><span>GPIO 25</span></div>
+  <div class="nomad-pin"><b>23</b><span>GPIO 11</span></div>
+  <div class="nomad-pin"><b>24</b><span>GPIO 8</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>25</b><span>GND</span></div>
+  <div class="nomad-pin"><b>26</b><span>GPIO 7</span></div>
+  <div class="nomad-pin"><b>27</b><span>GPIO 0 ID_SD</span></div>
+  <div class="nomad-pin"><b>28</b><span>GPIO 1 ID_SC</span></div>
+  <div class="nomad-pin"><b>29</b><span>GPIO 5</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>30</b><span>GND</span></div>
+  <div class="nomad-pin"><b>31</b><span>GPIO 6</span></div>
+  <div class="nomad-pin nomad-pin--pwm"><b>32</b><span>GPIO 12 · M1A · pwm0 ch 0</span></div>
+  <div class="nomad-pin nomad-pin--pwm"><b>33</b><span>GPIO 13 · M1B · pwm0 ch 1</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>34</b><span>GND</span></div>
+  <div class="nomad-pin nomad-pin--pwm"><b>35</b><span>GPIO 19 · M2B · pwm0 ch 3</span></div>
+  <div class="nomad-pin"><b>36</b><span>GPIO 16</span></div>
+  <div class="nomad-pin"><b>37</b><span>GPIO 26</span></div>
+  <div class="nomad-pin"><b>38</b><span>GPIO 20</span></div>
+  <div class="nomad-pin nomad-pin--gnd"><b>39</b><span>GND</span></div>
+  <div class="nomad-pin"><b>40</b><span>GPIO 21</span></div>
+</div>
+
+Do not land 5 V on a GPIO. Pi GPIO is 3.3 V and is not 5 V tolerant. Do not power the Pi from header 5 V pins while USB-C is connected.
 
 ## LD19
 
@@ -35,19 +105,19 @@ External speed control is a different mode (development manual: a 20–50 kHz PW
 
 Frames on the wire start with `0x54`. That byte is the bench check that the UART is the lidar and not a mis-set baud. The rest of the packet layout stays in the manual; it is not copied here.
 
-### Pi connection
+`nomad_ld19_driver` converts LD19 clockwise housing angles to ROS REP-103 counter-clockwise radians and publishes a fixed 450-bin `LaserScan` from `-pi` to `pi - 2*pi/450`. With `laser_yaw` 0, the beam at 0 rad is `ranges[225]`.
 
-Pi GPIO is 3.3 V and is not 5 V tolerant. LD19 TX at 3.3 V can land on a Pi RX pin. A 5 V UART must not.
+### Pi connection
 
 | LD19 | Pi 5 | Status |
 | --- | --- | --- |
 | TX | USB-UART. Symlink `/dev/ld19` for CP2102 `10c4:ea60`. Header UART is not used. | Rule written. Adapter ID not confirmed with `lsusb`. |
 | PWM | GND, for internal 10 Hz | Land during bring-up |
-| GND | Adapter ground, common with Pi GND | Not metered |
+| GND | Adapter ground, common with Pi GND through USB | Not metered |
 | P5V | 5 V from the adapter's USB supply, if the board is wired that way. Confirm before power. | Not metered |
-| No RX pin | Pi TX stays open | Do not connect |
+| No RX pin | Adapter TX stays open | Do not connect |
 
-The kit includes a USB-UART adapter. Bring-up uses that adapter, not GPIO14/15. `udev/99-ld19-lidar.rules` symlinks a CP2102 (`10c4:ea60`) to `/dev/ld19`. Confirm the ID with `lsusb` on this adapter before trusting the symlink. Other Silicon Labs devices share that ID. The sensor-side wire colors are still unchecked against the ZH1.5 table.
+The kit includes a USB-UART adapter. Bring-up uses that adapter, not GPIO14/15. `udev/99-ld19-lidar.rules` symlinks a CP2102 (`10c4:ea60`) to `/dev/ld19`, mode `0660`, group `dialout`, and sets `ID_MM_DEVICE_IGNORE=1` so ModemManager does not probe the lidar UART. Confirm the ID with `lsusb` on this adapter before trusting the symlink. Other Silicon Labs devices share that ID. The sensor-side wire colors are still unchecked against the ZH1.5 table.
 
 ## MDD3A
 
@@ -68,18 +138,18 @@ Control is two PWM inputs per motor, not a DIR pin plus one PWM.
 | Low | PWM high | The other direction. Duty sets speed. |
 | High | High | Brake |
 
-The datasheet's forward and back labels follow the motor leads. Swapping the leads on the output terminal reverses the track. Record the sign at the [smoke test](../bringup/index.md). `invert_left` and `invert_right` flip one side after that test. Both default to false. M1 is left and M2 is right in the driver until the test says otherwise.
+The datasheet's forward and back labels follow the motor leads. Swapping the leads on the output terminal reverses the track. Record the sign at the [smoke test](../bringup/index.md). `invert_left` and `invert_right` flip one side after that test. Both default to false. M1 is left and M2 is right in the driver until the test says otherwise. If a side runs backward, either swap that motor's two leads **or** set the invert flag. Do not do both. If left and right tracks are swapped, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap.
 
-Four inputs need four independent 20 kHz PWM signals (`50,000 ns` period, the MDD3A maximum). Phase 1 uses the Raspberry Pi 5 RP1 4-channel hardware PWM controller (`rp1_pwm0`, `pwm@98000` / `1f00098000.pwm`, compatible `raspberrypi,rp1-pwm`) through Linux sysfs (`/sys/class/pwm/pwmchip*`). `motor_driver.yaml` leaves `pwm_m1a`, `pwm_m1b`, `pwm_m2a`, and `pwm_m2b` at `-1` (unset) until header continuity is verified, and sets `pwm_chip: -1` to auto-detect the 4-channel RP1 header controller while rejecting the cooling-fan PWM (`rp1_pwm1` / `pwm@9c000`) and any mismatched chip. `dry_run` defaults to `true` and does not open `/sys/class/pwm`.
+Four inputs need four independent 20 kHz PWM signals (`50,000 ns` period, the MDD3A maximum). Phase 1 uses the Raspberry Pi 5 RP1 4-channel hardware PWM controller (`rp1_pwm0`, `pwm@98000` / `1f00098000.pwm`, compatible `raspberrypi,rp1-pwm`) through Linux sysfs (`/sys/class/pwm/pwmchip*`). `motor_driver.yaml` leaves `pwm_m1a`, `pwm_m1b`, `pwm_m2a`, and `pwm_m2b` at `-1` (unset) until header continuity is verified, and sets `pwm_chip: -1` to auto-detect the 4-channel RP1 header controller while rejecting the cooling-fan PWM (`rp1_pwm1` / `pwm@9c000`) and any mismatched chip. `dry_run` defaults to `true` and does not open `/sys/class/pwm`. Motor control does not use `gpiod` or software PWM.
 
 ### Pi connection
 
 | MDD3A | Function | RP1 `pwm0` channel | Pi 5 BCM GPIO | Header pin | RP1 alt | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| M1A | Motor 1 PWM A | Channel 0 (`pwm0`) | GPIO 12 | 32 | `a0` | Not wired |
-| M1B | Motor 1 PWM B | Channel 1 (`pwm1`) | GPIO 13 | 33 | `a0` | Not wired |
-| M2A | Motor 2 PWM A | Channel 2 (`pwm2`) | GPIO 18 | 12 | `a3` | Not wired |
-| M2B | Motor 2 PWM B | Channel 3 (`pwm3`) | GPIO 19 | 35 | `a3` | Not wired |
+| M1A | Motor 1 PWM A | Channel 0 (`pwm0`) | GPIO 12 | 32 | `a0` | Assigned, not wired |
+| M1B | Motor 1 PWM B | Channel 1 (`pwm1`) | GPIO 13 | 33 | `a0` | Assigned, not wired |
+| M2A | Motor 2 PWM A | Channel 2 (`pwm2`) | GPIO 18 | 12 | `a3` | Assigned, not wired |
+| M2B | Motor 2 PWM B | Channel 3 (`pwm3`) | GPIO 19 | 35 | `a3` | Assigned, not wired |
 | GND | Logic ground | — | Pi GND | TBD | — | Not wired |
 | 5VO | 5 V / 200 mA output | — | Leave open | — | — | Do not connect |
 | VB+ / VB− | Pack input | — | 3S LiPo, after the motor voltage limit | — | — | Not connected |
@@ -90,7 +160,9 @@ Signal ground, pack polarity, and the 5VO prohibition are checklist items on [Po
 
 ### Pi 5 4-channel RP1 PWM overlay and udev permissions
 
-The stock `dtoverlay=pwm-2chan` overlay enables `&rp1_pwm0` (exposing all four channels in sysfs) but only pin-muxes two GPIOs (`18` and `19` by default). Repeating `dtoverlay=pwm-2chan` twice does not work because both entries target the same `pinctrl-0` property on `&rp1_pwm0`. On Ubuntu 26.04 / Pi 5, compile a 4-channel overlay (`pwm-4chan-pi5.dtbo`) that enables `&rp1_pwm0` and muxes GPIOs 12, 13, 18, and 19 to `pwm0` with internal pull-downs:
+The stock `dtoverlay=pwm-2chan` overlay enables `&rp1_pwm0` (exposing all four channels in sysfs) but only pin-muxes two GPIOs (`18` and `19` by default). Repeating `dtoverlay=pwm-2chan` twice does not work because both entries target the same `pinctrl-0` property on `&rp1_pwm0`. On Ubuntu 26.04 / Pi 5, compile a 4-channel overlay (`pwm-4chan-pi5.dtbo`) that enables `&rp1_pwm0` and muxes GPIOs 12, 13, 18, and 19 to `pwm0` with internal pull-downs.
+
+The overlay source is not packaged in this repository. `scripts/setup-pi5.sh` installs `udev/99-nomad-pwm.rules` and does not compile or install the overlay. Stage 5 writes the source from this page.
 
 ```dts
 /dts-v1/;
@@ -121,30 +193,35 @@ The stock `dtoverlay=pwm-2chan` overlay enables `&rp1_pwm0` (exposing all four c
 };
 ```
 
-Compile and install it, add `dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt`, install `udev/99-nomad-pwm.rules` for non-root `gpio` group write access to `/sys/class/pwm/pwmchip*`, and reboot:
+On the Pi, pack fuse open:
 
 ```bash
-dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo pwm-4chan-pi5-overlay.dts
+sudo apt-get install -y device-tree-compiler
+# write the DTS above to ~/pwm-4chan-pi5-overlay.dts
+dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo ~/pwm-4chan-pi5-overlay.dts
 sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
-sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
+sudo install -m 0644 ~/nomad/udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=pwm
 ```
 
-In `/boot/firmware/config.txt`:
+In `/boot/firmware/config.txt`, under an existing `[pi5]` section or a new one at the end of the file:
 
 ```ini
 [pi5]
 dtoverlay=pwm-4chan-pi5
 ```
 
-After reboot, verify pin muxing (`a0` on GPIOs 12–13, `a3` on GPIOs 18–19) and sysfs discovery (`1f00098000.pwm`, `npwm` = `4`):
+Reboot. After reboot, verify pin muxing (`a0` on GPIOs 12–13, `a3` on GPIOs 18–19) and sysfs discovery (`1f00098000.pwm`, `npwm` = `4`):
 
 ```bash
 pinctrl get 12,13,18,19
 ls -l /sys/class/pwm/pwmchip*/device
 cat /sys/class/pwm/pwmchip*/npwm
+groups    # must include gpio
 ```
+
+`udev/99-nomad-pwm.rules` grants group `gpio` read/write on `/sys/class/pwm/pwmchip*` after export. `scripts/setup-pi5.sh` adds the user to `gpio`. A session started before that change cannot write sysfs PWM.
 
 ### Hardware PWM fail-safe note
 

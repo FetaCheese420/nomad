@@ -2,7 +2,18 @@
 
 Stage 3 is gated. The sensor is a youyeetoo FHL-LD19 on a USB-UART adapter, 230400 baud, 10 Hz vendor scan rate, 5 V. The header UART is not used. Reference: [pinout](../hardware/pinout-interfaces.md#ld19), [bring-up](../bringup/index.md#ld19-bench-verification).
 
-The sensor PWM pin is the speed input. Tie it to GND before 5 V is applied. That is not the motor PWM.
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>Stage 3 gate is ticked. Workspace sourced. New login after <code>dialout</code>. Pack fuse open. Sensor PWM pin at GND before 5 V.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p><code>/scan</code> is a steady 450-bin <code>LaserScan</code> in <code>laser_frame</code>, the rate is written down, and one known forward range is written down.</p>
+  </section>
+</div>
+
+The sensor PWM pin is the speed input. Tie it to GND before 5 V is applied. That is not the motor PWM. Power-up order: Pi already on the bank, then this USB adapter.
 
 ### 4.1 lsusb the adapter { #step-4-lsusb .nomad-step data-stage="4" data-step="lsusb" }
 
@@ -87,11 +98,11 @@ dd if=/dev/ld19 bs=64 count=4 status=none | od -An -tx1
 ```bash
 cd ~/nomad/ros2_ws
 source /opt/ros/lyrical/setup.bash
-rosdep install --from-paths src --ignore-src -y
-colcon build --symlink-install
 source install/setup.bash
-ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
+ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false laser_yaw:=0.0
 ```
+
+Pass the Stage 1 `laser_yaw` if it is not `0.0`. `use_sim_time` stays false on the real sensor.
 
 Leave that launch running for 4.5. `dry_run` stays true. `use_slam` stays false. There is still no odometry publisher.
 
@@ -160,3 +171,35 @@ Stop the launch when you are done looking. The port should be free for the next 
     - **Fix.** The pass is `ros2 topic hz /scan` plus one echoed scan whose `frame_id` is `laser_frame`. Untick this until both are in the log.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 4 gate passed</label></p>
+
+## Inspect the scan
+
+From a laptop on the same LAN, same `ROS_DOMAIN_ID`:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+rviz2
+```
+
+Add a LaserScan display on `/scan`, fixed frame `laser_frame`. Optional bag:
+
+```bash
+ros2 bag record /scan /tf /tf_static -o ~/nomad_bags/stage4
+ros2 bag info ~/nomad_bags/stage4
+```
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| No `/dev/ld19` | udev ID mismatch, or rule not installed | Compare `lsusb` with the rule. Reinstall. Replug. |
+| Permission denied on `/dev/ld19` | Session not in `dialout` | New login. Do not chmod 777. |
+| Bytes with no `0x54` | Baud, floating PWM pin, or silent sensor | Ground PWM, power-cycle, repeat `od`. |
+| ModemManager grabs the tty | Rule missing `ID_MM_DEVICE_IGNORE` | Reinstall `udev/99-ld19-lidar.rules`. |
+| `/scan` silent | Driver not launched, or port busy | `ros2 node list`. Stop any leftover reader. |
+| Forward target not at `ranges[225]` | Housing arrow not on `+X`, or wrong `laser_yaw` | Remount or pass the measured yaw. |
+
+<div class="nomad-stage-nav">
+  <a href="../stage-3/">Stage 3 — Pi and ROS</a>
+  <a href="../stage-5/">Stage 5 — Motors</a>
+</div>

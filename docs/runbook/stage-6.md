@@ -2,9 +2,20 @@
 
 Stage 5 is gated. The floor is clear. The fuse is in reach. Commands stay slow. The 50% cap and the watchdog are still in force.
 
+<div class="nomad-contract">
+  <section>
+    <h2>Enter when</h2>
+    <p>Stage 5 gate is ticked. Direction map matches the floor plan. A real <code>odom</code> → <code>base_footprint</code> publisher is chosen. Identity odom is not allowed.</p>
+  </section>
+  <section>
+    <h2>Leave when</h2>
+    <p><code>odom</code> → <code>base_footprint</code> changes when the chassis moves, <code>slam_toolbox</code> is <code>active</code>, and <code>map_saver_cli</code> wrote a map that matches the inspect step.</p>
+  </section>
+</div>
+
 Phase 1 has no wheel encoders. `odom` → `base_footprint` has to come from laser scan matching on `/scan`. That publisher is not in this repo. `slam_toolbox` publishes `map` → `odom` and will not build a useful map without the other half. Do not publish an identity static transform and call it odometry. Reference: [software](../software/index.md#laser-odometry), [TF table](../software/index.md#tf-tree).
 
-RViz stays off the Pi. The image is Ubuntu Server and the Pi has 4 GB. Inspect `/map` from a laptop RViz2 or from Foxglove, or from the CLI on the Pi.
+RViz stays off the Pi. The image is Ubuntu Server and the Pi has 4 GB. Inspect `/map` from a laptop RViz2 on the same LAN and `ROS_DOMAIN_ID`, or from the CLI on the Pi. Foxglove needs a bridge this repo does not install.
 
 ### 6.1 Laser odometry TF { #step-6-odom .nomad-step data-stage="6" data-step="odom" }
 
@@ -45,13 +56,16 @@ ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_sl
 
 ```bash
 ros2 node list
+ros2 lifecycle get /slam_toolbox
 ros2 topic info /map
 ros2 run tf2_tools view_frames
 ```
 
+The launch configures and activates the lifecycle node. `use_sim_time` stays false on the real robot.
+
 !!! success "Expected result"
 
-    `slam_toolbox` is in the node list. `/map` has a publisher. `view_frames` now includes `map` → `odom` and the odom transform from 6.1, plus `base_footprint` → `base_link` → `laser_frame`. `dry_run` is still true, so the motors are not armed.
+    `slam_toolbox` is in the node list. `ros2 lifecycle get /slam_toolbox` prints `active [3]`. `/map` has a publisher. `view_frames` now includes `map` → `odom` and the odom transform from 6.1, plus `base_footprint` → `base_link` → `laser_frame`. `dry_run` is still true, so the motors are not armed.
 
 ??? failure "If this fails…"
 
@@ -102,7 +116,18 @@ ros2 topic hz /map
 ros2 topic echo /map --once --field info
 ```
 
-On a laptop, open RViz2 or Foxglove against the Pi and look at the occupancy grid. The Pi itself does not run RViz.
+On a laptop, same LAN and `ROS_DOMAIN_ID`:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+rviz2
+```
+
+Add Map on `/map` and LaserScan on `/scan`. Fixed frame `map`. The Pi itself does not run RViz. Optional record:
+
+```bash
+ros2 bag record /scan /tf /tf_static /map /cmd_vel -o ~/nomad_bags/stage6
+```
 
 !!! success "Expected result"
 
@@ -161,3 +186,20 @@ Stop teleop. Stop the launch. Pull the fuse if the bench is done for the day. Na
     - **Fix.** Delete that map. It is not a commissioning artifact. Repeat from 6.1 with a transform that moves when the robot moves.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Stage 6 gate passed</label></p>
+
+Power-down: stop teleop, pull the fuse, stop the launch, `sudo shutdown -h now`, unplug the bank, cap the pack.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| `odom` frame missing | Scan matcher not running | Leave `use_slam` false. Do not add identity odom. |
+| `slam_toolbox` not `active` | Lifecycle configure/activate failed, or TF missing | Read the launch log. `tf2_echo odom base_footprint` must work first. |
+| `/map` silent | No scans or broken TF | `ros2 topic hz /scan` and `tf2_echo map odom`. |
+| Laptop RViz sees nothing | Different LAN, guest Wi-Fi, or `ROS_DOMAIN_ID` | Same subnet. `echo "$ROS_DOMAIN_ID"` on both sides. |
+| Map saved empty | Saved before the first update | Wait for `/map` hz, then save again. |
+
+<div class="nomad-stage-nav">
+  <a href="../stage-5/">Stage 5 — Motors</a>
+  <a href="../">Runbook overview</a>
+</div>
