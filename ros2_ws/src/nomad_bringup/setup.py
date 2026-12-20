@@ -25,5 +25,9 @@ setup(
     maintainer_email='FetaCheese420@users.noreply.github.com',
     description='Launch and parameter files for NOMAD bring-up.',
     license='MIT',
-    entry_points={'console_scripts': []},
+    entry_points={
+        'console_scripts': [
+            'lifecycle_probe = nomad_bringup.lifecycle_probe:main',
+        ],
+    },
 )

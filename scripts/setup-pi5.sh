@@ -62,19 +62,16 @@ if ! locale | grep -q 'UTF-8'; then
   sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 fi
 
-ros_apt_version="$(
-  curl -fsSL --retry 5 -o /dev/null -w '%{url_effective}' \
-    https://github.com/ros-infrastructure/ros-apt-source/releases/latest \
-    | awk -F/ '{print $NF}'
-)"
-if [[ ! "${ros_apt_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Unexpected ros-apt-source version: '${ros_apt_version}'." >&2
-  exit 1
-fi
-
-deb="/tmp/ros2-apt-source_${ros_apt_version}.resolute_all.deb"
+# Pin the Resolute ROS 2 apt source. Do not follow GitHub releases/latest.
+ros_apt_version="1.3.0"
+ros_apt_deb="ros2-apt-source_${ros_apt_version}.resolute_all.deb"
+# SHA-256 of the official GitHub release asset
+# ros2-apt-source_1.3.0.resolute_all.deb (verified against the release digest).
+ros_apt_sha256="e70bc980395f4a3b366b9c5e7f8f9b4d63a4064fb115f6ff3bc52f7faa02ef69"
+deb="/tmp/${ros_apt_deb}"
 curl -fL --retry 5 -o "${deb}" \
-  "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ros_apt_version}/ros2-apt-source_${ros_apt_version}.resolute_all.deb"
+  "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ros_apt_version}/${ros_apt_deb}"
+echo "${ros_apt_sha256}  ${deb}" | sha256sum -c -
 sudo DEBIAN_FRONTEND=noninteractive dpkg -i "${deb}"
 rm -f "${deb}"
 
@@ -124,33 +121,109 @@ source /opt/ros/lyrical/setup.bash
 set -u
 rosdep update
 
+read_os_prefix() {
+  local config="$1"
+  local raw=""
+  if [[ -f "${config}" ]]; then
+    raw="$(
+      grep -E '^[[:space:]]*os_prefix=' "${config}" | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true
+    )"
+  fi
+  raw="${raw#/}"
+  if [[ -n "${raw}" && "${raw}" != */ ]]; then
+    raw="${raw}/"
+  fi
+  printf '%s' "${raw}"
+}
+
+resolve_active_overlays_dir() {
+  local firmware="/boot/firmware"
+  local os_prefix="$1"
+  # Ubuntu 26.04 piboot-try A/B layout sets os_prefix=current/ and loads
+  # overlays from /boot/firmware/current/overlays/. Legacy Raspberry Pi OS
+  # images keep overlays in /boot/firmware/overlays/.
+  if [[ -n "${os_prefix}" ]]; then
+    printf '%s' "${firmware}/${os_prefix}overlays"
+    return 0
+  fi
+  if [[ -f "${firmware}/current/overlays/README" || -d "${firmware}/current/overlays" ]]; then
+    printf '%s' "${firmware}/current/overlays"
+    return 0
+  fi
+  printf '%s' "${firmware}/overlays"
+}
+
+install_dtbo() {
+  local compiled="$1"
+  local dest_dir="$2"
+  if ! sudo install -d -m 0755 "${dest_dir}"; then
+    echo "Failed to create overlay directory: ${dest_dir}" >&2
+    return 1
+  fi
+  if ! sudo install -m 0644 "${compiled}" "${dest_dir}/pwm-4chan-pi5.dtbo"; then
+    echo "Failed to install pwm-4chan-pi5.dtbo to ${dest_dir}" >&2
+    return 1
+  fi
+}
+
 install_pwm_overlay() {
   local dts="${ROOT}/hardware/overlays/pwm-4chan-pi5.dts"
-  local overlays="/boot/firmware/overlays"
-  local config="/boot/firmware/config.txt"
+  local firmware="/boot/firmware"
+  local config="${firmware}/config.txt"
+  local os_prefix
+  local overlays
   local compiled
   local rewritten
   if [[ ! -f "${dts}" ]]; then
     echo "Missing overlay source: ${dts}" >&2
-    exit 1
+    return 1
   fi
+  if [[ ! -d "${firmware}" ]]; then
+    echo "Missing ${firmware}; cannot install pwm-4chan-pi5.dtbo." >&2
+    return 1
+  fi
+  if [[ ! -f "${config}" ]]; then
+    echo "Missing ${config}; cannot install pwm-4chan-pi5.dtbo or enable dtoverlay." >&2
+    return 1
+  fi
+  os_prefix="$(read_os_prefix "${config}")"
+  overlays="$(resolve_active_overlays_dir "${os_prefix}")"
+  echo "Firmware layout: os_prefix='${os_prefix:-<unset>}' active overlays=${overlays}"
   if [[ ! -d "${overlays}" ]]; then
-    echo "Note: ${overlays} is absent; skipping pwm-4chan-pi5.dtbo install."
-    return 0
+    echo "Active firmware overlay directory is missing: ${overlays}" >&2
+    echo "Check the boot layout with: grep os_prefix ${config}" >&2
+    return 1
   fi
   compiled="$(mktemp)"
-  dtc -@ -I dts -O dtb -o "${compiled}" "${dts}"
-  sudo install -m 0644 "${compiled}" "${overlays}/pwm-4chan-pi5.dtbo"
+  if ! dtc -@ -I dts -O dtb -o "${compiled}" "${dts}"; then
+    rm -f "${compiled}"
+    echo "Failed to compile ${dts} to pwm-4chan-pi5.dtbo." >&2
+    return 1
+  fi
+  if ! install_dtbo "${compiled}" "${overlays}"; then
+    rm -f "${compiled}"
+    return 1
+  fi
+  if [[ -d "${firmware}/new/overlays" ]]; then
+    if ! install_dtbo "${compiled}" "${firmware}/new/overlays"; then
+      rm -f "${compiled}"
+      return 1
+    fi
+  fi
+  # flash-kernel / piboot-try copies this tree into the active and new slots
+  # across kernel updates and A/B promotions.
+  if ! install_dtbo "${compiled}" "/etc/flash-kernel/dtbs/overlays"; then
+    rm -f "${compiled}"
+    return 1
+  fi
   rm -f "${compiled}"
-  if [[ ! -f "${config}" ]]; then
-    echo "Note: ${config} is absent; overlay dtbo installed, enable it after boot files exist."
-    return 0
+  if [[ ! -f "${overlays}/pwm-4chan-pi5.dtbo" ]]; then
+    echo "pwm-4chan-pi5.dtbo is missing from ${overlays} after install." >&2
+    return 1
   fi
   if grep -qE '^[[:space:]]*dtoverlay=pwm-4chan-pi5([[:space:]]|$)' "${config}"; then
     echo "dtoverlay=pwm-4chan-pi5 already present in ${config}"
-    return 0
-  fi
-  if grep -qE '^\[pi5\]' "${config}"; then
+  elif grep -qE '^\[pi5\]' "${config}"; then
     rewritten="$(mktemp)"
     awk '
       BEGIN { inserted = 0 }
@@ -167,7 +240,11 @@ install_pwm_overlay() {
   else
     printf '\n[pi5]\ndtoverlay=pwm-4chan-pi5\n' | sudo tee -a "${config}" >/dev/null
   fi
-  echo "Enabled dtoverlay=pwm-4chan-pi5 in ${config}. Reboot before live PWM."
+  if ! grep -qE '^[[:space:]]*dtoverlay=pwm-4chan-pi5([[:space:]]|$)' "${config}"; then
+    echo "Failed to enable dtoverlay=pwm-4chan-pi5 under [pi5] in ${config}." >&2
+    return 1
+  fi
+  echo "Installed pwm-4chan-pi5.dtbo to ${overlays} and enabled dtoverlay=pwm-4chan-pi5. Reboot before live PWM."
 }
 
 install_pwm_overlay
@@ -209,7 +286,7 @@ cat <<EOF
 
 Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, device-tree-compiler, avahi-daemon, and iw.
 Installed udev rules for /dev/ld19 (99-ld19-lidar.rules) and RP1 sysfs PWM (99-nomad-pwm.rules).
-Compiled hardware/overlays/pwm-4chan-pi5.dts to /boot/firmware/overlays/pwm-4chan-pi5.dtbo when that overlays directory exists, and enabled dtoverlay=pwm-4chan-pi5 under [pi5] in /boot/firmware/config.txt. Reboot before live PWM.
+Compiled hardware/overlays/pwm-4chan-pi5.dts to the active firmware overlays directory (Ubuntu 26.04: /boot/firmware/current/overlays/ when os_prefix=current/), copied it to /boot/firmware/new/overlays/ when that slot exists, persisted it under /etc/flash-kernel/dtbs/overlays/, and enabled dtoverlay=pwm-4chan-pi5 under [pi5] in /boot/firmware/config.txt. Reboot before live PWM. Check the layout with: grep os_prefix /boot/firmware/config.txt
 Ran rosdep update as ${USER}.
 nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off" when wlan0 is present.
 ${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or /sys/class/pwm/pwmchip*.

@@ -55,9 +55,9 @@ docstring-code-format = false
 
 [tool.mypy]
 python_version = "3.12"
-# Non-ROS CI jobs stay on 3.12. Ubuntu 26.04 / ROS 2 Lyrical use 3.14 in the
-# container; those jobs do not run mypy. Do not bump this until zensical,
-# mkdocs, and mypy are rechecked on 3.14.
+# Non-ROS CI jobs run on 3.14. Ruff and mypy stay on 3.12 syntax so
+# `except (A, B)` remains valid if a contributor still uses that interpreter.
+# Python 3.14 accepts the parenthesized form.
 files = [
     "scripts",
     "ros2_ws/src/nomad_motor_driver/nomad_motor_driver",

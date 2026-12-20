@@ -263,7 +263,14 @@ TEST(Ld19ProtocolTest, FixedSizeNonOverlappingScansMatchSlamToolbox)
       EXPECT_EQ(slam_toolbox_expected_readings(scan), scan.ranges.size())
         << "slam_toolbox Karto mismatch for bins=" << bins;
       EXPECT_NEAR(scan.scan_time, 0.1f, 1e-4f);
-      EXPECT_NEAR(scan.time_increment, 0.1f / static_cast<float>(bins), 1e-6f);
+      EXPECT_NEAR(
+        scan.time_increment,
+        0.1f / static_cast<float>(bins - 1),
+        1e-6f);
+      EXPECT_NEAR(
+        scan.time_increment,
+        laser_scan_time_increment(scan.scan_time, bins),
+        1e-6f);
     }
   }
 }
@@ -470,6 +477,27 @@ TEST(Ld19SerialPortTest, EndToEndPtyRoundTripProducesFixedScan)
   EXPECT_EQ(scans[0].ranges.size(), 450U);
   EXPECT_EQ(slam_toolbox_expected_readings(scans[0]), 450U);
   EXPECT_GT(scans[0].valid_points, 350U);
+}
+
+TEST(Ld19ProtocolTest, TimeIncrementUsesScanBinsMinusOneIntervals)
+{
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(0.1f, 450), 0.1f / 449.0f);
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(0.1f, 2), 0.1f);
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(0.1f, 1), 0.0f);
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(0.1f, 0), 0.0f);
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(0.0f, 450), 0.0f);
+  EXPECT_FLOAT_EQ(laser_scan_time_increment(-0.1f, 450), 0.0f);
+}
+
+TEST(Ld19ProtocolTest, FirstRayStampIsScanStartAndNeverNegativeOrFuture)
+{
+  EXPECT_NEAR(first_ray_stamp_seconds(10.0, 0.1), 9.9, 1e-12);
+  EXPECT_NEAR(first_ray_stamp_seconds(0.05, 0.1), 0.0, 1e-12);
+  EXPECT_NEAR(first_ray_stamp_seconds(10.0, 0.0), 10.0, 1e-12);
+  EXPECT_NEAR(first_ray_stamp_seconds(10.0, -0.1), 10.0, 1e-12);
+  EXPECT_NEAR(first_ray_stamp_seconds(-1.0, 0.1), 0.0, 1e-12);
+  EXPECT_LE(first_ray_stamp_seconds(10.0, 0.1), 10.0);
+  EXPECT_GE(first_ray_stamp_seconds(10.0, 0.1), 0.0);
 }
 
 }  // namespace nomad_ld19_driver

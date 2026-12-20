@@ -45,6 +45,40 @@ from launch_ros.parameter_descriptions import ParameterValue
 from lifecycle_msgs.msg import Transition
 
 
+def make_configure_then_activate_handlers(
+    lifecycle_node: LifecycleNode,
+    *,
+    log_name: str,
+    condition: IfCondition | None = None,
+) -> tuple[RegisterEventHandler, EmitEvent]:
+    """Configure a lifecycle node, then activate it after configuring -> inactive."""
+    activate = RegisterEventHandler(
+        OnStateTransition(
+            target_lifecycle_node=lifecycle_node,
+            start_state='configuring',
+            goal_state='inactive',
+            entities=[
+                LogInfo(msg=f'[LifecycleLaunch] {log_name} is activating.'),
+                EmitEvent(
+                    event=ChangeState(
+                        lifecycle_node_matcher=matches_action(lifecycle_node),
+                        transition_id=Transition.TRANSITION_ACTIVATE,
+                    )
+                ),
+            ],
+        ),
+        condition=condition,
+    )
+    configure = EmitEvent(
+        event=ChangeState(
+            lifecycle_node_matcher=matches_action(lifecycle_node),
+            transition_id=Transition.TRANSITION_CONFIGURE,
+        ),
+        condition=condition,
+    )
+    return activate, configure
+
+
 def generate_launch_description() -> LaunchDescription:
     bringup = get_package_share_directory('nomad_bringup')
     description = get_package_share_directory('nomad_description')
@@ -71,29 +105,9 @@ def generate_launch_description() -> LaunchDescription:
         ],
     )
 
-    activate_slam = RegisterEventHandler(
-        OnStateTransition(
-            target_lifecycle_node=slam_node,
-            start_state='configuring',
-            goal_state='inactive',
-            entities=[
-                LogInfo(msg='[LifecycleLaunch] slam_toolbox is activating.'),
-                EmitEvent(
-                    event=ChangeState(
-                        lifecycle_node_matcher=matches_action(slam_node),
-                        transition_id=Transition.TRANSITION_ACTIVATE,
-                    )
-                ),
-            ],
-        ),
-        condition=IfCondition(use_slam),
-    )
-
-    configure_slam = EmitEvent(
-        event=ChangeState(
-            lifecycle_node_matcher=matches_action(slam_node),
-            transition_id=Transition.TRANSITION_CONFIGURE,
-        ),
+    activate_slam, configure_slam = make_configure_then_activate_handlers(
+        slam_node,
+        log_name='slam_toolbox',
         condition=IfCondition(use_slam),
     )
 

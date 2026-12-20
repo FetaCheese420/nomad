@@ -4,8 +4,9 @@
 Checks two gates:
 1. Tracked-file scan: rejects personal email addresses (allowing only GitHub
    noreply addresses, RFC 2606 example domains, and ``nomad@nomad.local``),
-   private key headers, common secret tokens, and non-placeholder passwords or
-   PSKs in YAML/netplan/config files.
+   private key headers, common secret tokens, non-placeholder passwords or
+   PSKs in YAML/netplan/config files, concrete RFC 1918 LAN addresses,
+   non-placeholder Wi-Fi SSIDs, and street-address or postal-code patterns.
 2. Commit-email check: requires every checked commit's author and committer
    email to match a GitHub noreply or GitHub bot noreply address.
 """
@@ -191,6 +192,58 @@ ALLOWED_COMMIT_EMAIL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Concrete RFC 1918 addresses. Placeholders such as 192.168.x.y, 192.168.1.x,
+# and <pi-ip> do not match because they are not dotted decimal quads.
+RFC1918_RE = re.compile(
+    r'(?<![\d.])(?:'
+    r'192\.168\.\d{1,3}\.\d{1,3}'
+    r'|10\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+    r'|172\.(?:1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}'
+    r')(?![\d.])'
+)
+
+STREET_ADDRESS_RE = re.compile(
+    r'(?<![\d.])\d{1,5}\s+(?:[A-Za-z][A-Za-z0-9\'.-]*\s+){0,4}'
+    r'(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|'
+    r'Lane|Ln\.?|Drive|Dr\.?|Court|Ct\.?|Way|Place|Pl\.?|'
+    r'Strasse|Straße|Platz|Gasse|Weg)\b',
+    re.IGNORECASE,
+)
+
+POSTAL_ASSIGN_RE = re.compile(
+    r'^\s*(?:-\s+)?["\']?'
+    r'(?:zip(?:[_-]?code)?|postal[_-]?code|postcode|post[_-]?code|plz)'
+    r'["\']?\s*[:=]\s*(?P<val>.+?)\s*$',
+    re.IGNORECASE,
+)
+US_ZIP4_RE = re.compile(r'\b\d{5}-\d{4}\b')
+UK_POSTCODE_RE = re.compile(r'\b[A-Z]{1,2}\d[A-Z\d]?\s+\d[A-Z]{2}\b')
+
+# wpa_supplicant writes the network name with no spaces around the equals sign.
+# Requiring that keeps Python assignments from matching.
+WPA_SSID_RE = re.compile(
+    r"""(?:^|[\s;])ssid=(?:"([^"]+)"|'([^']+)'|([^\s#;]+))""",
+    re.IGNORECASE,
+)
+ACCESS_POINTS_RE = re.compile(r'^(\s*)access-points:\s*(?:#.*)?$')
+NETPLAN_KEY_RE = re.compile(r'^(\s*)(?:"([^"]+)"|\'([^\']+)\'|([^:#\s][^:]*?))\s*:\s*(?:#.*)?$')
+
+ALLOWED_SSID_EXACT = frozenset(
+    {
+        'SSID_A',
+        'SSID_B',
+        'YOUR_SSID',
+        '<ssid>',
+        '<SSID>',
+    }
+)
+ALLOWED_SSID_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r'^SSID_[A-Za-z0-9]+$'),
+    re.compile(r'^YOUR_SSID$', re.IGNORECASE),
+    re.compile(r'^<[^<>]+>$'),
+    re.compile(r'^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?$'),
+)
+
 
 @dataclass(frozen=True)
 class FileFinding:
@@ -252,6 +305,84 @@ def is_placeholder_secret(raw_val: str) -> bool:
     return any(pattern.fullmatch(val) is not None for pattern in PLACEHOLDER_PATTERNS)
 
 
+def _ipv4_octets_ok(address: str) -> bool:
+    parts = address.split('.')
+    if len(parts) != 4:
+        return False
+    try:
+        return all(0 <= int(part) <= 255 for part in parts)
+    except ValueError:
+        return False
+
+
+def is_allowed_ssid(value: str) -> bool:
+    """Return True when a Wi-Fi SSID is an obvious documentation placeholder."""
+    stripped = value.strip().strip('"').strip("'")
+    if stripped in ALLOWED_SSID_EXACT:
+        return True
+    return any(pattern.fullmatch(stripped) is not None for pattern in ALLOWED_SSID_PATTERNS)
+
+
+def _scan_ssids(rel_path: str, text: str) -> list[FileFinding]:
+    """Flag concrete SSIDs in netplan access-points blocks and wpa_supplicant lines."""
+    findings: list[FileFinding] = []
+    access_indent: int | None = None
+    ssid_indent: int | None = None
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        wpa_match = WPA_SSID_RE.search(line)
+        if wpa_match is not None:
+            ssid = next(group for group in wpa_match.groups() if group is not None)
+            if not is_allowed_ssid(ssid):
+                findings.append(
+                    FileFinding(
+                        path=rel_path,
+                        line=line_no,
+                        reason=(
+                            'concrete Wi-Fi SSID '
+                            '(use a placeholder such as SSID_A, YOUR_SSID, or <ssid>)'
+                        ),
+                    )
+                )
+
+        header = ACCESS_POINTS_RE.match(line)
+        if header is not None:
+            access_indent = len(header.group(1))
+            ssid_indent = None
+            continue
+        if access_indent is None:
+            continue
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        indent = len(line) - len(line.lstrip(' '))
+        if indent <= access_indent:
+            access_indent = None
+            ssid_indent = None
+            header = ACCESS_POINTS_RE.match(line)
+            if header is not None:
+                access_indent = len(header.group(1))
+            continue
+        key_match = NETPLAN_KEY_RE.match(line)
+        if key_match is None:
+            continue
+        if ssid_indent is None:
+            ssid_indent = indent
+        if indent != ssid_indent:
+            continue
+        ssid = next(group for group in key_match.groups()[1:] if group is not None).strip()
+        if not is_allowed_ssid(ssid):
+            findings.append(
+                FileFinding(
+                    path=rel_path,
+                    line=line_no,
+                    reason=(
+                        'concrete Wi-Fi SSID '
+                        '(use a placeholder such as SSID_A, YOUR_SSID, or <ssid>)'
+                    ),
+                )
+            )
+    return findings
+
+
 def scan_text(rel_path: str, text: str) -> list[FileFinding]:
     """Scan decoded file text and return all privacy findings."""
     findings: list[FileFinding] = []
@@ -305,6 +436,48 @@ def scan_text(rel_path: str, text: str) -> list[FileFinding]:
                     )
                 )
 
+        for match in RFC1918_RE.finditer(line):
+            address = match.group(0)
+            if _ipv4_octets_ok(address):
+                findings.append(
+                    FileFinding(
+                        path=rel_path,
+                        line=line_no,
+                        reason=(
+                            'concrete RFC 1918 LAN address '
+                            '(use a placeholder such as 192.168.x.y or <pi-ip>)'
+                        ),
+                    )
+                )
+
+        if STREET_ADDRESS_RE.search(line):
+            findings.append(
+                FileFinding(
+                    path=rel_path,
+                    line=line_no,
+                    reason='street-address pattern found in tracked file',
+                )
+            )
+
+        postal_match = POSTAL_ASSIGN_RE.match(line)
+        if postal_match is not None and not is_placeholder_secret(postal_match.group('val')):
+            findings.append(
+                FileFinding(
+                    path=rel_path,
+                    line=line_no,
+                    reason='concrete postal-code assignment found in tracked file',
+                )
+            )
+        elif US_ZIP4_RE.search(line) or UK_POSTCODE_RE.search(line):
+            findings.append(
+                FileFinding(
+                    path=rel_path,
+                    line=line_no,
+                    reason='postal-code pattern found in tracked file',
+                )
+            )
+
+    findings.extend(_scan_ssids(rel_path, text))
     return findings
 
 

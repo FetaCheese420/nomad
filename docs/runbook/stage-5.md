@@ -74,23 +74,32 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
 
-`scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`, compiled `hardware/overlays/pwm-4chan-pi5.dts` to `/boot/firmware/overlays/pwm-4chan-pi5.dtbo`, and enabled `dtoverlay=pwm-4chan-pi5` under `[pi5]` when those boot paths exist. Pack fuse open. Confirm the overlay is present, then reboot if this boot has not loaded it:
+`scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`, compiled `hardware/overlays/pwm-4chan-pi5.dts`, and enabled `dtoverlay=pwm-4chan-pi5` under `[pi5]`. On Ubuntu 26.04 the Pi uses the `piboot-try` A/B layout: `os_prefix=current/` and the firmware loads overlays from `/boot/firmware/current/overlays/`. The same `.dtbo` is copied to `/boot/firmware/new/overlays/` when that slot exists, and to `/etc/flash-kernel/dtbs/overlays/` so a later kernel update or A/B promotion keeps the overlay. Pack fuse open. Confirm the layout and that the overlay is present, then reboot if this boot has not loaded it:
 
 ```bash
 cd ~/nomad
-ls -l /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+grep os_prefix /boot/firmware/config.txt
+ls -l /boot/firmware/current/overlays/pwm-4chan-pi5.dtbo
+ls -l /etc/flash-kernel/dtbs/overlays/pwm-4chan-pi5.dtbo
 grep -n 'pwm-4chan-pi5' /boot/firmware/config.txt
 sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=pwm
 ```
 
+If `os_prefix` is unset and `/boot/firmware/current/overlays/README` is absent, this image is the legacy layout and the `.dtbo` belongs in `/boot/firmware/overlays/` instead.
+
 If the `.dtbo` or the `config.txt` line is missing, rebuild from the packaged source:
 
 ```bash
 sudo apt-get install -y device-tree-compiler
 dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo hardware/overlays/pwm-4chan-pi5.dts
-sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+sudo install -d -m 0755 /boot/firmware/current/overlays /etc/flash-kernel/dtbs/overlays
+sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/current/overlays/pwm-4chan-pi5.dtbo
+sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /etc/flash-kernel/dtbs/overlays/pwm-4chan-pi5.dtbo
+if [[ -d /boot/firmware/new/overlays ]]; then
+  sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/new/overlays/pwm-4chan-pi5.dtbo
+fi
 ```
 
 If the grep prints nothing, add the overlay. If `[pi5]` already exists, put the line under that section. Do not append a second `[pi5]`.
@@ -114,6 +123,26 @@ Verify the four RP1 `pwm0` header pins and the sysfs chip (`1f00098000.pwm` with
 pinctrl get 12,13,18,19
 ls -l /sys/class/pwm/pwmchip*/device
 cat /sys/class/pwm/pwmchip*/npwm
+```
+
+Before live PWM, export one channel as the normal login user and confirm group `gpio` can write it. `udev/99-nomad-pwm.rules` grants that access after export, and `pwm_backend.py` polls for writable `period` / `duty_cycle` / `enable` for up to 1.0 s:
+
+```bash
+# Login user, not root. groups must already include gpio.
+chip=""
+for candidate in /sys/class/pwm/pwmchip*; do
+  if readlink -f "$candidate/device" | grep -q '1f00098000.pwm'; then
+    chip="$candidate"
+    break
+  fi
+done
+test -n "$chip"
+echo 0 > "$chip/export"
+sleep 1
+test -w "$chip/pwm0/duty_cycle"
+ls -l "$chip/pwm0/duty_cycle"
+echo 0 > "$chip/pwm0/enable"
+echo 0 > "$chip/unexport"
 ```
 
 Continuity-check each wire from the Pi 5 header pin to the MDD3A input (with external 10 kΩ pull-downs to GND fitted on M1A–M2B), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
@@ -143,8 +172,8 @@ colcon build --symlink-install --packages-select nomad_bringup
     - **Cause.** A wire was counted twice.
     - **Fix.** `PwmChannels` rejects duplicate indices. Fix the map before launching live PWM.
     - **Symptom.** No `1f00098000.pwm` chip appears under `/sys/class/pwm/`.
-    - **Cause.** `dtoverlay=pwm-4chan-pi5` is missing from `[pi5]` in `/boot/firmware/config.txt` or the `.dtbo` was not installed into `/boot/firmware/overlays/`.
-    - **Fix.** Verify `/boot/firmware/overlays/pwm-4chan-pi5.dtbo` and `/boot/firmware/config.txt`, then reboot and recheck `pinctrl get 12,13,18,19`.
+    - **Cause.** `dtoverlay=pwm-4chan-pi5` is missing from `[pi5]` in `/boot/firmware/config.txt` or the `.dtbo` was not installed into `/boot/firmware/current/overlays/` (or the legacy `/boot/firmware/overlays/` path).
+    - **Fix.** Run `grep os_prefix /boot/firmware/config.txt`, verify `/boot/firmware/current/overlays/pwm-4chan-pi5.dtbo` and `/etc/flash-kernel/dtbs/overlays/pwm-4chan-pi5.dtbo`, then reboot and recheck `pinctrl get 12,13,18,19`.
     - **Symptom.** `SysfsPwmBackend` rejects the configured `pwm_chip` as the cooling-fan controller (`pwm@9c000`) or non-RP1 chip.
     - **Cause.** `pwm_chip` points at `rp1_pwm1` (cooling fan) or another PWM controller.
     - **Fix.** Set `pwm_chip: -1` for auto-detection or set it to the chip whose `device` symlink points to `1f00098000.pwm`.

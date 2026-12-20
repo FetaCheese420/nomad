@@ -6,11 +6,19 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Runtime LifecycleNode launch test for the bring-up configure → inactive → activate chain.
+- Privacy detectors for RFC 1918 addresses, concrete Wi-Fi SSIDs, and street or postal patterns.
 - Safety case, ADR-001 through ADR-004, pre-commit hooks, pull-request and issue templates, `SECURITY.md`, and this changelog.
 - Nightly external link check. `mypy` on `scripts/` and `nomad_motor_driver`. Script to copy the Dockerfile image digest into `ci.yml`.
 
 ### Changed
 
+- Ubuntu 26.04 PWM overlay install uses `os_prefix` / `current/overlays/` and persists the `.dtbo` under `/etc/flash-kernel/dtbs/overlays/`.
+- `ros2-apt-source` is pinned to 1.3.0 and checksum-verified.
+- LD19 `LaserScan` stamps the first ray and sets `time_increment` from `scan_bins - 1`.
+- `MotorNode` rejects Phase-1 slew and watchdog values above 0.50 duty/s and 0.5 s.
+- `check_params.py` requires `scan_bins == 450` and every declared `ld19.yaml` key.
+- Non-ROS CI jobs now run on Python 3.14. Ruff and mypy keep a 3.12 syntax target.
 - Pages artifact upload is a `main`-only job. `zensical` runs with `contents: read`.
 - `main` CI runs are not cancelled mid-deploy. External lychee is no longer a pull-request or deploy gate.
 - `/cmd_vel` uses reliable depth-1 QoS. `description.launch.py` resolves `xacro` with `FindExecutable`.

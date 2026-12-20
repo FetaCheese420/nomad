@@ -31,7 +31,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-docs.txt
 
@@ -87,7 +87,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-docs.txt
 
@@ -359,8 +359,9 @@ jobs:
           source /opt/ros/lyrical/setup.bash
           set -u
           rosdep update
-          # Dry-run SIL keeps use_slam false. slam_toolbox lifecycle wiring is
-          # inspected from the launch file so this job does not need the package.
+          # Dry-run SIL keeps use_slam false. slam_toolbox is heavy (Ceres/Qt);
+          # the sil job instead runs a LifecycleNode launch test of the same
+          # configure -> inactive -> activate handler chain.
           rosdep install --from-paths ros2_ws/src --ignore-src -y \
             --rosdistro lyrical --skip-keys slam_toolbox
           cd ros2_ws
@@ -394,7 +395,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-ci.txt
 
@@ -419,7 +420,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-ci.txt
 
@@ -444,7 +445,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-ci.txt
 
@@ -498,7 +499,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-ci.txt
 

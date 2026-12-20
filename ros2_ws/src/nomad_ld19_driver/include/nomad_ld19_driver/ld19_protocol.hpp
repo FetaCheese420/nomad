@@ -92,6 +92,16 @@ double ld19_deg_to_ros_rad(double angle_deg, bool counterclockwise);
 
 bool is_angle_cropped(double angle_deg, const ScanConfig & config);
 
+// LaserScan.time_increment is the time between adjacent beams. A scan of N
+// bins has N-1 intervals, so this is scan_time / (scan_bins - 1) when
+// scan_bins > 1. Returns 0 when the inputs cannot form a valid increment.
+float laser_scan_time_increment(float scan_time, int scan_bins);
+
+// sensor_msgs/LaserScan.header.stamp is the time of the first ray. Given the
+// publish time at the end of the scan, subtract scan_time and clamp so the
+// stamp is never negative or later than now_seconds.
+double first_ray_stamp_seconds(double now_seconds, double scan_time_seconds);
+
 class PacketStreamParser
 {
 public:
