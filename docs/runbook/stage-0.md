@@ -332,7 +332,7 @@ ROS 2 needs no change in this repo. The workstation and the Pi share `ROS_DOMAIN
 
 ### 0.8 Package baseline { #step-0-baseline .nomad-step data-stage="0" data-step="baseline" }
 
-`cloud-init status` in step 0.6 is `done`, and step 0.7's netplan try has been confirmed. Upgrade, then install the two packages this image does not ship and the later steps need. `avahi-daemon` advertises `nomad.local`. `iw` is the radio tool for link checks here and for steps 0.13 and 0.14. The 26.04.1 raspi server manifest contains neither package. `scripts/setup-pi5.sh` installs both again at Stage 3. It is idempotent. Do not run that script now. It also installs ROS, and the repo is not on the Pi yet.
+`cloud-init status` in step 0.6 is `done`, and step 0.7's netplan try has been confirmed. Upgrade, then install the two packages this image does not ship and the later steps need. `avahi-daemon` advertises `nomad.local`. `iw` is the radio tool for link checks here and for steps 0.13 and 0.14. The 26.04.1 raspi server manifest contains neither package. `scripts/setup-pi5.sh` installs both again at Stage 3, and also compiles the packaged `pwm-4chan-pi5` overlay when `/boot/firmware/overlays` exists. It is idempotent. Do not run that script now. It also installs ROS, and the repo is not on the Pi yet.
 
 ```bash
 sudo apt update && sudo apt full-upgrade -y && sudo apt install -y avahi-daemon iw

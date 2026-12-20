@@ -42,6 +42,7 @@ from geometry_msgs.msg import Twist
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+import launch_testing
 from launch_testing.actions import ReadyToTest
 import pytest
 import rclpy
@@ -60,11 +61,14 @@ _SCAN_QOS = QoSProfile(
 _DUTY_TOPIC = '/nomad_motor_driver/duty'
 _DUTY_CAP = 0.50
 _SLEW_PER_SEC = 0.50
+_SLEW_ABS_TOLERANCE = 0.03
 _WATCHDOG_SEC = 0.5
-_WATCHDOG_TOLERANCE_SEC = 0.5
+_WATCHDOG_LIMIT_SEC = 0.65
+_INACTIVE_EPS = 1e-3
 _SCAN_RATE_MIN_HZ = 5.0
 _SCAN_RATE_MAX_HZ = 15.0
 _POINTS = 450
+_RECOVERY_JUMP = 0.20
 
 _ScanSample = tuple[float, LaserScan]
 _DutySample = tuple[float, list[float]]
@@ -126,6 +130,40 @@ def _scan_problem(msg: LaserScan) -> str | None:
 def _peak(sample: _DutySample) -> float:
     """Return the largest pin duty in one sample."""
     return max(sample[1]) if sample[1] else 0.0
+
+
+def _inactive_channel_problem(values: list[float]) -> str | None:
+    """Return a reason an H-bridge pair is driving forward and reverse together."""
+    if len(values) != 4:
+        return f'~/duty has {len(values)} values, expected 4'
+    left_a, left_b, right_a, right_b = values
+    if left_a > _INACTIVE_EPS and left_b > _INACTIVE_EPS:
+        return f'left channel active on both pins: A={left_a:.3f} B={left_b:.3f}'
+    if right_a > _INACTIVE_EPS and right_b > _INACTIVE_EPS:
+        return f'right channel active on both pins: A={right_a:.3f} B={right_b:.3f}'
+    return None
+
+
+def _slew_problem(samples: list[_DutySample]) -> str | None:
+    """Return a reason consecutive duty samples exceed the slew limit."""
+    for previous, current in zip(samples, samples[1:]):
+        dt = current[0] - previous[0]
+        if dt <= 0.0:
+            continue
+        if len(previous[1]) != 4 or len(current[1]) != 4:
+            return 'duty sample does not have 4 pin values'
+        for index, (before, after) in enumerate(zip(previous[1], current[1])):
+            rate = abs(after - before) / dt
+            # Watchdog zeros immediately; that step is exempt from the slew cap.
+            if after <= _INACTIVE_EPS and before > _INACTIVE_EPS and rate > _SLEW_PER_SEC:
+                continue
+            allowed = _SLEW_PER_SEC + (_SLEW_ABS_TOLERANCE / dt)
+            if rate > allowed + 1e-6:
+                return (
+                    f'pin {index} slewed at {rate:.3f}/s over {dt:.3f}s '
+                    f'({before:.3f} -> {after:.3f}), limit {_SLEW_PER_SEC:.2f}/s'
+                )
+    return None
 
 
 @pytest.mark.launch_test
@@ -356,23 +394,127 @@ class TestBringupSil(unittest.TestCase):
                         f'L({top[0]:.3f},{top[1]:.3f}) R({top[2]:.3f},{top[3]:.3f})'
                     )
 
+        for sample in after():
+            inactive = _inactive_channel_problem(sample[1])
+            if inactive is not None:
+                problems.append(inactive)
+                break
+        slew = _slew_problem(after())
+        if slew is not None:
+            problems.append(slew)
+
         send['on'] = False
         timer.cancel()
         t_stop = time.monotonic()
-        limit = _WATCHDOG_SEC + _WATCHDOG_TOLERANCE_SEC
 
         def zeroed() -> bool:
             recent = [sample for sample in self.duties if sample[0] >= t_stop]
             return bool(recent) and _peak(recent[-1]) <= 1e-3
 
-        stopped = _spin_until(self.node, zeroed, limit)
+        stopped = _spin_until(self.node, zeroed, _WATCHDOG_LIMIT_SEC)
         if not stopped:
             recent = [sample for sample in self.duties if sample[0] >= t_stop]
             last = _peak(recent[-1]) if recent else float('nan')
-            age = (recent[-1][0] - t_stop) if recent else limit
+            age = (recent[-1][0] - t_stop) if recent else _WATCHDOG_LIMIT_SEC
             problems.append(
                 f'watchdog missed: duty {last:.3f} still nonzero {age:.2f}s after '
-                f'cmd_vel stopped (limit {_WATCHDOG_SEC:.1f}s + '
-                f'{_WATCHDOG_TOLERANCE_SEC:.1f}s tolerance)'
+                f'cmd_vel stopped (limit {_WATCHDOG_LIMIT_SEC:.2f}s)'
             )
+        else:
+            recent = [sample for sample in self.duties if sample[0] >= t_stop]
+            zero_at = next(
+                (sample[0] for sample in recent if _peak(sample) <= 1e-3),
+                None,
+            )
+            if zero_at is None or (zero_at - t_stop) > _WATCHDOG_LIMIT_SEC:
+                problems.append(
+                    f'watchdog decay exceeded {_WATCHDOG_LIMIT_SEC:.2f}s '
+                    f'(timeout is {_WATCHDOG_SEC:.1f}s)'
+                )
         self.assertFalse(problems, '\n'.join(problems))
+
+    def test_adversarial_twist_fails_closed_and_recovers(self) -> None:
+        """NaN, Inf, and 1e308 must zero duty; the next valid command slews from 0."""
+        alive = _spin_until(self.node, lambda: len(self.duties) > 0, 20.0)
+        self.assertTrue(alive, f'no messages on {_DUTY_TOPIC} within 20s')
+        cmd = self.node.create_publisher(Twist, '/cmd_vel', 10)
+
+        def publish_linear(value: float) -> None:
+            msg = Twist()
+            msg.linear.x = value
+            cmd.publish(msg)
+
+        send = {'value': 1.0, 'on': True}
+
+        def tick() -> None:
+            if send['on']:
+                publish_linear(float(send['value']))
+
+        timer = self.node.create_timer(0.05, tick)
+        t_drive = time.monotonic()
+
+        def ramped() -> bool:
+            recent = [sample for sample in self.duties if sample[0] >= t_drive]
+            return bool(recent) and _peak(recent[-1]) >= 0.15
+
+        self.assertTrue(
+            _spin_until(self.node, ramped, 4.0),
+            'duty did not ramp before adversarial cmds',
+        )
+
+        problems: list[str] = []
+        for label, value in (('NaN', math.nan), ('Inf', math.inf), ('1e308', 1.0e308)):
+            send['value'] = value
+            t_bad = time.monotonic()
+
+            def zeroed(start: float = t_bad) -> bool:
+                recent = [sample for sample in self.duties if sample[0] >= start]
+                return bool(recent) and _peak(recent[-1]) <= 1e-3
+
+            if not _spin_until(self.node, zeroed, 1.0):
+                recent = [sample for sample in self.duties if sample[0] >= t_bad]
+                last = _peak(recent[-1]) if recent else float('nan')
+                problems.append(f'{label} did not fail closed: duty {last:.3f}')
+                continue
+
+            send['value'] = 1.0
+            t_recover = time.monotonic()
+
+            def recovered(start: float = t_recover) -> bool:
+                recent = [sample for sample in self.duties if sample[0] >= start]
+                return bool(recent) and _peak(recent[-1]) >= 0.08
+
+            if not _spin_until(self.node, recovered, 3.0):
+                problems.append(f'{label} recovery did not ramp a valid command')
+                continue
+            early = [
+                sample for sample in self.duties if t_recover <= sample[0] <= t_recover + 0.20
+            ]
+            if early and _peak(early[0]) > _RECOVERY_JUMP:
+                problems.append(
+                    f'{label} recovery jumped to {_peak(early[0]):.3f} instead of slewing from 0'
+                )
+            for sample in (s for s in self.duties if s[0] >= t_bad):
+                inactive = _inactive_channel_problem(sample[1])
+                if inactive is not None:
+                    problems.append(f'{label}: {inactive}')
+                    break
+
+        send['on'] = False
+        timer.cancel()
+        self.assertFalse(problems, '\n'.join(problems))
+
+
+@launch_testing.post_shutdown_test()
+class TestBringupShutdown(unittest.TestCase):
+    """Require a clean process exit after launch_testing stops the graph."""
+
+    def test_exit_codes(self, proc_info) -> None:
+        """Accept success or a clean SIGINT shutdown from launch_testing."""
+        allowed = {0, -2, 130}
+        failures: list[str] = []
+        for info in proc_info:
+            code = info.returncode
+            if code not in allowed:
+                failures.append(f'{info.process_name} exited with {code}')
+        self.assertFalse(failures, '\n'.join(failures))

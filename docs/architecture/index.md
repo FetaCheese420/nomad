@@ -94,7 +94,7 @@ Weigh the as-built vehicle. Do not add the published chassis mass to the LD19 fi
 | Motor-terminal voltage. Phase 1 uses the 50% duty cap. A regulator is still unselected. | [Power and wiring](../hardware/power-wiring.md) |
 | MDD3A RP1 PWM0 header continuity (GPIOs 12, 13, 18, 19; pins 32, 33, 12, 35) and Pi GND pin | [Pinout](../hardware/pinout-interfaces.md) |
 | LD19 adapter is USB-UART. `lsusb` ID and ZH1.5 wire colors are still open. | [Pinout](../hardware/pinout-interfaces.md) |
-| `pwm-4chan-pi5` overlay source is documented, not packaged. `setup-pi5.sh` does not install it. | [Pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions), Stage 5 |
+| `pwm-4chan-pi5` overlay is packaged at `hardware/overlays/pwm-4chan-pi5.dts`. `setup-pi5.sh` installs the `.dtbo` when `/boot/firmware/overlays` exists. Stage 5 still verifies pin mux after reboot. | [Pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions), Stage 5 |
 | `odom` source. Phase 1 is laser scan matching. No wheel encoders. The publisher is not in this repo. | [Software](../software/index.md) |
 | Phase 2 buck part number | [Power and wiring](../hardware/power-wiring.md) |
 | As-built mass and current under load | This page, after the bench work |

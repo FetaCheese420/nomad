@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <robot name="nomad" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!--
-    PROVISIONAL GEOMETRY. Verify after the chassis, Pi, and case are assembled
-    (parts expected 2026-12-14). Units are meters and radians.
+    PROVISIONAL GEOMETRY. Verify after the chassis, Pi, and case are assembled.
+    Units are meters and radians.
 
     The box uses the ROB0128 listing envelope, 225 x 220 x 108 mm. That listing
     is not a measurement of this chassis. base_link_z is half of that published

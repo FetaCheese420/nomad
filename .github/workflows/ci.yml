@@ -129,7 +129,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     env:
-      ROS_LOCALHOST_ONLY: "1"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: "LOCALHOST"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -292,7 +292,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     env:
-      ROS_LOCALHOST_ONLY: "1"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: "LOCALHOST"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -306,7 +306,8 @@ jobs:
           source /opt/ros/lyrical/setup.bash
           set -u
           rosdep update
-          # The test keeps use_slam false, so slam_toolbox is not started.
+          # Dry-run SIL keeps use_slam false. slam_toolbox lifecycle wiring is
+          # inspected from the launch file so this job does not need the package.
           rosdep install --from-paths ros2_ws/src --ignore-src -y \
             --rosdistro lyrical --skip-keys slam_toolbox
           cd ros2_ws
@@ -325,8 +326,8 @@ jobs:
           set -u
           # Outside test/ so colcon test in the ros job does not collect it.
           bash scripts/gate.sh "sil launch_testing" \
-            timeout 240 python3 -m pytest \
-            ros2_ws/src/nomad_bringup/sil/test_bringup.py \
+            timeout 360 python3 -m pytest \
+            ros2_ws/src/nomad_bringup/sil \
             --tb=short -ra
 
   params:
@@ -344,11 +345,15 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-ci.txt
 
-      - name: Load parameter YAML
+      - name: Validate parameter YAML
         run: |
           set -euo pipefail
           python -m pip install --require-hashes -r requirements-ci.lock
-          bash scripts/gate.sh "parameter YAML" python3 scripts/check_params.py
+          fail=0
+          bash scripts/gate.sh "parameter YAML" python3 scripts/check_params.py || fail=1
+          bash scripts/gate.sh "parameter unit tests" \
+            python3 -m unittest -v scripts/test_check_params.py || fail=1
+          exit "$fail"
 
   ruff:
     runs-on: ubuntu-latest
@@ -430,13 +435,18 @@ jobs:
         run: |
           set -euo pipefail
           version=1.7.7
-          curl -fsSL -o /tmp/actionlint.tar.gz \
-            "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz"
-          tar -C /tmp -xzf /tmp/actionlint.tar.gz actionlint
+          archive="actionlint_${version}_linux_amd64.tar.gz"
+          sha256=023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757
+          curl -fsSL -o "/tmp/${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${version}/${archive}"
+          echo "${sha256}  /tmp/${archive}" | sha256sum -c -
+          tar -C /tmp -xzf "/tmp/${archive}" actionlint
           echo "::add-matcher::.github/matchers/actionlint.json"
           fail=0
           bash scripts/gate.sh "supply chain pins" \
             python3 scripts/check_supply_chain.py || fail=1
+          bash scripts/gate.sh "supply chain unit tests" \
+            python3 -m unittest -v scripts/test_check_supply_chain.py || fail=1
           bash scripts/gate.sh "actionlint" /tmp/actionlint -color || fail=1
           exit "$fail"
 

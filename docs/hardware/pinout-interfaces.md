@@ -162,7 +162,7 @@ Signal ground, pack polarity, and the 5VO prohibition are checklist items on [Po
 
 The stock `dtoverlay=pwm-2chan` overlay enables `&rp1_pwm0` (exposing all four channels in sysfs) but only pin-muxes two GPIOs (`18` and `19` by default). Repeating `dtoverlay=pwm-2chan` twice does not work because both entries target the same `pinctrl-0` property on `&rp1_pwm0`. On Ubuntu 26.04 / Pi 5, compile a 4-channel overlay (`pwm-4chan-pi5.dtbo`) that enables `&rp1_pwm0` and muxes GPIOs 12, 13, 18, and 19 to `pwm0` with internal pull-downs.
 
-The overlay source is not packaged in this repository. `scripts/setup-pi5.sh` installs `udev/99-nomad-pwm.rules` and does not compile or install the overlay. Stage 5 writes the source from this page.
+The overlay source is `hardware/overlays/pwm-4chan-pi5.dts`. It targets the Pi 5 labels `gpio` (`&rp1_gpio`) and `&rp1_pwm0`, muxes BCM GPIOs 12, 13, 18, and 19 to `pwm0`, and sets `bias-pull-down`. `scripts/setup-pi5.sh` installs `device-tree-compiler`, compiles that source with `dtc -@ -I dts -O dtb`, installs `/boot/firmware/overlays/pwm-4chan-pi5.dtbo` when the overlays directory exists, and adds `dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt` if it is missing. Stage 5 still verifies the overlay after reboot, then continuity-checks the header.
 
 ```dts
 /dts-v1/;
@@ -172,7 +172,7 @@ The overlay source is not packaged in this repository. `scripts/setup-pi5.sh` in
 	compatible = "brcm,bcm2712";
 
 	fragment@0 {
-		target = <&rp1_gpio>;
+		target = <&gpio>;
 		__overlay__ {
 			nomad_pwm0_pins: nomad_pwm0_pins {
 				function = "pwm0";
@@ -193,12 +193,11 @@ The overlay source is not packaged in this repository. `scripts/setup-pi5.sh` in
 };
 ```
 
-On the Pi, pack fuse open:
+On the Pi, pack fuse open, if the overlay must be rebuilt by hand:
 
 ```bash
 sudo apt-get install -y device-tree-compiler
-# write the DTS above to ~/pwm-4chan-pi5-overlay.dts
-dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo ~/pwm-4chan-pi5-overlay.dts
+dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo hardware/overlays/pwm-4chan-pi5.dts
 sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
 sudo install -m 0644 ~/nomad/udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
 sudo udevadm control --reload-rules

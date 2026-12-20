@@ -29,6 +29,9 @@ import math
 # Hard Phase 1 PWM duty ceiling for 6 V motors on a raw 3S LiPo pack (11.1 V
 # nominal / 12.6 V full). Only unlockable via allow_full_duty_for_6v_rail=True.
 HARD_MAX_DUTY_CYCLE = 0.50
+# Twist components larger than this are treated as adversarial, not as a
+# saturated command. 1e308 is finite in IEEE-754 float64 and must fail closed.
+MAX_CMD_ABS = 1.0e6
 
 
 @dataclass(frozen=True)
@@ -188,10 +191,14 @@ class DriveController:
         self._last_step_time: float | None = None
 
     def set_command(self, linear_x: float, angular_z: float, now: float) -> None:
-        """Store a command. Non-finite values are ignored and do not refresh the watchdog."""
+        """Store a command. Non-finite or absurd values fail closed to a stop."""
         if not (
             _is_finite_number(linear_x) and _is_finite_number(angular_z) and _is_finite_number(now)
         ):
+            self._force_stop()
+            return
+        if abs(float(linear_x)) > MAX_CMD_ABS or abs(float(angular_z)) > MAX_CMD_ABS:
+            self._force_stop()
             return
         left, right = mix_skid(float(linear_x), float(angular_z))
         if self.invert_left:

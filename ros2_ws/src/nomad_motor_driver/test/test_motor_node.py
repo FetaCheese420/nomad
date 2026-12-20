@@ -182,6 +182,25 @@ class TestMotorNodeValidation:
                 sysfs_root=tmp_path,
             )
 
+    def test_dry_run_false_fails_closed_without_rp1_sysfs(
+        self,
+        ros_context: None,
+        tmp_path: Path,
+    ) -> None:
+        del ros_context
+        missing = tmp_path / 'missing-pwm'
+        with pytest.raises(RuntimeError, match='PWM sysfs root does not exist'):
+            MotorNode(
+                parameter_overrides=[
+                    Parameter('dry_run', Parameter.Type.BOOL, False),
+                    Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                    Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                    Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                    Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+                ],
+                sysfs_root=missing,
+            )
+
     def test_dry_run_false_runs_against_rp1_sysfs_and_stops_cleanly(
         self,
         ros_context: None,

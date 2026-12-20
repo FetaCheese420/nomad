@@ -13,7 +13,7 @@ Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and 
   </section>
 </div>
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw`. Pass `--upgrade` to also run `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when the default list is missing, and adds the user to `dialout` and `gpio`. It does **not** run `rosdep update`. Step 3.4 does that. It does **not** install the `pwm-4chan-pi5` overlay. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again. Motor output on this tree is RP1 sysfs PWM. `gpiod` is installed and unused by `nomad_motor_driver`.
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `device-tree-compiler`, `avahi-daemon`, and `iw`. Pass `--upgrade` to also run `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when the default list is missing, then runs `rosdep update` as the login user, and adds the user to `dialout` and `gpio`. When `/boot/firmware/overlays` exists, it compiles `hardware/overlays/pwm-4chan-pi5.dts` to `pwm-4chan-pi5.dtbo` and enables `dtoverlay=pwm-4chan-pi5` under `[pi5]`. Stage 5 still verifies the overlay after reboot and continuity-checks the header. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again. Motor output on this tree is RP1 sysfs PWM.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
@@ -133,7 +133,7 @@ colcon test-result --verbose
     - **Fix.** Source `/opt/ros/lyrical/setup.bash`, then `~/nomad/ros2_ws/install/setup.bash`, in that order.
     - **Symptom.** `rosdep` cannot resolve `slam_toolbox` or `xacro`.
     - **Cause.** The setup script did not finish, or `rosdep update` was never run.
-    - **Fix.** Re-run `scripts/setup-pi5.sh`. Then `rosdep update` and `rosdep install` again.
+    - **Fix.** Re-run `scripts/setup-pi5.sh`. Then `rosdep install` again. The script already ran `rosdep update` as the login user.
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 3.4 passed</label></p>
 

@@ -119,7 +119,7 @@ bash scripts/check_urdf.sh ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
 
 `launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
 
-`sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because no physical `/dev/ld19` UART exists in CI (`nomad_ld19_driver` is built and unit-tested in the `ros` job). `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, slewed at 0.50 duty/s, and zero within 0.5 s after `cmd_vel` stops. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
+`sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because no physical `/dev/ld19` UART exists in CI (`nomad_ld19_driver` is built and unit-tested in the `ros` job). `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, pairwise slew-limited at 0.50 duty/s, inactive-channel silent, fail-closed on `NaN`/`Inf`/`1e308`, and zero within 0.65 s after `cmd_vel` stops. A separate case requires `dry_run:=false` to refuse start without RP1 PWM sysfs. slam_toolbox lifecycle wiring is inspected from the launch file so the `sil` job can skip that package. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
 
 ```bash
 image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)
@@ -137,7 +137,7 @@ set +u
 source install/setup.bash
 set -u
 cd /ws
-timeout 240 python3 -m pytest ros2_ws/src/nomad_bringup/sil/test_bringup.py --tb=short -ra
+timeout 360 python3 -m pytest ros2_ws/src/nomad_bringup/sil --tb=short -ra
 '
 ```
 
@@ -148,6 +148,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install --require-hashes -r requirements-ci.lock
 python3 scripts/check_params.py
+python3 -m unittest -v scripts/test_check_params.py
 ```
 
 `ruff`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
@@ -161,6 +162,7 @@ shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
   scripts/lock_requirements.sh
 yamllint -f parsable .github mkdocs.yml ros2_ws/src/nomad_bringup/config
 python3 scripts/check_supply_chain.py
+python3 -m unittest -v scripts/test_check_supply_chain.py
 actionlint -color
 python3 -m unittest -v scripts/test_check_privacy.py
 python3 scripts/check_privacy.py

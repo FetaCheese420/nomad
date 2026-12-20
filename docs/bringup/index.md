@@ -6,9 +6,9 @@ The image is Ubuntu 26.04 LTS Server (Resolute), arm64. ROS 2 Lyrical Luth is th
 
 ## Ubuntu 26.04 and ROS 2 Lyrical
 
-`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-tf2-tools`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `python3-lgpio`, `gpiod`, `avahi-daemon`, and `iw`. Pass `--upgrade` to opt in to `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when needed, adds the user to `dialout` and `gpio`, and prints the `rosdep update` and `colcon build` commands. It does not run `rosdep update` itself. It is idempotent. It has not been run on the Pi.
+`scripts/setup-pi5.sh` is the provisioning script. It refuses any codename other than `resolute`, installs the ROS 2 apt source for that release, then installs `ros-lyrical-ros-base`, `ros-lyrical-slam-toolbox`, `ros-lyrical-navigation2`, `ros-lyrical-nav2-bringup`, `ros-lyrical-robot-state-publisher`, `ros-lyrical-xacro`, `ros-lyrical-tf2-tools`, `ros-lyrical-teleop-twist-keyboard`, `ros-dev-tools`, `device-tree-compiler`, `avahi-daemon`, and `iw`. Pass `--upgrade` to opt in to `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when needed, runs `rosdep update` as the login user, adds the user to `dialout` and `gpio`, and prints the `colcon build` commands. It is idempotent. It has not been run on the Pi.
 
-The script does **not** compile or install `pwm-4chan-pi5.dtbo` and does **not** edit `/boot/firmware/config.txt`. That overlay is Stage 5. `gpiod` and `python3-lgpio` are installed by the script. Motor output on this tree is RP1 sysfs PWM, not `gpiod`.
+When `/boot/firmware/overlays` exists, the script compiles `hardware/overlays/pwm-4chan-pi5.dts` to `pwm-4chan-pi5.dtbo` and enables `dtoverlay=pwm-4chan-pi5` under `[pi5]` in `/boot/firmware/config.txt`. Stage 5 verifies the overlay after reboot. Motor output on this tree is RP1 sysfs PWM.
 
 After the script, log out and back in so `dialout` and `gpio` apply. Then:
 
@@ -24,7 +24,7 @@ The Lyrical documentation is the reference if the script and the release diverge
 - [ ] `scripts/setup-pi5.sh` completed, then a new login so `dialout` and `gpio` apply.
 - [ ] `ROS_DISTRO` prints `lyrical`.
 - [ ] `lsusb` on the LD19 adapter recorded. The udev rule matches CP2102 `10c4:ea60`. A different ID means the rule is edited before `/dev/ld19` is trusted.
-- [ ] `ros2_ws` built with `colcon build --symlink-install` (includes `nomad_ld19_driver`). `rosdep update` ran before `rosdep install`. The setup script initializes rosdep and does not update it.
+- [ ] `ros2_ws` built with `colcon build --symlink-install` (includes `nomad_ld19_driver`). `rosdep update` ran before `rosdep install`. The setup script initializes rosdep and then updates it as the login user.
 - [ ] Undervoltage / throttling flag read while the Anker 737 is the source. Result recorded. The command is `vcgencmd get_throttled` from `raspi-utils-core`. A missing command is not a pass. The pass value is `throttled=0x0`.
 
 ## Software checks
