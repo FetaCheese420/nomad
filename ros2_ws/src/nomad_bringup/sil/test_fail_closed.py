@@ -73,6 +73,43 @@ class TestDryRunFalseFailsClosed(unittest.TestCase):
         )
 
 
+class TestPhase1StartupBounds(unittest.TestCase):
+    """MotorNode must reject Phase-1 slew and watchdog overrides at startup."""
+
+    def _run_motor(self, *params: str) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
+        return subprocess.run(
+            [
+                'ros2',
+                'run',
+                'nomad_motor_driver',
+                'nomad_motor_driver',
+                '--ros-args',
+                '-p',
+                'dry_run:=true',
+                *params,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=20,
+            env=env,
+        )
+
+    def test_slew_above_phase1_cap_fails_closed(self) -> None:
+        result = self._run_motor('-p', 'max_duty_delta_per_sec:=10.0')
+        combined = f'{result.stdout}\n{result.stderr}'
+        self.assertNotEqual(result.returncode, 0, combined)
+        self.assertIn('max_duty_delta_per_sec', combined)
+
+    def test_watchdog_above_phase1_cap_fails_closed(self) -> None:
+        result = self._run_motor('-p', 'cmd_vel_timeout_sec:=5.0')
+        combined = f'{result.stdout}\n{result.stderr}'
+        self.assertNotEqual(result.returncode, 0, combined)
+        self.assertIn('cmd_vel_timeout_sec', combined)
+
+
 class TestSlamLifecycleWiring(unittest.TestCase):
     """Inspect slam_toolbox lifecycle launch wiring without starting the node."""
 

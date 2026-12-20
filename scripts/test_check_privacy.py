@@ -165,6 +165,86 @@ class TrackedFileScanTests(unittest.TestCase):
             _git(repo, 'add', 'asset.bin')
             self.assertEqual(check_privacy.scan_tracked_files(repo), [])
 
+    def test_placeholder_lan_addresses_are_allowed(self) -> None:
+        sample = '\n'.join(
+            [
+                'ssh nomad@<pi-ip>',
+                'lease on 192.168.x.y',
+                'docs use 192.168.1.x',
+                'loopback 127.0.0.1',
+                'ping 192.168.x.$_',
+            ]
+        )
+        self.assertEqual(check_privacy.scan_text('doc.md', sample), [])
+
+    def test_concrete_rfc1918_addresses_are_rejected(self) -> None:
+        samples = [
+            '192.168.' + '1.20',
+            '10.' + '0.0.8',
+            '172.' + '16.4.9',
+            '172.' + '31.0.1',
+        ]
+        for address in samples:
+            with self.subTest(address=address):
+                findings = check_privacy.scan_text('hosts.txt', f'pi is at {address}\n')
+                self.assertEqual(len(findings), 1)
+                self.assertIn('RFC 1918', findings[0].reason)
+
+    def test_placeholder_ssids_are_allowed(self) -> None:
+        yaml_text = '\n'.join(
+            [
+                'network:',
+                '  wifis:',
+                '    wlan0:',
+                '      access-points:',
+                '        "SSID_A":',
+                '          password: "SSID_A-passphrase"',
+                '        "SSID_B":',
+                '          password: "SSID_B-passphrase"',
+                '        YOUR_SSID:',
+                '          password: "<password>"',
+                '        "<ssid>":',
+                '          password: CHANGE_ME',
+                'ssid="SSID_A"',
+                "ssid='YOUR_SSID'",
+            ]
+        )
+        self.assertEqual(check_privacy.scan_text('netplan.yaml', yaml_text), [])
+
+    def test_concrete_ssids_are_rejected(self) -> None:
+        concrete = 'Cafe' + 'Wifi'
+        yaml_text = '\n'.join(
+            [
+                '      access-points:',
+                f'        "{concrete}":',
+                '          password: "<password>"',
+            ]
+        )
+        findings = check_privacy.scan_text('netplan.yaml', yaml_text)
+        self.assertTrue(any('SSID' in finding.reason for finding in findings))
+        wpa = 'ssid="' + concrete + '"\n'
+        findings = check_privacy.scan_text('wpa.conf', wpa)
+        self.assertTrue(any('SSID' in finding.reason for finding in findings))
+
+    def test_street_and_postal_patterns_are_rejected(self) -> None:
+        street = '100 ' + 'Example ' + 'Street'
+        findings = check_privacy.scan_text('site.md', f'Ship to {street}\n')
+        self.assertTrue(any('street-address' in finding.reason for finding in findings))
+        zip4 = '12345' + '-6789'
+        findings = check_privacy.scan_text('site.md', f'postal {zip4}\n')
+        self.assertTrue(any('postal-code' in finding.reason for finding in findings))
+        findings = check_privacy.scan_text('cfg.yaml', 'postal_code: ' + '10115' + '\n')
+        self.assertTrue(any('postal-code' in finding.reason for finding in findings))
+        uk = 'SW1A' + ' 1AA'
+        findings = check_privacy.scan_text('site.md', f'office {uk}\n')
+        self.assertTrue(any('postal-code' in finding.reason for finding in findings))
+
+    def test_placeholder_postal_assignment_is_allowed(self) -> None:
+        self.assertEqual(
+            check_privacy.scan_text('cfg.yaml', 'postal_code: CHANGE_ME\n'),
+            [],
+        )
+
     def test_scanner_and_tests_pass_self_scan(self) -> None:
         for script in ('check_privacy.py', 'test_check_privacy.py'):
             path = SCRIPTS_DIR / script

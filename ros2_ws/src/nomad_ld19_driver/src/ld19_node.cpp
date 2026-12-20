@@ -20,6 +20,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
@@ -127,7 +128,17 @@ private:
   void publish_scan(const CompletedScan & scan)
   {
     sensor_msgs::msg::LaserScan msg;
-    msg.header.stamp = this->now();
+    const rclcpp::Time now = this->now();
+    rclcpp::Time stamp = now;
+    if (std::isfinite(scan.scan_time) && scan.scan_time > 0.0f) {
+      stamp = now - rclcpp::Duration::from_seconds(static_cast<double>(scan.scan_time));
+    }
+    if (stamp.nanoseconds() < 0) {
+      stamp = rclcpp::Time(0, 0, now.get_clock_type());
+    } else if (stamp > now) {
+      stamp = now;
+    }
+    msg.header.stamp = stamp;
     msg.header.frame_id = frame_id_;
     msg.angle_min = scan.angle_min;
     msg.angle_max = scan.angle_max;

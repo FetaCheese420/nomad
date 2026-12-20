@@ -189,6 +189,32 @@ double ld19_deg_to_ros_rad(double angle_deg, bool counterclockwise)
   return rad;
 }
 
+float laser_scan_time_increment(float scan_time, int scan_bins)
+{
+  if (scan_bins <= 1 || !std::isfinite(scan_time) || scan_time <= 0.0f) {
+    return 0.0f;
+  }
+  return scan_time / static_cast<float>(scan_bins - 1);
+}
+
+double first_ray_stamp_seconds(double now_seconds, double scan_time_seconds)
+{
+  if (!std::isfinite(now_seconds) || now_seconds < 0.0) {
+    return 0.0;
+  }
+  if (!std::isfinite(scan_time_seconds) || scan_time_seconds <= 0.0) {
+    return now_seconds;
+  }
+  const double stamp = now_seconds - scan_time_seconds;
+  if (stamp < 0.0) {
+    return 0.0;
+  }
+  if (stamp > now_seconds) {
+    return now_seconds;
+  }
+  return stamp;
+}
+
 bool is_angle_cropped(double angle_deg, const ScanConfig & config)
 {
   if (!config.enable_angle_crop) {
@@ -296,7 +322,7 @@ CompletedScan ScanAccumulator::finalize_scan() const
   scan.scan_time = (scan.scan_frequency_hz > 0.0) ?
     static_cast<float>(1.0 / scan.scan_frequency_hz) :
     0.1f;
-  scan.time_increment = scan.scan_time / static_cast<float>(config_.scan_bins);
+  scan.time_increment = laser_scan_time_increment(scan.scan_time, config_.scan_bins);
   scan.range_min = config_.range_min;
   scan.range_max = config_.range_max;
   scan.ranges = ranges_;

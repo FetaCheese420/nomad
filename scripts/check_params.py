@@ -36,6 +36,7 @@ EXPECTED_FRAMES = {
     'map': 'map',
 }
 EXPECTED_SCAN_TOPIC = '/scan'
+EXPECTED_SCAN_BINS = 450
 EXPECTED_CMD_VEL_TOPIC = '/cmd_vel'
 
 # Declared names and accepted YAML types. ROS 2 treats an int as a valid double.
@@ -498,9 +499,18 @@ def validate_path(path: Path) -> tuple[dict[str, object] | None, list[Issue]]:
     if path.name == 'motor_driver.yaml':
         issues.extend(validate_motor_safety(path, params))
     if path.name == 'ld19.yaml':
-        for key in ('frame_id', 'topic_name', 'port_name'):
+        for key in LD19_SCHEMA:
             if key not in params:
                 issues.append(Issue(path, 1, f'ld19.yaml is missing required parameter {key}'))
+        scan_bins = params.get('scan_bins')
+        if scan_bins is not None and scan_bins != EXPECTED_SCAN_BINS:
+            issues.append(
+                Issue(
+                    path,
+                    1,
+                    f'scan_bins must be {EXPECTED_SCAN_BINS}, got {scan_bins!r}',
+                )
+            )
     if path.name == 'slam_toolbox.yaml':
         for key in ('odom_frame', 'map_frame', 'base_frame', 'scan_topic'):
             if key not in params:

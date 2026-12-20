@@ -191,6 +191,25 @@ class TestCheckParams(unittest.TestCase):
             issues = check_params.check_paths([path], cross_file=False)
             self.assertTrue(any('all unset' in issue.reason for issue in issues))
 
+    def test_rejects_scan_bins_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _copy_config(Path(raw))
+            path = config / 'ld19.yaml'
+            text = path.read_text(encoding='utf-8').replace('scan_bins: 450', 'scan_bins: 360')
+            path.write_text(text, encoding='utf-8')
+            issues = check_params.check_paths([path], cross_file=False)
+            self.assertTrue(any('scan_bins must be 450' in issue.reason for issue in issues))
+
+    def test_rejects_missing_ld19_declared_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _copy_config(Path(raw))
+            path = config / 'ld19.yaml'
+            text = path.read_text(encoding='utf-8').replace('    serial_timeout_ms: 1000\n', '')
+            path.write_text(text, encoding='utf-8')
+            issues = check_params.check_paths([path], cross_file=False)
+            missing = 'missing required parameter serial_timeout_ms'
+            self.assertTrue(any(missing in issue.reason for issue in issues))
+
     def test_accepts_complete_unique_pwm_assignment(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             config = _copy_config(Path(raw))

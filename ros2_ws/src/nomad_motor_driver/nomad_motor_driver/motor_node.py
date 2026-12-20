@@ -64,8 +64,8 @@ from std_msgs.msg import Float32MultiArray
 
 _MIN_CONTROL_RATE_HZ = 1.0
 _MAX_CONTROL_RATE_HZ = 200.0
-_MAX_DUTY_DELTA_PER_SEC = 10.0
-_MAX_CMD_VEL_TIMEOUT_SEC = 5.0
+_MAX_DUTY_DELTA_PER_SEC = 0.50
+_MAX_CMD_VEL_TIMEOUT_SEC = 0.5
 _ZERO_OUTPUT = DriveOutput(PinPair(0.0, 0.0), PinPair(0.0, 0.0))
 # Depth 1 keeps only the newest Twist. A stalled executor must not replay a
 # queue of older velocities after the stall clears. RELIABLE matches the
@@ -143,12 +143,12 @@ class MotorNode(Node):
         self._declare_readonly(
             'max_duty_delta_per_sec',
             0.50,
-            'Slew-rate limit in duty fraction per second (0, 10].',
+            'Slew-rate limit in duty fraction per second (0, 0.50].',
         )
         self._declare_readonly(
             'cmd_vel_timeout_sec',
             0.5,
-            'Watchdog timeout for stale cmd_vel in seconds (0, 5].',
+            'Watchdog timeout for stale cmd_vel in seconds (0, 0.5].',
         )
         self._declare_readonly(
             'pwm_hz',

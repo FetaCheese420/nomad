@@ -13,8 +13,8 @@ Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software
 | ID | Requirement |
 | --- | --- |
 | SAF-001 | PWM duty is hard-capped at 50% in `DriveController`, `SysfsPwmBackend`, `motor_driver.yaml`, and `check_params.py`. Raising the cap needs `allow_full_duty_for_6v_rail: true`, which Phase 1 YAML forbids. |
-| SAF-002 | Duty slews at most 0.50 duty/s. Stop to the cap takes one second. |
-| SAF-003 | If `/cmd_vel` is older than 0.5 s, both channels go to `(0, 0)` immediately. The subscription keeps depth 1 so a stall cannot replay a queue of stale twists. |
+| SAF-002 | Duty slews at most 0.50 duty/s. `MotorNode` rejects `max_duty_delta_per_sec > 0.50` at startup. Stop to the cap takes one second. |
+| SAF-003 | If `/cmd_vel` is older than 0.5 s, both channels go to `(0, 0)` immediately. `MotorNode` rejects `cmd_vel_timeout_sec > 0.5` at startup. The subscription keeps depth 1 so a stall cannot replay a queue of stale twists. |
 | SAF-004 | `dry_run` defaults to true in the node, launch, and YAML. Live PWM is an explicit opt-in after Stage 5 continuity checks. |
 | SAF-005 | `NaN`, `Inf`, and absurd finite twists such as `1e308` fail closed to stop. A non-finite command does not refresh the watchdog. |
 | SAF-006 | `SIGINT` / `SIGTERM` / executor shutdown call `release()`: hardware stop first, then zero `~/duty` if ROS is still up. |
@@ -42,8 +42,8 @@ Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software
 | ID | Unit tests | SIL | `check_params.py` | Runbook |
 | --- | --- | --- | --- | --- |
 | SAF-001 | `test_hard_cap_constant_is_half`, `test_rejects_duty_above_hard_cap_without_explicit_opt_in`, `test_hard_50_percent_duty_cap_enforced_independently` | `test_duty_cap_slew_and_watchdog` | `max_duty_cycle` in `(0, 0.50]`; `allow_full_duty_for_6v_rail` must be false | Stage 2 Path A, Stage 5 |
-| SAF-002 | `test_duty_changes_at_the_configured_rate`, `test_first_step_does_not_jump` | pairwise slew in `test_duty_cap_slew_and_watchdog` | `max_duty_delta_per_sec` in `(0, 0.50]` | Stage 5 dry-run ramp |
-| SAF-003 | `test_timeout_forces_both_channels_to_zero`, `test_cmd_vel_subscription_keeps_only_the_latest_twist` | duty zeros within 0.65 s after `cmd_vel` stops | `cmd_vel_timeout_sec` in `(0, 0.5]` | Stage 5 gate: kill `/cmd_vel`, outputs zero within 0.5 s |
+| SAF-002 | `test_duty_changes_at_the_configured_rate`, `test_first_step_does_not_jump`, `test_rejects_out_of_range_startup_parameters` | pairwise slew in `test_duty_cap_slew_and_watchdog` | `max_duty_delta_per_sec` in `(0, 0.50]` | Stage 5 dry-run ramp |
+| SAF-003 | `test_timeout_forces_both_channels_to_zero`, `test_cmd_vel_subscription_keeps_only_the_latest_twist`, `test_rejects_out_of_range_startup_parameters` | duty zeros within 0.65 s after `cmd_vel` stops | `cmd_vel_timeout_sec` in `(0, 0.5]` | Stage 5 gate: kill `/cmd_vel`, outputs zero within 0.5 s |
 | SAF-004 | `test_dry_run_false_fails_closed_without_rp1_sysfs` | `test_motor_node_exits_without_rp1_pwm_sysfs` | `dry_run` must be true | Stages 3–5 keep `dry_run:=true` until live PWM |
 | SAF-005 | `test_non_finite_inputs_fail_closed_to_zero`, `test_extreme_command_fails_closed_to_stop`, `test_absurd_finite_command_fails_closed_and_recovers` | `test_adversarial_twist_fails_closed_and_recovers` | non-finite YAML numbers rejected | Stage 5 does not publish unbounded twists |
 | SAF-006 | `test_main_exits_cleanly_on_sigterm_and_interrupt`, `test_release_stops_backend_and_publishes_zero_duty` | `test_exit_codes` | read-only startup params in the node | Stage 5 power-down: stop `/cmd_vel`, then pull the fuse |

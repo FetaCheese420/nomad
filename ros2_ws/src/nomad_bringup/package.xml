@@ -12,6 +12,7 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>lifecycle_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
   <exec_depend>nomad_description</exec_depend>
   <exec_depend>nomad_ld19_driver</exec_depend>
   <exec_depend>nomad_motor_driver</exec_depend>
