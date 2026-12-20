@@ -103,7 +103,7 @@ class TestDutyCap:
     """50 percent hard duty cap on a 3S pack."""
 
     def test_hard_cap_constant_is_half(self) -> None:
-        assert HARD_MAX_DUTY_CYCLE == pytest.approx(0.50)
+        assert pytest.approx(0.50) == HARD_MAX_DUTY_CYCLE
 
     def test_default_cap_is_half(self) -> None:
         assert DriveController().max_duty_cycle == pytest.approx(0.50)

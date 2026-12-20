@@ -125,6 +125,15 @@ def _install_fake_ros_modules() -> None:
     class _RCLError(Exception):
         pass
 
+    class _ReliabilityPolicy(Enum):
+        BEST_EFFORT = 1
+        RELIABLE = 2
+
+    @dataclass
+    class _QoSProfile:
+        depth: int = 10
+        reliability: _ReliabilityPolicy = _ReliabilityPolicy.RELIABLE
+
     class _FakeLogger:
         """Minimal rclpy logger shim."""
 
@@ -146,7 +155,7 @@ def _install_fake_ros_modules() -> None:
     class _FakePublisher:
         """Minimal rclpy publisher shim."""
 
-        def __init__(self, msg_type: object, topic: str, qos_profile: int) -> None:
+        def __init__(self, msg_type: object, topic: str, qos_profile: object) -> None:
             self.msg_type = msg_type
             self.topic = topic
             self.qos_profile = qos_profile
@@ -163,7 +172,7 @@ def _install_fake_ros_modules() -> None:
             msg_type: object,
             topic: str,
             callback: object,
-            qos_profile: int,
+            qos_profile: object,
         ) -> None:
             self.msg_type = msg_type
             self.topic = topic
@@ -201,6 +210,7 @@ def _install_fake_ros_modules() -> None:
                 p.name: p for p in (parameter_overrides or [])
             }
             self.timers: list[_FakeTimer] = []
+            self.subscriptions: list[_FakeSubscription] = []
             self.destroyed = False
 
         def declare_parameter(
@@ -255,7 +265,7 @@ def _install_fake_ros_modules() -> None:
             self,
             msg_type: object,
             topic: str,
-            qos_profile: int,
+            qos_profile: object,
         ) -> _FakePublisher:
             return _FakePublisher(msg_type, topic, qos_profile)
 
@@ -264,9 +274,11 @@ def _install_fake_ros_modules() -> None:
             msg_type: object,
             topic: str,
             callback: object,
-            qos_profile: int,
+            qos_profile: object,
         ) -> _FakeSubscription:
-            return _FakeSubscription(msg_type, topic, callback, qos_profile)
+            subscription = _FakeSubscription(msg_type, topic, callback, qos_profile)
+            self.subscriptions.append(subscription)
+            return subscription
 
         def create_timer(
             self,
@@ -335,6 +347,10 @@ def _install_fake_ros_modules() -> None:
     node_mod = _make_module('rclpy.node', {'Node': _FakeNode})
     param_mod = _make_module('rclpy.parameter', {'Parameter': _Parameter})
     sub_mod = _make_module('rclpy.subscription', {'RCLError': _RCLError})
+    qos_mod = _make_module(
+        'rclpy.qos',
+        {'QoSProfile': _QoSProfile, 'ReliabilityPolicy': _ReliabilityPolicy},
+    )
     _make_module(
         'rclpy',
         {
@@ -348,6 +364,7 @@ def _install_fake_ros_modules() -> None:
             'executors': exec_mod,
             'node': node_mod,
             'parameter': param_mod,
+            'qos': qos_mod,
             'subscription': sub_mod,
         },
     )

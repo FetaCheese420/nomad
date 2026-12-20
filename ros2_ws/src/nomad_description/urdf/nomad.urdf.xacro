@@ -9,6 +9,10 @@
     height so the box sits on base_footprint. laser_* is a placeholder mast.
     Optical-center height, fore-aft offset, and the 0-2 degree vendor pitch
     are unmeasured.
+
+    Phase 2 simulation needs <inertial> blocks (mass and inertia) on the
+    moving links. Phase 1 TF and visualization do not. Do not invent those
+    numbers before the as-built vehicle is weighed.
   -->
   <xacro:arg name="laser_yaw" default="0.0"/>
 

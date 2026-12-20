@@ -64,7 +64,7 @@ flowchart LR
   pwm --> mdd["MDD3A"]
 ```
 
-`/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
+`/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. Nav2 should keep `enable_stamped_cmd_vel: false` until this node grows a `TwistStamped` subscription. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
 
 ## TF tree
 
@@ -118,7 +118,7 @@ RViz2 stays on the laptop. Same LAN, same `ROS_DOMAIN_ID`. Foxglove works only i
 
 `scripts/setup-pi5.sh` installs `ros-lyrical-navigation2` and `ros-lyrical-nav2-bringup`. Bring-up does not launch Nav2. The global costmap uses the slam map. The local costmap uses the laser. The controller is a differential-drive controller for a tracked chassis, after track separation and sprocket radius are measured. No velocity limits, no footprint, and no inflation radius are in this repo.
 
-Do not send Nav2 goals until `/cmd_vel` has been shown, on a raised chassis, to match the direction map from the [motor smoke test](../bringup/index.md). Recovery behaviors that command motion stay off until that test exists.
+Do not send Nav2 goals until `/cmd_vel` has been shown, on a raised chassis, to match the direction map from the [motor smoke test](../bringup/index.md). Recovery behaviors that command motion stay off until that test exists. Keep Nav2 `enable_stamped_cmd_vel` false. Phase 1 consumes unstamped `Twist` on `/cmd_vel`. A later `TwistStamped` subscription can land without changing the `~/duty` layout.
 
 ## Phase 2 IMU
 

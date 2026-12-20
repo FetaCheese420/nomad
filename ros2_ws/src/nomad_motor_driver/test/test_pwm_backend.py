@@ -338,7 +338,7 @@ class TestSysfsPwmBackend:
         )
         backend.start()
         try:
-            assert HARD_MAX_DUTY_CYCLE == pytest.approx(0.50)
+            assert pytest.approx(0.50) == HARD_MAX_DUTY_CYCLE
             backend.write(DriveOutput(PinPair(0.95, 0.0), PinPair(0.0, 1.5)))
             assert _read_attr(chip_dir, 0, 'duty_cycle') == '25000'
             assert _read_attr(chip_dir, 0, 'enable') == '1'

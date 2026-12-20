@@ -1,0 +1,42 @@
+name: links
+
+on:
+  schedule:
+    # Nightly. An external site outage must not block a pull request or Pages.
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: links-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: External links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          fail: true
+          lycheeVersion: v0.24.2
+          # raspberrypi.com returns 403 to link checkers, including a browser
+          # user agent. Humans can still open the URL in the docs.
+          args: >-
+            --no-progress
+            --max-retries 6
+            --retry-wait-time 2
+            --accept 200..=299,429
+            --exclude-loopback
+            --exclude ^https://www\.raspberrypi\.com/
+            --scheme http
+            --scheme https
+            .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

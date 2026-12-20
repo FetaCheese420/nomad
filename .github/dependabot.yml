@@ -64,6 +64,10 @@ updates:
       - dependency-name: PyYAML
         update-types:
           - version-update:semver-major
+      # mypy is pinned <3 in requirements-ci.in.
+      - dependency-name: mypy
+        update-types:
+          - version-update:semver-major
 
   # Updates docker/Dockerfile. Workflow container: keys are not scanned
   # (dependabot-core issue 5819). scripts/check_supply_chain.py requires

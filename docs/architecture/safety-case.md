@@ -1,0 +1,55 @@
+# Safety case
+
+Phase 1 invariants for the tracked base. Numbers below are the software and bench rules already in the repo. They are not a certified safety case and they are not a substitute for the pack fuse.
+
+Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software/index.md), [Runbook](../runbook/index.md), [ADR-001](../adr/001-motor-rail.md).
+
+!!! warning "Residual risk"
+
+    RP1 hardware PWM keeps driving the last duty after `SIGKILL`, an OOM kill, or a kernel hang. Software stop on `SIGINT` / `SIGTERM` does not cover that path. Keep the chassis bench-tethered with the pack fuse in reach until a hardware watchdog or a regulated 6 V motor rail exists.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| SAF-001 | PWM duty is hard-capped at 50% in `DriveController`, `SysfsPwmBackend`, `motor_driver.yaml`, and `check_params.py`. Raising the cap needs `allow_full_duty_for_6v_rail: true`, which Phase 1 YAML forbids. |
+| SAF-002 | Duty slews at most 0.50 duty/s. Stop to the cap takes one second. |
+| SAF-003 | If `/cmd_vel` is older than 0.5 s, both channels go to `(0, 0)` immediately. The subscription keeps depth 1 so a stall cannot replay a queue of stale twists. |
+| SAF-004 | `dry_run` defaults to true in the node, launch, and YAML. Live PWM is an explicit opt-in after Stage 5 continuity checks. |
+| SAF-005 | `NaN`, `Inf`, and absurd finite twists such as `1e308` fail closed to stop. A non-finite command does not refresh the watchdog. |
+| SAF-006 | `SIGINT` / `SIGTERM` / executor shutdown call `release()`: hardware stop first, then zero `~/duty` if ROS is still up. |
+| SAF-007 | Live PWM accepts only the 4-channel RP1 header controller (`raspberrypi,rp1-pwm`, `pwm@98000`). The cooling-fan chip and a missing sysfs root fail closed. |
+| SAF-008 | Phase 1 Pi power is the Anker 737. USB peripherals stay at the 600 mA cap. Do not set `usb_max_current_enable=1` on that bank. The LD19 draws about 180 mA through the CP2102 adapter. |
+| SAF-009 | Motor power is 3S LiPo → 5–7.5 A inline fuse → MDD3A VB. Pi GND ties to MDD3A GND before any PWM wire. MDD3A 5VO stays open. |
+| SAF-010 | Motor PWM is 20 kHz RP1 sysfs hardware PWM on GPIOs 12/13/18/19, with 10 kΩ pull-downs to GND. Software PWM and `lgpio` are not used. |
+
+## FMEA
+
+| Failure | Effect | Mitigation | Residual |
+| --- | --- | --- | --- |
+| Pi crash, `SIGKILL`, OOM, kernel hang | RP1 PWM latches the last duty | 10 kΩ pull-downs; fuse in reach; bench tether | Tracks can keep turning until power is removed |
+| NTP / wall-clock jump | Watchdog or slew sees a bad `dt` | Control loop uses `STEADY_TIME`. Forward jumps clamp `max_step_dt`. Backward jumps force stop | A hung process still leaves the PWM latch above |
+| Stuck teleop key or wedged publisher | Last twist repeats | 0.5 s watchdog zeros outputs. Depth-1 QoS drops older twists | A publisher that keeps sending the stuck command is live motion |
+| Motor stall | High current at pack voltage | 50% duty cap; 5–7.5 A fuse; published 6 V stall is not scaled to 3S | Stall current at pack voltage is unmeasured |
+| Reverse pack polarity | Driver or pack damage | Stage 2 meters VB+ / VB− at the terminal, not from lead colour | No reverse-polarity MOSFET is fitted |
+| USB brownout / Anker 737 sag | Pi reset or USB drop | Stage 0 `throttled=0x0`; 600 mA USB cap; LD19 inside that budget | Pi reset is another abrupt PWM-latch path |
+| LiPo under-voltage | Pack damage, sag, unexpected stop | Cell alarm; stop near 3.5 V/cell; fuse is the disconnect | Alarm threshold is TBD until the pack label is read |
+| `dry_run:=false` without RP1 sysfs | Node would otherwise pretend hardware exists | Constructor and SIL refuse start | Operator can still pass `dry_run:=false` on the Pi |
+| MDD3A test buttons | Full duty, bypasses the 50% cap | Stage 2 / Stage 5 forbid the buttons on a 3S pack | Hardware buttons remain on the board |
+
+## Verification and traceability
+
+| ID | Unit tests | SIL | `check_params.py` | Runbook |
+| --- | --- | --- | --- | --- |
+| SAF-001 | `test_hard_cap_constant_is_half`, `test_rejects_duty_above_hard_cap_without_explicit_opt_in`, `test_hard_50_percent_duty_cap_enforced_independently` | `test_duty_cap_slew_and_watchdog` | `max_duty_cycle` in `(0, 0.50]`; `allow_full_duty_for_6v_rail` must be false | Stage 2 Path A, Stage 5 |
+| SAF-002 | `test_duty_changes_at_the_configured_rate`, `test_first_step_does_not_jump` | pairwise slew in `test_duty_cap_slew_and_watchdog` | `max_duty_delta_per_sec` in `(0, 0.50]` | Stage 5 dry-run ramp |
+| SAF-003 | `test_timeout_forces_both_channels_to_zero`, `test_cmd_vel_subscription_keeps_only_the_latest_twist` | duty zeros within 0.65 s after `cmd_vel` stops | `cmd_vel_timeout_sec` in `(0, 0.5]` | Stage 5 gate: kill `/cmd_vel`, outputs zero within 0.5 s |
+| SAF-004 | `test_dry_run_false_fails_closed_without_rp1_sysfs` | `test_motor_node_exits_without_rp1_pwm_sysfs` | `dry_run` must be true | Stages 3–5 keep `dry_run:=true` until live PWM |
+| SAF-005 | `test_non_finite_inputs_fail_closed_to_zero`, `test_extreme_command_fails_closed_to_stop`, `test_absurd_finite_command_fails_closed_and_recovers` | `test_adversarial_twist_fails_closed_and_recovers` | non-finite YAML numbers rejected | Stage 5 does not publish unbounded twists |
+| SAF-006 | `test_main_exits_cleanly_on_sigterm_and_interrupt`, `test_release_stops_backend_and_publishes_zero_duty` | `test_exit_codes` | read-only startup params in the node | Stage 5 power-down: stop `/cmd_vel`, then pull the fuse |
+| SAF-007 | `test_auto_detects_rp1_header_chip_ignoring_other_and_fan_chips`, `test_explicit_chip_validation_rejects_mismatched_and_fan_chips` | `test_motor_node_exits_without_rp1_pwm_sysfs` | `pwm_chip`, channel permutation 0..3 | Stage 5 overlay, udev, continuity |
+| SAF-008 | — | — | — | Stage 0: Anker 737 banner, `throttled=0x0`, no `usb_max_current_enable=1` |
+| SAF-009 | — | — | — | Stage 2 fuse, polarity, common ground, 5VO open |
+| SAF-010 | `test_start_sets_20khz_period_after_zeroing_enable_and_duty` | — | `pwm_hz` in `[1, 20000]` | Stage 5 pin mux and 20 kHz period |
+
+Software evidence lives in `ros2_ws/src/nomad_motor_driver/test/`, `ros2_ws/src/nomad_bringup/sil/`, and `scripts/check_params.py`. Hardware evidence is the runbook gate, not a CI job.

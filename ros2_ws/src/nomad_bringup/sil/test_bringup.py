@@ -146,13 +146,13 @@ def _inactive_channel_problem(values: list[float]) -> str | None:
 
 def _slew_problem(samples: list[_DutySample]) -> str | None:
     """Return a reason consecutive duty samples exceed the slew limit."""
-    for previous, current in zip(samples, samples[1:]):
+    for previous, current in zip(samples, samples[1:], strict=False):
         dt = current[0] - previous[0]
         if dt <= 0.0:
             continue
         if len(previous[1]) != 4 or len(current[1]) != 4:
             return 'duty sample does not have 4 pin values'
-        for index, (before, after) in enumerate(zip(previous[1], current[1])):
+        for index, (before, after) in enumerate(zip(previous[1], current[1], strict=True)):
             rate = abs(after - before) / dt
             # Watchdog zeros immediately; that step is exempt from the slew cap.
             if after <= _INACTIVE_EPS and before > _INACTIVE_EPS and rate > _SLEW_PER_SEC:

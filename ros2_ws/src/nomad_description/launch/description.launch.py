@@ -28,7 +28,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -42,7 +42,7 @@ def generate_launch_description() -> LaunchDescription:
     use_sim_time = LaunchConfiguration('use_sim_time')
     laser_yaw = LaunchConfiguration('laser_yaw')
     robot_description = ParameterValue(
-        Command(['xacro ', urdf, ' laser_yaw:=', laser_yaw]),
+        Command([FindExecutable(name='xacro'), ' ', urdf, ' laser_yaw:=', laser_yaw]),
         value_type=str,
     )
     return LaunchDescription(
