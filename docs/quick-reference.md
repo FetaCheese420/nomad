@@ -33,7 +33,7 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | Name | Type | Publisher |
 | --- | --- | --- |
 | `/scan` | `sensor_msgs/msg/LaserScan` | `nomad_ld19_driver` (`laser_frame`, 450 bins) |
-| `/cmd_vel` | `geometry_msgs/msg/Twist` | teleop, later Nav2 |
+| `/cmd_vel` | `geometry_msgs/msg/Twist` | teleop, later Nav2 (`enable_stamped_cmd_vel: false`) |
 | `/nomad_motor_driver/duty` | `std_msgs/msg/Float32MultiArray` | left A, left B, right A, right B |
 | `/map` | `nav_msgs/msg/OccupancyGrid` | `slam_toolbox` when active |
 | `/tf`, `/tf_static` | TF | slam, laser odometry, `robot_state_publisher` |

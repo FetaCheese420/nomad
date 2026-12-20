@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to this repository are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Safety case, ADR-001 through ADR-004, pre-commit hooks, pull-request and issue templates, `SECURITY.md`, and this changelog.
+- Nightly external link check. `mypy` on `scripts/` and `nomad_motor_driver`. Script to copy the Dockerfile image digest into `ci.yml`.
+
+### Changed
+
+- Pages artifact upload is a `main`-only job. `zensical` runs with `contents: read`.
+- `main` CI runs are not cancelled mid-deploy. External lychee is no longer a pull-request or deploy gate.
+- `/cmd_vel` uses reliable depth-1 QoS. `description.launch.py` resolves `xacro` with `FindExecutable`.
+- ROS CI skips `slam_toolbox` Ceres/Qt/Mesa packages and caches apt archives plus rosdep metadata.
+- Ruff now selects `B`, `S`, and `SIM` in addition to `E`, `F`, `I`, and `UP`.
+
+### Fixed
+
+- Runbook `localStorage.setItem` no longer throws in private mode or over quota.
+- Gate logs in the Actions step summary use a 4-tilde fence.
+
+## [2026-12-20]
+
+### Added
+
+- Hardware-manual docs theme, quick-reference sheet, and pinout figure ([#12](https://github.com/FetaCheese420/nomad/pull/12)).
+- Parameter YAML validator, checksum-verified `actionlint`, fail-closed SIL, and packaged Pi 5 PWM overlay ([#13](https://github.com/FetaCheese420/nomad/pull/13)).
+
+## [2026-12-19]
+
+### Added
+
+- Privacy and commit-email hygiene gate ([#10](https://github.com/FetaCheese420/nomad/pull/10)).
+- Native `nomad_ld19_driver`, lifecycle `slam_toolbox`, and Pi provisioning fixes ([#11](https://github.com/FetaCheese420/nomad/pull/11)).
+
+### Changed
+
+- Motor driver: 50% cap, slew, watchdog, fail-closed twists, 20 kHz RP1 sysfs PWM ([#9](https://github.com/FetaCheese420/nomad/pull/9)).
+
+## [2026-12-18]
+
+### Added
+
+- Stage 0 record of the Pi 5 Ubuntu 26.04.1 bring-up ([#8](https://github.com/FetaCheese420/nomad/pull/8)).
+
+## [2026-12-17]
+
+### Added
+
+- Second Wi-Fi site in Stage 0 ([#6](https://github.com/FetaCheese420/nomad/pull/6)).
+- Stage 0 Imager flash and first boot ([#7](https://github.com/FetaCheese420/nomad/pull/7)).
+
+## [2026-12-14]
+
+### Added
+
+- MkDocs Material docs and GitHub Pages workflow ([#1](https://github.com/FetaCheese420/nomad/pull/1)).
+- ROS 2 Lyrical workspace and Pi 5 bring-up notes ([#2](https://github.com/FetaCheese420/nomad/pull/2)).
+- Strict CI for the stack and docs ([#3](https://github.com/FetaCheese420/nomad/pull/3)).
+- Node 24 Actions majors and Dependabot ([#4](https://github.com/FetaCheese420/nomad/pull/4)).
+- arm64 ROS CI, SIL smoke test, and supply-chain pins ([#5](https://github.com/FetaCheese420/nomad/pull/5)).

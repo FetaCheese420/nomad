@@ -47,9 +47,11 @@ GitHub Pages deploys from `main` via [`.github/workflows/ci.yml`](.github/workfl
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request, on pushes to `main`, and on `workflow_dispatch`. A failure names the file, the line, and the reason. Deploy runs only for a push to `main`.
 
-The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch index digest in [`docker/Dockerfile`](docker/Dockerfile). That index contains `linux/amd64` and `linux/arm64`. It is Ubuntu 26.04 with ROS 2 Lyrical (`ROS_DISTRO=lyrical`). Dependabot's docker ecosystem updates the Dockerfile. It does not edit a workflow `container:` key, so [`scripts/check_supply_chain.py`](scripts/check_supply_chain.py) fails if `ci.yml` and the Dockerfile disagree.
+The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch index digest in [`docker/Dockerfile`](docker/Dockerfile). That index contains `linux/amd64` and `linux/arm64`. It is Ubuntu 26.04 with ROS 2 Lyrical (`ROS_DISTRO=lyrical`). Dependabot's docker ecosystem updates the Dockerfile. It does not edit a workflow `container:` key, so [`scripts/check_supply_chain.py`](scripts/check_supply_chain.py) fails if `ci.yml` and the Dockerfile disagree. After a Dockerfile bump, run `python3 scripts/sync_ros_image_pin.py` and commit the workflow.
 
-Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `links`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy` required: it is skipped on pull requests, so a required `deploy` check would block them.
+Non-ROS Python jobs stay on 3.12. That matches `pyproject.toml` and the hash locks. ROS jobs use the interpreter inside `ros:lyrical`. Do not bump the docs or mypy jobs to 3.14 until those tools are rechecked on that interpreter.
+
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy`, `pages`, or `links` required: `deploy` and `pages` are skipped on pull requests, and `links` runs on a nightly schedule so an external site outage cannot block a merge. Internal links stay blocking: `zensical build --strict` and `mkdocs build --strict` fail on a broken site link.
 
 `ros`, `urdf`, `launch`, and `sil` each run on `ubuntu-24.04` (`x86_64`) and `ubuntu-24.04-arm` (`arm64`). Both architectures are required.
 
@@ -74,7 +76,7 @@ zensical build --strict
 NO_MKDOCS_2_WARNING=1 mkdocs build --strict
 ```
 
-`links` uses [lychee-action](https://github.com/lycheeverse/lychee-action). It checks `http` and `https` URLs, retries, and accepts 200-299 and HTTP 429. Loopback URLs are excluded. `www.raspberrypi.com` is excluded because it returns 403 to link checkers. Internal links are the strict builds above.
+`links` is [`.github/workflows/links.yml`](.github/workflows/links.yml). It runs nightly and on `workflow_dispatch`, not on pull requests. It uses [lychee-action](https://github.com/lycheeverse/lychee-action) to check `http` and `https` URLs, retries, and accepts 200-299 and HTTP 429. Loopback URLs are excluded. `www.raspberrypi.com` is excluded because it returns 403 to link checkers. Internal links are the strict builds above.
 
 ```bash
 docker run --rm -v "$PWD":/work -w /work lycheeverse/lychee \
@@ -83,7 +85,7 @@ docker run --rm -v "$PWD":/work -w /work lycheeverse/lychee \
   --scheme http --scheme https .
 ```
 
-`ros` builds in the pinned image, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The 23 motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules. The SIL launch test is not in `test/`, so this job does not collect it.
+`ros` builds in the pinned image, then runs `colcon test` and `colcon test-result --verbose`. `PYTHONWARNINGS=error` is not set: colcon executes `setup.py`, and setuptools emits deprecation warnings from its own submodules. The Python gates are ruff and the ament linters. The motor tests run here, plus `ament_copyright`, `ament_flake8`, `ament_pep257`, and `ament_xmllint`. A skipped test fails the job. On a machine without those ament packages, `pytest` skips only the linter modules. The SIL launch test is not in `test/`, so this job does not collect it. The job skips `slam_toolbox` because it does not start that node; `package.xml` still declares the exec depend for the Pi install.
 
 ```bash
 image=$(awk '/^FROM / { print $2; exit }' docker/Dockerfile)
@@ -94,7 +96,7 @@ source /opt/ros/lyrical/setup.bash
 set -u
 apt-get update
 rosdep update
-rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro lyrical
+rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro lyrical --skip-keys slam_toolbox
 cd ros2_ws
 colcon build --event-handlers console_direct+ --symlink-install
 colcon test --event-handlers console_direct+ --python-testing pytest
@@ -117,7 +119,7 @@ bash scripts/check_urdf.sh ros2_ws/src/nomad_description/urdf/nomad.urdf.xacro
 '
 ```
 
-`launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` job still installs it.
+`launch` builds the workspace, then `ros2 launch --show-args` on both launch files. `slam_toolbox` is skipped in this job because `--show-args` does not start it. The `ros` and `sil` jobs skip it for the same reason.
 
 `sil` is the dry-run bringup smoke test (`launch_testing`). `use_lidar` is false because no physical `/dev/ld19` UART exists in CI (`nomad_ld19_driver` is built and unit-tested in the `ros` job). `ros2 bag play --loop` feeds `ros2_ws/src/nomad_bringup/bags/ld19_synth`, a few seconds of synthetic `sensor_msgs/LaserScan` (`laser_frame`, 10 Hz, 0.02–12 m, 450 points). The test requires `/scan` near 10 Hz, TF `base_footprint` → `base_link` → `laser_frame`, and `/nomad_motor_driver/duty` that is nonzero, capped at 50%, pairwise slew-limited at 0.50 duty/s, inactive-channel silent, fail-closed on `NaN`/`Inf`/`1e308`, and zero within 0.65 s after `cmd_vel` stops. A separate case requires `dry_run:=false` to refuse start without RP1 PWM sysfs. slam_toolbox lifecycle wiring is inspected from the launch file so the `sil` job can skip that package. Regenerate the bag with `python3 tools/generate_ld19_bag.py` inside the same image.
 
@@ -151,22 +153,27 @@ python3 scripts/check_params.py
 python3 -m unittest -v scripts/test_check_params.py
 ```
 
-`ruff`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
+`ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
 
 ```bash
 pip install --require-hashes -r requirements-ci.lock
 ruff check --output-format=github .
 ruff format --check .
+mypy
 shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
   scripts/check_urdf.sh scripts/check_launch.sh \
   scripts/lock_requirements.sh
-yamllint -f parsable .github mkdocs.yml ros2_ws/src/nomad_bringup/config
+yamllint -f parsable .github mkdocs.yml .pre-commit-config.yaml \
+  ros2_ws/src/nomad_bringup/config
 python3 scripts/check_supply_chain.py
 python3 -m unittest -v scripts/test_check_supply_chain.py
+python3 scripts/sync_ros_image_pin.py
 actionlint -color
 python3 -m unittest -v scripts/test_check_privacy.py
 python3 scripts/check_privacy.py
 ```
+
+Optional local hooks: `pip install pre-commit && pre-commit install`. The config is [`.pre-commit-config.yaml`](.pre-commit-config.yaml).
 
 The motor tests alone, without the container:
 

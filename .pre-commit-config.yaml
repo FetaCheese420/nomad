@@ -1,0 +1,50 @@
+# Local hooks mirror CI. Install with: pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args:
+          - -f
+          - parsable
+          - .github
+          - mkdocs.yml
+          - .pre-commit-config.yaml
+          - ros2_ws/src/nomad_bringup/config
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        args: [-f, gcc]
+        files: ^scripts/(setup-pi5|gate|check_urdf|check_launch|lock_requirements)\.sh$
+
+  - repo: local
+    hooks:
+      - id: check-params
+        name: check_params
+        entry: python3 scripts/check_params.py
+        language: system
+        pass_filenames: false
+      - id: check-privacy
+        name: check_privacy
+        entry: python3 scripts/check_privacy.py
+        language: system
+        pass_filenames: false
+      - id: check-supply-chain
+        name: check_supply_chain
+        entry: python3 scripts/check_supply_chain.py
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        pass_filenames: false

@@ -87,7 +87,15 @@ nav:
       - "Stage 4 — LD19": runbook/stage-4.md
       - "Stage 5 — Motors": runbook/stage-5.md
       - "Stage 6 — First map": runbook/stage-6.md
-  - Architecture: architecture/index.md
+  - Architecture:
+      - Overview: architecture/index.md
+      - Safety case: architecture/safety-case.md
+      - Decisions:
+          - Overview: adr/index.md
+          - "ADR-001 — Motor rail": adr/001-motor-rail.md
+          - "ADR-002 — RP1 PWM": adr/002-rp1-hardware-pwm.md
+          - "ADR-003 — LD19 driver": adr/003-native-ld19-driver.md
+          - "ADR-004 — Scan matching": adr/004-scan-matching-slam.md
   - Hardware:
       - Power and wiring: hardware/power-wiring.md
       - Pinout and interfaces: hardware/pinout-interfaces.md

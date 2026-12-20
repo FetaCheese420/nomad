@@ -158,9 +158,13 @@ def _read_compatible(chip_dir: Path) -> tuple[str, ...]:
         pass
     uevent = _read_uevent(chip_dir)
     for key, val in sorted(uevent.items()):
-        if key.startswith('OF_COMPATIBLE_') and key != 'OF_COMPATIBLE_N' and val:
-            if val not in compat:
-                compat.append(val)
+        if (
+            key.startswith('OF_COMPATIBLE_')
+            and key != 'OF_COMPATIBLE_N'
+            and val
+            and val not in compat
+        ):
+            compat.append(val)
     return tuple(compat)
 
 
@@ -515,7 +519,8 @@ class SysfsPwmBackend:
             self._set_channel_locked(ch_b, 0)
 
     def _set_channel_locked(self, channel: int, duty_ns: int) -> None:
-        assert self._chip_dir is not None
+        if self._chip_dir is None:
+            raise RuntimeError('PWM chip is not configured')
         desired: tuple[int, bool] = (0, False) if duty_ns <= 0 else (duty_ns, True)
         current = self._channel_state.get(channel)
         if current == desired:

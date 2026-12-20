@@ -58,6 +58,7 @@ from rclpy.exceptions import InvalidHandle
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
 from std_msgs.msg import Float32MultiArray
 
@@ -66,6 +67,10 @@ _MAX_CONTROL_RATE_HZ = 200.0
 _MAX_DUTY_DELTA_PER_SEC = 10.0
 _MAX_CMD_VEL_TIMEOUT_SEC = 5.0
 _ZERO_OUTPUT = DriveOutput(PinPair(0.0, 0.0), PinPair(0.0, 0.0))
+# Depth 1 keeps only the newest Twist. A stalled executor must not replay a
+# queue of older velocities after the stall clears. RELIABLE matches the
+# default teleop and Nav2 Twist publisher. ~/duty stays depth 10.
+_CMD_VEL_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
 
 _TRUE_STRINGS = frozenset({'1', 'true', 'yes', 'on'})
 _FALSE_STRINGS = frozenset({'0', 'false', 'no', 'off'})
@@ -233,7 +238,7 @@ class MotorNode(Node):
 
         self._backend.start()
         self._duty_pub = self.create_publisher(Float32MultiArray, '~/duty', 10)
-        self.create_subscription(Twist, 'cmd_vel', self._on_cmd, 10)
+        self._cmd_vel_sub = self.create_subscription(Twist, 'cmd_vel', self._on_cmd, _CMD_VEL_QOS)
         self.create_timer(1.0 / rate_hz, self._on_timer, clock=self._steady_clock)
 
         self.get_logger().info(
@@ -257,7 +262,8 @@ class MotorNode(Node):
         self._controller.set_command(msg.linear.x, msg.angular.z, self._now())
 
     def _publish_duty(self, output: DriveOutput) -> None:
-        assert self._duty_pub is not None
+        if self._duty_pub is None:
+            raise RuntimeError('duty publisher is not configured')
         duty = Float32MultiArray()
         duty.data = [
             float(output.left.a),
@@ -282,7 +288,8 @@ class MotorNode(Node):
             self._publish_duty_best_effort(_ZERO_OUTPUT)
             return
         output = self._controller.step(self._now())
-        assert self._backend is not None
+        if self._backend is None:
+            raise RuntimeError('motor backend is not configured')
         try:
             self._backend.write(output)
         except Exception as exc:

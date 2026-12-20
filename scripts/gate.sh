@@ -18,9 +18,9 @@ if ! "$@" >"$log" 2>&1; then
     {
       echo "### ${title} failed"
       echo
-      echo '```'
+      echo '~~~~'
       cat "$log"
-      echo '```'
+      echo '~~~~'
     } >>"$GITHUB_STEP_SUMMARY"
   fi
   exit 1

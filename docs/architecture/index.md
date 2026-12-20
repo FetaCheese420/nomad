@@ -26,7 +26,7 @@ flowchart LR
   mdd --> tracks
 ```
 
-Phase 1 uses the bank and the pack as separate sources. Phase 2 replaces the bank with a 5 V / 5 A buck fed from the same pack. Neither phase has a selected regulator for the motor terminals. See [Power and wiring](../hardware/power-wiring.md). Bench commands: [Quick reference](../quick-reference.md).
+Phase 1 uses the bank and the pack as separate sources. Phase 2 replaces the bank with a 5 V / 5 A buck fed from the same pack. Neither phase has a selected regulator for the motor terminals. See [Power and wiring](../hardware/power-wiring.md). Bench commands: [Quick reference](../quick-reference.md). Invariants and the FMEA live in the [safety case](safety-case.md). Settled choices are the [ADRs](../adr/index.md).
 
 ## Bill of materials
 

@@ -48,7 +48,11 @@
     if (!persist) {
       return;
     }
-    localStorage.setItem(KEY, JSON.stringify(data));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch {
+      persist = false;
+    }
   }
 
   function stepId(heading) {

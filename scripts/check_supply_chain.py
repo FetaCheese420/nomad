@@ -50,8 +50,9 @@ def check_image(root: Path = ROOT) -> int:
     if drifted:
         fail(
             'ci.yml container pin does not match docker/Dockerfile. '
-            f'Dependabot updates the Dockerfile. Set every container image to {image}. '
-            f'Found {drifted}.'
+            'Dependabot updates the Dockerfile. Run '
+            '`python3 scripts/sync_ros_image_pin.py` and commit the workflow. '
+            f'Set every container image to {image}. Found {drifted}.'
         )
         return 1
     return 0

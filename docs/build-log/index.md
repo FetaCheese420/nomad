@@ -5,6 +5,7 @@ Newest entry first. Bench measurements go here. Vendor figures stay on the [arch
 ## 2026-12-20
 
 - Software gates now include a static ROS parameter validator, checksum-verified `actionlint`, and `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` in CI. The Pi 5 overlay source is packaged at `hardware/overlays/pwm-4chan-pi5.dts`. `scripts/setup-pi5.sh` installs `device-tree-compiler`, compiles that overlay when `/boot/firmware/overlays` exists, drops unused `gpiod` / `python3-lgpio` packages, and runs `rosdep update` as the login user. None of that has been run on the Pi. No new bench measurement.
+- CI keeps Pages deploys from being cancelled on `main`, moves external link checks to a nightly workflow, and adds a safety case plus ADR-001 through ADR-004. `/cmd_vel` uses reliable depth-1 QoS. No new bench measurement.
 
 ## 2026-12-19
 

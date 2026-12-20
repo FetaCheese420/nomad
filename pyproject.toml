@@ -7,7 +7,17 @@ extend-exclude = [".venv", "site", ".cache"]
 # E/F match pycodestyle and pyflakes. I matches ament_flake8 import order when
 # first-party packages are listed as third-party, because ament_flake8's
 # bundled config sets no application-import-names.
-select = ["E", "F", "I", "UP"]
+# B is bugbear, S is bandit, SIM is flake8-simplify.
+select = ["E", "F", "I", "UP", "B", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert. SIL and checker scripts invoke fixed argv lists.
+"**/test/**" = ["S101"]
+"**/test_*.py" = ["S101"]
+"**/sil/**" = ["S101", "S404", "S603", "S607"]
+"scripts/**" = ["S404", "S603", "S607"]
+"tools/**" = ["S404", "S603", "S607"]
+"ros2_ws/src/nomad_motor_driver/test/conftest.py" = ["S101"]
 
 [tool.ruff.lint.isort]
 # ament_flake8 I101 sorts imported names alphabetically, ignoring case and
@@ -42,3 +52,17 @@ known-third-party = [
 [tool.ruff.format]
 quote-style = "single"
 docstring-code-format = false
+
+[tool.mypy]
+python_version = "3.12"
+# Non-ROS CI jobs stay on 3.12. Ubuntu 26.04 / ROS 2 Lyrical use 3.14 in the
+# container; those jobs do not run mypy. Do not bump this until zensical,
+# mkdocs, and mypy are rechecked on 3.14.
+files = [
+    "scripts",
+    "ros2_ws/src/nomad_motor_driver/nomad_motor_driver",
+]
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+pretty = true

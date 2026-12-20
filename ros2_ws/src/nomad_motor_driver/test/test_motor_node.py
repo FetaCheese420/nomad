@@ -36,6 +36,7 @@ from rclpy.clock import ClockType
 from rclpy.exceptions import InvalidHandle
 from rclpy.executors import ExternalShutdownException
 from rclpy.parameter import Parameter
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
 
 
@@ -165,6 +166,18 @@ class TestMotorNodeValidation:
             assert len(results) == 1
             assert not results[0].successful
             assert node.get_parameter('max_duty_cycle').value == pytest.approx(0.50)
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_cmd_vel_subscription_keeps_only_the_latest_twist(self, ros_context: None) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            qos = node._cmd_vel_sub.qos_profile
+            assert isinstance(qos, QoSProfile)
+            assert qos.depth == 1
+            assert qos.reliability == ReliabilityPolicy.RELIABLE
         finally:
             node.release()
             node.destroy_node()

@@ -56,6 +56,12 @@ class TestCheckSupplyChain(unittest.TestCase):
             )
             self.assertGreater(check_supply_chain.check_actionlint_download(root), 0)
 
+    def test_sync_script_is_idempotent_on_repo(self) -> None:
+        import sync_ros_image_pin
+
+        self.assertEqual(sync_ros_image_pin.main(ROOT), 0)
+        self.assertEqual(check_supply_chain.check_image(ROOT), 0)
+
     def test_deprecated_localhost_env_fails(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)

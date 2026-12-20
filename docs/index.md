@@ -35,6 +35,7 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
   <a class="nomad-card" href="runbook/"><strong>Runbook</strong><span>Ordered stages, entry criteria, pass/fail gates, browser-local ticks.</span></a>
   <a class="nomad-card" href="quick-reference/"><strong>Quick reference</strong><span>Pin map, topics, TF, launch args, and the commands used at the bench.</span></a>
   <a class="nomad-card" href="architecture/"><strong>Architecture</strong><span>Block diagram, BOM, power budget, mass, open items.</span></a>
+  <a class="nomad-card" href="architecture/safety-case/"><strong>Safety case</strong><span>Phase 1 invariants, FMEA, and the verification matrix.</span></a>
   <a class="nomad-card" href="hardware/power-wiring/"><strong>Power and wiring</strong><span>Phase 1 vs Phase 2, common ground, LiPo safety, power order.</span></a>
   <a class="nomad-card" href="hardware/pinout-interfaces/"><strong>Pinout and interfaces</strong><span>LD19 USB-UART, MDD3A RP1 PWM, overlay and udev.</span></a>
   <a class="nomad-card" href="hardware/mounts-cad/"><strong>Mounts and CAD</strong><span>Fan-case clearance, scan plane, 0° lidar arrow, glTF preview.</span></a>

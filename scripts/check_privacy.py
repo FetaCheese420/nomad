@@ -385,9 +385,8 @@ def resolve_commit_revisions(
             raise RuntimeError(f'head commit {head!r} not found in local git history')
         head_resolved = _run_git(repo_root, 'rev-parse', head).stdout.decode().strip()
         if (
-            before_sha == ZERO_SHA
+            before_sha in (ZERO_SHA, head_resolved)
             or not _git_commit_exists(repo_root, before_sha)
-            or before_sha == head_resolved
             or not _git_is_ancestor(repo_root, before_sha, head)
         ):
             rev_args = ['rev-list', '-n', '1', head]
@@ -553,10 +552,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f'::error title=privacy::{exc}')
         return 1
 
-    for finding in file_findings:
-        _report_file_finding(finding)
-    for finding in commit_findings:
-        _report_commit_finding(finding)
+    for file_finding in file_findings:
+        _report_file_finding(file_finding)
+    for commit_finding in commit_findings:
+        _report_commit_finding(commit_finding)
 
     if file_findings or commit_findings:
         return 1
