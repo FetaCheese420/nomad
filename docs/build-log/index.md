@@ -2,10 +2,14 @@
 
 Newest entry first. Bench measurements go here. Vendor figures stay on the [architecture](../architecture/index.md) and hardware pages.
 
+## 2026-12-20
+
+- Software gates now include a static ROS parameter validator, checksum-verified `actionlint`, and `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` in CI. The Pi 5 overlay source is packaged at `hardware/overlays/pwm-4chan-pi5.dts`. `scripts/setup-pi5.sh` installs `device-tree-compiler`, compiles that overlay when `/boot/firmware/overlays` exists, drops unused `gpiod` / `python3-lgpio` packages, and runs `rosdep update` as the login user. None of that has been run on the Pi. No new bench measurement.
+
 ## 2026-12-19
 
 - Software on `main` now includes 20 kHz RP1 sysfs PWM (`nomad_motor_driver`), native C++17 `nomad_ld19_driver` (450-bin `/scan`, `/dev/ld19`), lifecycle `slam_toolbox` auto-configure/activate, `use_sim_time`, and `laser_yaw`. `scripts/setup-pi5.sh` gained `--upgrade`, PWM udev, and `ID_MM_DEVICE_IGNORE` on the LD19 rule. None of that has been run on the Pi. No new bench measurement. Chassis, MDD3A, and LD19 power are unchanged from 2026-12-17.
-- `scripts/setup-pi5.sh` still does not install the `pwm-4chan-pi5` overlay. Stage 5 remains the overlay step.
+- At that date `scripts/setup-pi5.sh` still did not install the `pwm-4chan-pi5` overlay. Stage 5 was the overlay step.
 
 ## 2026-12-17
 

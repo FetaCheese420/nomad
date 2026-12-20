@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Provision Ubuntu 26.04 LTS (Resolute) on a Raspberry Pi 5 for NOMAD.
-# Idempotent: apt installs, udev rules, group membership, rosdep init, and the
-# bashrc line can be applied again. Run as the login user; the script calls sudo.
+# Idempotent: apt installs, udev rules, group membership, rosdep init/update,
+# the PWM overlay, and the bashrc line can be applied again. Run as the login
+# user; the script calls sudo.
 set -euo pipefail
 
 RUN_UPGRADE=false
@@ -91,8 +92,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y \
   ros-lyrical-tf2-tools \
   ros-lyrical-teleop-twist-keyboard \
   ros-dev-tools \
-  python3-lgpio \
-  gpiod \
+  device-tree-compiler \
   avahi-daemon \
   iw
 
@@ -116,6 +116,61 @@ sudo udevadm trigger --subsystem-match=tty --subsystem-match=pwm
 if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
   sudo rosdep init
 fi
+# rosdep update writes the user cache. Run it as the login user, not root.
+set +u
+# /opt/ros/lyrical/setup.bash is installed by ros-lyrical-ros-base.
+# shellcheck disable=SC1091
+source /opt/ros/lyrical/setup.bash
+set -u
+rosdep update
+
+install_pwm_overlay() {
+  local dts="${ROOT}/hardware/overlays/pwm-4chan-pi5.dts"
+  local overlays="/boot/firmware/overlays"
+  local config="/boot/firmware/config.txt"
+  local compiled
+  local rewritten
+  if [[ ! -f "${dts}" ]]; then
+    echo "Missing overlay source: ${dts}" >&2
+    exit 1
+  fi
+  if [[ ! -d "${overlays}" ]]; then
+    echo "Note: ${overlays} is absent; skipping pwm-4chan-pi5.dtbo install."
+    return 0
+  fi
+  compiled="$(mktemp)"
+  dtc -@ -I dts -O dtb -o "${compiled}" "${dts}"
+  sudo install -m 0644 "${compiled}" "${overlays}/pwm-4chan-pi5.dtbo"
+  rm -f "${compiled}"
+  if [[ ! -f "${config}" ]]; then
+    echo "Note: ${config} is absent; overlay dtbo installed, enable it after boot files exist."
+    return 0
+  fi
+  if grep -qE '^[[:space:]]*dtoverlay=pwm-4chan-pi5([[:space:]]|$)' "${config}"; then
+    echo "dtoverlay=pwm-4chan-pi5 already present in ${config}"
+    return 0
+  fi
+  if grep -qE '^\[pi5\]' "${config}"; then
+    rewritten="$(mktemp)"
+    awk '
+      BEGIN { inserted = 0 }
+      {
+        print
+        if (!inserted && $0 ~ /^\[pi5\]/) {
+          print "dtoverlay=pwm-4chan-pi5"
+          inserted = 1
+        }
+      }
+    ' "${config}" > "${rewritten}"
+    sudo install -m 0644 "${rewritten}" "${config}"
+    rm -f "${rewritten}"
+  else
+    printf '\n[pi5]\ndtoverlay=pwm-4chan-pi5\n' | sudo tee -a "${config}" >/dev/null
+  fi
+  echo "Enabled dtoverlay=pwm-4chan-pi5 in ${config}. Reboot before live PWM."
+}
+
+install_pwm_overlay
 
 bashrc="${HOME}/.bashrc"
 marker="source /opt/ros/lyrical/setup.bash"
@@ -152,8 +207,10 @@ done
 
 cat <<EOF
 
-Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, python3-lgpio, gpiod, avahi-daemon, and iw.
+Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, device-tree-compiler, avahi-daemon, and iw.
 Installed udev rules for /dev/ld19 (99-ld19-lidar.rules) and RP1 sysfs PWM (99-nomad-pwm.rules).
+Compiled hardware/overlays/pwm-4chan-pi5.dts to /boot/firmware/overlays/pwm-4chan-pi5.dtbo when that overlays directory exists, and enabled dtoverlay=pwm-4chan-pi5 under [pi5] in /boot/firmware/config.txt. Reboot before live PWM.
+Ran rosdep update as ${USER}.
 nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off" when wlan0 is present.
 ${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or /sys/class/pwm/pwmchip*.
 
@@ -169,7 +226,6 @@ Confirm the LD19 adapter and build this workspace (nomad_ld19_driver is included
 
   cd ${ROOT}/ros2_ws
   source /opt/ros/lyrical/setup.bash
-  rosdep update
   rosdep install --from-paths src --ignore-src -y
   colcon build --symlink-install
   source ${ROOT}/ros2_ws/install/setup.bash

@@ -29,7 +29,7 @@ The ROB0128 motors are rated 6 V, operating 2–7.5 V. The motor pack is a 3S Li
 
 Each control cycle writes the hardware backend first and then publishes `std_msgs/Float32MultiArray` on `~/duty` (`/nomad_motor_driver/duty`). The four values are left A, left B, right A, and right B. That is the commanded duty, not a measured current. If a hardware write fails, the node forces a fail-safe stop and publishes all zeros. The SIL test reads `~/duty`.
 
-Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`) at 20 kHz (`50,000 ns` period, the MDD3A maximum) via Linux sysfs (`/sys/class/pwm/pwmchip*`) on BCM GPIOs 12, 13, 18, and 19 (channels 0–3). `pwm_chip` defaults to `-1` (auto-detects the 4-channel `raspberrypi,rp1-pwm` header controller and refuses the cooling-fan controller or mismatched chips). Overlay and udev setup are documented under [MDD3A pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions). The driver does not use `gpiod` or software PWM.
+Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`) at 20 kHz (`50,000 ns` period, the MDD3A maximum) via Linux sysfs (`/sys/class/pwm/pwmchip*`) on BCM GPIOs 12, 13, 18, and 19 (channels 0–3). `pwm_chip` defaults to `-1` (auto-detects the 4-channel `raspberrypi,rp1-pwm` header controller and refuses the cooling-fan controller or mismatched chips). Overlay source is `hardware/overlays/pwm-4chan-pi5.dts`. `scripts/setup-pi5.sh` compiles and installs it when the Pi boot overlays directory exists. udev setup is documented under [MDD3A pinout](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions). The driver does not use `gpiod` or software PWM.
 
 ## Launch arguments
 

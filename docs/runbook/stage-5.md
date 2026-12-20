@@ -74,20 +74,26 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
 
-`scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`. It did **not** install the overlay. Pack fuse open. Write the DTS from [Pinout and interfaces](../hardware/pinout-interfaces.md#pi-5-4-channel-rp1-pwm-overlay-and-udev-permissions) to `~/pwm-4chan-pi5-overlay.dts`, then:
+`scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`, compiled `hardware/overlays/pwm-4chan-pi5.dts` to `/boot/firmware/overlays/pwm-4chan-pi5.dtbo`, and enabled `dtoverlay=pwm-4chan-pi5` under `[pi5]` when those boot paths exist. Pack fuse open. Confirm the overlay is present, then reboot if this boot has not loaded it:
 
 ```bash
 cd ~/nomad
-sudo apt-get install -y device-tree-compiler
-dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo ~/pwm-4chan-pi5-overlay.dts
-sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+ls -l /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+grep -n 'pwm-4chan-pi5' /boot/firmware/config.txt
 sudo install -m 0644 udev/99-nomad-pwm.rules /etc/udev/rules.d/99-nomad-pwm.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=pwm
-grep -n 'pwm-4chan-pi5' /boot/firmware/config.txt
 ```
 
-If that grep prints nothing, add the overlay. If `[pi5]` already exists, put the line under that section. Do not append a second `[pi5]`.
+If the `.dtbo` or the `config.txt` line is missing, rebuild from the packaged source:
+
+```bash
+sudo apt-get install -y device-tree-compiler
+dtc -@ -I dts -O dtb -o /tmp/pwm-4chan-pi5.dtbo hardware/overlays/pwm-4chan-pi5.dts
+sudo install -m 0644 /tmp/pwm-4chan-pi5.dtbo /boot/firmware/overlays/pwm-4chan-pi5.dtbo
+```
+
+If the grep prints nothing, add the overlay. If `[pi5]` already exists, put the line under that section. Do not append a second `[pi5]`.
 
 ```bash
 # Only when [pi5] is absent:

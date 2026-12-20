@@ -120,10 +120,13 @@ class TestDutyCap:
         assert out.left.b == 0.0
         assert out.right.b == 0.0
 
-    def test_extreme_command_stays_finite_and_capped(self) -> None:
-        out = _reach(1.0e308, -1.0e308)
-        assert out.left == PinPair(0.5, 0.0)
-        assert out.right == PinPair(0.0, 0.0)
+    def test_extreme_command_fails_closed_to_stop(self) -> None:
+        ctrl = DriveController(max_duty_delta_per_sec=1.0e6, cmd_vel_timeout_sec=10.0)
+        ctrl.set_command(1.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        assert ctrl.step(1.0).left.a == pytest.approx(0.5)
+        ctrl.set_command(1.0e308, -1.0e308, 1.1)
+        assert ctrl.step(1.1) == _STOPPED
 
     def test_custom_cap_below_hard_limit(self) -> None:
         out = _reach(1.0, 0.0, max_duty_cycle=0.25)
@@ -334,11 +337,24 @@ class TestWatchdog:
         ctrl.step(0.0)
         assert ctrl.step(0.4).left.a == pytest.approx(0.5)
         ctrl.set_command(linear_x, angular_z, now)
-        assert ctrl.step(0.5) == _STOPPED
+        assert ctrl.step(0.4) == _STOPPED
         # Fresh valid command after stop must recover cleanly without NaN state.
         ctrl.set_command(1.0, 0.0, 0.6)
         recovered = ctrl.step(0.7)
         assert recovered.left.a == pytest.approx(0.5)
+
+    def test_absurd_finite_command_fails_closed_and_recovers(self) -> None:
+        ctrl = DriveController(max_duty_delta_per_sec=1.0, cmd_vel_timeout_sec=0.5)
+        ctrl.set_command(1.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        assert ctrl.step(0.2).left.a == pytest.approx(0.2)
+        ctrl.set_command(1.0e308, 0.0, 0.3)
+        assert ctrl.step(0.3) == _STOPPED
+        ctrl.set_command(1.0, 0.0, 0.4)
+        recovered = ctrl.step(0.5)
+        # last step was 0.3, so 0.2 s of 1.0 duty/s slew is 0.2, not a jump to 0.5
+        assert recovered.left.a == pytest.approx(0.2)
+        assert recovered.left.a < 0.5
 
     @pytest.mark.parametrize('bad_now', [math.nan, math.inf, -math.inf])
     def test_non_finite_step_now_forces_stop_and_recovers(self, bad_now: float) -> None:
