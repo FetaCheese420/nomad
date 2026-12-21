@@ -1,6 +1,6 @@
 # Software
 
-Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. They have not been built on the Pi. The image script is `scripts/setup-pi5.sh`. It has not been run on the Pi.
+Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. On 2026-12-20 the four packages built natively on the Pi in 17.7 s and 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). The image script is `scripts/setup-pi5.sh`. That Stage 3 bench run completed it on Ubuntu Server 26.04.1 LTS (kernel `7.0.0-1024-raspi aarch64`). The next gate is Stage 4 LD19 USB-UART bring-up.
 
 | Package | Role |
 | --- | --- |

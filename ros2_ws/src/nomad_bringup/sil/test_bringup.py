@@ -121,8 +121,17 @@ def _scan_problem(msg: LaserScan) -> str | None:
         return f'range window {msg.range_min}..{msg.range_max}, expected 0.02..12'
     if len(msg.ranges) != _POINTS:
         return f'{len(msg.ranges)} points, expected {_POINTS}'
+    expected_increment = msg.scan_time / float(len(msg.ranges) - 1)
+    if abs(msg.time_increment - expected_increment) > 1e-6:
+        return (
+            f'time_increment {msg.time_increment}, expected scan_time / '
+            f'(len(ranges) - 1) = {expected_increment}'
+        )
     for value in msg.ranges:
-        if value < msg.range_min or value > msg.range_max:
+        # REP-117 empty bins are +inf. Finite ranges must stay inside the window.
+        if math.isinf(value) and value > 0.0:
+            continue
+        if not math.isfinite(value) or value < msg.range_min or value > msg.range_max:
             return f'range {value} outside {msg.range_min}..{msg.range_max}'
     return None
 

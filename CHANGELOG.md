@@ -6,6 +6,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- PTY-backed `ld19_node` test covering 450-bin `/scan` publish and USB-UART reconnect after hangup.
 - Runtime LifecycleNode launch test for the bring-up configure → inactive → activate chain.
 - Privacy detectors for RFC 1918 addresses, concrete Wi-Fi SSIDs, and street or postal patterns.
 - Safety case, ADR-001 through ADR-004, pre-commit hooks, pull-request and issue templates, `SECURITY.md`, and this changelog.
@@ -27,6 +28,10 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- Stage 0 netplan templates set `auth.key-management: "psk"` so Ubuntu 26.04/`brcmfmac` does not default WPA2-PSK APs to WPA3-SAE.
+- `ld19_node` reconnects after USB-UART `POLLHUP`/`EOF` instead of calling `rclcpp::shutdown()`.
+- `publish_scan()` uses `first_ray_stamp_seconds()` instead of duplicating the first-ray stamp math.
+- Synthetic LD19 bag `time_increment` is `scan_time / 449`.
 - `scripts/setup-pi5.sh` reads the normal-boot `os_prefix` from `[all]` / `[pi5]` and ignores the Ubuntu 26.04 `[tryboot]` slot.
 - Runbook `localStorage.setItem` no longer throws in private mode or over quota.
 - Gate logs in the Actions step summary use a 4-tilde fence.

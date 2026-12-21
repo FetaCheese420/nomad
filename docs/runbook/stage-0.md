@@ -172,8 +172,8 @@ The card is finished. Site B is not needed yet; step 0.7 adds it over SSH after 
     - **Cause.** The 737 did not offer a 5 V profile the Pi will boot from.
     - **Fix.** Try the bank's USB-C port that advertises 5 V. Record the result. A missing boot is not a pass.
     - **Symptom.** Five minutes after power-on, and again after one power-cycle, the router device list has no `nomad` and step 0.6's ARP sweep shows no Raspberry Pi prefix.
-    - **Cause.** On the first board the radio stayed down until the second boot. If a second boot still shows nothing: the AP is WPA3-only or requires PMF, the SSID is 6 GHz only (the Pi 5 radio is 2.4 GHz and 5 GHz), the passphrase is wrong, or the Wi-Fi country is not DE.
-    - **Fix.** Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz, with country DE. Power off and check `network-config` on `system-boot` only if you can mount that volume without formatting it (step 0.7, optional pre-boot path). Re-flash from step 0.4 if that file is wrong. If Wi-Fi still fails, plug Ethernet from the Pi to the same router. `eth0` stays on DHCP in the seed. Find the lease and continue at step 0.6 with `ssh nomad@<pi-ip>`.
+    - **Cause.** On the first board the radio stayed down until the second boot. If a second boot still shows nothing: the AP is WPA3-only or requires PMF, the SSID is 6 GHz only (the Pi 5 radio is 2.4 GHz and 5 GHz), the passphrase is wrong, the Wi-Fi country is not DE, or netplan omitted `key-management: "psk"`. On Ubuntu 26.04, a password-only access point can make netplan/`brcmfmac` default to WPA3-SAE with `ieee80211w=1`. On a WPA2-PSK AP that becomes a 1 s EAPOL loop and DHCP drops.
+    - **Fix.** Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz, with country DE. Put `auth: { key-management: "psk", password: ... }` on every documented access point (step 0.7). Power off and check `network-config` on `system-boot` only if you can mount that volume without formatting it (step 0.7, optional pre-boot path). Re-flash from step 0.4 if that file is wrong. If Wi-Fi still fails, plug Ethernet from the Pi to the same router. `eth0` stays on DHCP in the seed. Find the lease and continue at step 0.6 with `ssh nomad@<pi-ip>`.
     - **Symptom.** The LED repeats a pattern of long flashes, then short flashes, with a pause of about two seconds.
     - **Cause.** The bootloader is reporting a fault, not a slow first boot.
     - **Fix.** Count the long flashes and the short flashes. Compare them with the [LED warning flash codes](https://www.raspberrypi.com/documentation/computers/configuration.html#led-warning-flash-codes). A green LED that merely blinks off during card activity is normal and is not one of those codes.
@@ -255,21 +255,32 @@ network:
       optional: true
       access-points:
         "SSID_B":
-          password: "SSID_B-passphrase"
+          auth:
+            key-management: "psk"
+            password: "SSID_B-passphrase"
 EOF
 sudo chmod 600 /etc/netplan/50-cloud-init.yaml /etc/netplan/60-site-b.yaml
 sudo netplan generate
 sudo netplan try
 ```
 
-Replace `SSID_B` and `SSID_B-passphrase`. `50-cloud-init.yaml` already holds `SSID_A`, `dhcp4: true`, `optional: true`, and `regulatory-domain: DE`. Netplan merges the two `wlan0` mappings, so the second file only adds an access point. Both files are root-owned and mode 600 because the passphrases are plaintext. `sudo netplan generate` prints nothing. `sudo netplan try` applies `/etc/netplan` and waits 120 seconds. The SSH session may freeze while `wlan0` reconnects. If it comes back, press Enter to keep the new file. If it does not, the timer restores the previous `/etc/netplan` and `60-site-b.yaml` is gone. Reconnect with `ssh nomad@<pi-ip>` and check:
+Replace `SSID_B` and `SSID_B-passphrase`. `50-cloud-init.yaml` already holds `SSID_A`, `dhcp4: true`, `optional: true`, and `regulatory-domain: DE`. If Imager wrote only `password` under `SSID_A`, add the same `auth` block there before `netplan generate`:
+
+```yaml
+        "SSID_A":
+          auth:
+            key-management: "psk"
+            password: "SSID_A-passphrase"
+```
+
+Netplan merges the two `wlan0` mappings, so the second file only adds an access point. Both files are root-owned and mode 600 because the passphrases are plaintext. `sudo netplan generate` prints nothing. `sudo netplan try` applies `/etc/netplan` and waits 120 seconds. The SSH session may freeze while `wlan0` reconnects. If it comes back, press Enter to keep the new file. If it does not, the timer restores the previous `/etc/netplan` and `60-site-b.yaml` is gone. Reconnect with `ssh nomad@<pi-ip>` and check:
 
 ```bash
 ls -l /etc/netplan/
-sudo grep 'ssid=' /run/netplan/wpa-wlan0.conf
+sudo grep -E 'ssid=|key_mgmt=' /run/netplan/wpa-wlan0.conf
 ```
 
-`ls` shows `60-site-b.yaml` only after Enter kept the try. The grep lists both `SSID_A` and `SSID_B`.
+`ls` shows `60-site-b.yaml` only after Enter kept the try. The grep lists both `SSID_A` and `SSID_B`, and each network has `key_mgmt=WPA-PSK`.
 
 A 64-hex PSK is optional. `wpasupplicant` is already on this image. `wpa_passphrase "SSID_B"` prompts for the passphrase and prints a `psk=` line of 64 hex characters. Put that hex string in `password` instead of the passphrase. Netplan writes 64 hex characters as a raw PSK. Either form is the network key, in a root-only file. If the rover is lost, rotate both site passphrases.
 
@@ -289,9 +300,13 @@ network:
       regulatory-domain: DE
       access-points:
         "SSID_A":
-          password: "SSID_A-passphrase"
+          auth:
+            key-management: "psk"
+            password: "SSID_A-passphrase"
         "SSID_B":
-          password: "SSID_B-passphrase"
+          auth:
+            key-management: "psk"
+            password: "SSID_B-passphrase"
 ```
 
 Physical Site B field check (decoupled from the Stage 0 gate): Stage 0 does not require physically carrying the Pi to Site B before moving on to Stage 1. Step 0.8 installs `avahi-daemon` and `iw` and verifies Site A (`iw dev wlan0 link` and `ssh nomad@nomad.local`). On the rover's first visit to Site B, run the same checks there:
@@ -311,7 +326,7 @@ ROS 2 needs no change in this repo. The workstation and the Pi share `ROS_DOMAIN
 
 !!! success "Expected result"
 
-    `ls -l /etc/netplan/` shows mode `0600` files (including `60-site-b.yaml` on the SSH path), and `sudo grep 'ssid=' /run/netplan/wpa-wlan0.conf` lists both `SSID_A` and `SSID_B`. Tick this step once the netplan configuration is confirmed and both SSIDs appear in `/run/netplan/wpa-wlan0.conf`. Step 0.8 verifies `iw dev wlan0 link` and `ssh nomad@nomad.local` at Site A; run the Site B field check above on your first visit to Site B (Stage 1 does not wait on traveling to Site B or on `ros2 topic list`).
+    `ls -l /etc/netplan/` shows mode `0600` files (including `60-site-b.yaml` on the SSH path), and `sudo grep -E 'ssid=|key_mgmt=' /run/netplan/wpa-wlan0.conf` lists both `SSID_A` and `SSID_B` with `key_mgmt=WPA-PSK`. Tick this step once the netplan configuration is confirmed and both SSIDs appear in `/run/netplan/wpa-wlan0.conf`. Step 0.8 verifies `iw dev wlan0 link` and `ssh nomad@nomad.local` at Site A; run the Site B field check above on your first visit to Site B (Stage 1 does not wait on traveling to Site B or on `ros2 topic list`).
 
 ??? failure "If this fails…"
 
@@ -322,8 +337,8 @@ ROS 2 needs no change in this repo. The workstation and the Pi share `ROS_DOMAIN
     - **Cause.** `chmod 600` was skipped. The file still holds a passphrase.
     - **Fix.** `sudo chmod 600 /etc/netplan/50-cloud-init.yaml /etc/netplan/60-site-b.yaml`, then `sudo netplan generate` again. The second run prints nothing.
     - **Symptom.** On Site A (step 0.8) or on first visit to Site B, `iw dev wlan0 link` reports `Not connected` or the wrong SSID.
-    - **Cause.** A typo in the SSID or passphrase, `regulatory-domain` missing so a 5 GHz channel stays disabled, the access point is WPA3-only or requires PMF, or the SSID is 6 GHz only. The Pi 5 radio is 2.4 GHz and 5 GHz.
-    - **Fix.** Set `regulatory-domain: DE` on `wlan0` in `/etc/netplan/50-cloud-init.yaml`. Step 0.14 checks `iw reg get`. Read `journalctl -u netplan-wpa-wlan0` and `journalctl -u systemd-networkd`. On this image netplan starts wpa_supplicant as `netplan-wpa-wlan0.service`. `journalctl -u wpa_supplicant` is empty unless a separate `wpa_supplicant.service` was enabled. Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz.
+    - **Cause.** A typo in the SSID or passphrase, `regulatory-domain` missing so a 5 GHz channel stays disabled, the access point is WPA3-only or requires PMF, the SSID is 6 GHz only, or netplan omitted `auth.key-management: "psk"`. On Ubuntu 26.04 that omission can make netplan/`brcmfmac` default to WPA3-SAE with `ieee80211w=1`, which loops EAPOL about once a second and drops DHCP on a WPA2-PSK AP. The Pi 5 radio is 2.4 GHz and 5 GHz.
+    - **Fix.** Set `regulatory-domain: DE` on `wlan0` in `/etc/netplan/50-cloud-init.yaml`. Put `auth: { key-management: "psk", password: ... }` on every access point. Step 0.14 checks `iw reg get`. Read `journalctl -u netplan-wpa-wlan0` and `journalctl -u systemd-networkd`. On this image netplan starts wpa_supplicant as `netplan-wpa-wlan0.service`. `journalctl -u wpa_supplicant` is empty unless a separate `wpa_supplicant.service` was enabled. Offer WPA2-PSK, or mixed WPA2/WPA3, on 2.4 GHz or 5 GHz. Confirm `sudo grep key_mgmt= /run/netplan/wpa-wlan0.conf` prints `WPA-PSK`.
     - **Symptom.** SSH works, and `ros2 topic list` on the workstation (after Stage 3) does not show the Pi's topics.
     - **Cause.** The access point isolates clients, the Pi is on a guest network, `ROS_DOMAIN_ID` differs between the two shells, or a firewall drops multicast. A Tailscale session is not the LAN.
     - **Fix.** Use the same LAN subnet for the workstation and the Pi. `echo "$ROS_DOMAIN_ID"` on both. An empty value is domain 0. Change it only when both sides change together. Guest Wi-Fi and client isolation are access-point settings. DDS multicast stays on the LAN. It does not cross Tailscale without extra peer configuration, and this step does not add any.
@@ -613,6 +628,7 @@ Tick this only when 0.1 through 0.15 are passed. The next stage is mechanical. P
 | `nomad.local` does not resolve on first boot | `avahi-daemon` is not on the image | Find `<pi-ip>`, SSH, then install `avahi-daemon` in step 0.8. |
 | Login banner says the supply cannot provide 5 A | Anker 737 USB cap | Expected. Do not set `usb_max_current_enable=1`. |
 | `vcgencmd get_throttled` is not `0x0` | 5 V sag or clock cap | Reseat USB-C. Do not ignore a non-zero flag. |
+| Wi-Fi associates, then EAPOL retries about once a second and DHCP drops | Netplan omitted `key-management: "psk"`; Ubuntu 26.04/`brcmfmac` defaulted to WPA3-SAE + `ieee80211w=1` on a WPA2-PSK AP | Add `auth.key-management: "psk"` on every access point (step 0.7) and confirm `key_mgmt=WPA-PSK`. |
 | `iw dev wlan0 get power_save` is `on` after reboot | Unit did not run | `systemctl status nomad-wifi-powersave-off.service`. |
 | Codename is not `resolute` | Wrong image | Reflash Ubuntu Server 26.04. Do not continue. |
 
