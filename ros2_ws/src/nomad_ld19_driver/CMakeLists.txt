@@ -12,6 +12,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
@@ -25,6 +26,7 @@ target_include_directories(ld19_protocol PUBLIC
 )
 
 add_library(ld19_driver_node STATIC
+  src/ld19_diagnostics.cpp
   src/ld19_node.cpp
 )
 target_include_directories(ld19_driver_node PUBLIC
@@ -34,6 +36,7 @@ target_include_directories(ld19_driver_node PUBLIC
 target_link_libraries(ld19_driver_node PUBLIC
   ld19_protocol
   rclcpp::rclcpp
+  ${diagnostic_msgs_TARGETS}
   ${sensor_msgs_TARGETS}
 )
 

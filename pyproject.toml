@@ -32,6 +32,7 @@ known-third-party = [
     "ament_index_python",
     "ament_pep257",
     "ament_xmllint",
+    "diagnostic_msgs",
     "geometry_msgs",
     "launch",
     "launch_ros",
@@ -61,6 +62,7 @@ python_version = "3.12"
 files = [
     "scripts",
     "ros2_ws/src/nomad_motor_driver/nomad_motor_driver",
+    "ros2_ws/src/nomad_bringup/nomad_bringup",
 ]
 ignore_missing_imports = true
 warn_unused_ignores = true

@@ -6,6 +6,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Phase-1 `/diagnostics` telemetry at 1 Hz from `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_health` in `nomad_bringup`.
 - PTY-backed `ld19_node` test covering 450-bin `/scan` publish and USB-UART reconnect after hangup.
 - Runtime LifecycleNode launch test for the bring-up configure → inactive → activate chain.
 - Privacy detectors for RFC 1918 addresses, concrete Wi-Fi SSIDs, and street or postal patterns.

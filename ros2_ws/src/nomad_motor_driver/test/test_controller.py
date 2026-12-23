@@ -368,6 +368,61 @@ class TestWatchdog:
         assert ctrl.step(2.1).left.a == pytest.approx(0.1)
 
 
+class TestDriveSnapshot:
+    """Read-only watchdog snapshot used by the 1 Hz diagnostics publisher."""
+
+    def test_idle_snapshot_is_not_watchdog_active(self) -> None:
+        snap = DriveController().snapshot(1.0)
+        assert snap.watchdog_active is False
+        assert snap.watchdog_trips == 0
+        assert math.isinf(snap.cmd_vel_age_sec)
+        assert snap.target_left == 0.0
+        assert snap.out_left == 0.0
+        assert snap.duty_capped is False
+
+    def test_fresh_command_is_not_watchdog_active(self) -> None:
+        ctrl = DriveController(max_duty_delta_per_sec=1.0e6, cmd_vel_timeout_sec=0.5)
+        ctrl.set_command(1.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        snap = ctrl.snapshot(0.1)
+        assert snap.watchdog_active is False
+        assert snap.cmd_vel_age_sec == pytest.approx(0.1)
+        assert snap.target_left == pytest.approx(0.5)
+        assert snap.duty_capped is True
+
+    def test_stale_nonzero_command_trips_watchdog_once(self) -> None:
+        ctrl = DriveController(max_duty_delta_per_sec=1.0e6, cmd_vel_timeout_sec=0.5)
+        ctrl.set_command(1.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        ctrl.step(0.5)
+        snap = ctrl.snapshot(0.5)
+        assert snap.watchdog_active is True
+        assert snap.watchdog_trips == 1
+        assert snap.out_left == 0.0
+        ctrl.step(0.6)
+        assert ctrl.snapshot(0.6).watchdog_trips == 1
+
+    def test_zero_command_timeout_stays_idle(self) -> None:
+        ctrl = DriveController(cmd_vel_timeout_sec=0.5)
+        ctrl.set_command(0.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        ctrl.step(0.6)
+        snap = ctrl.snapshot(0.6)
+        assert snap.watchdog_active is False
+        assert snap.watchdog_trips == 0
+
+    def test_snapshot_does_not_change_outputs(self) -> None:
+        ctrl = DriveController(max_duty_delta_per_sec=0.10, cmd_vel_timeout_sec=5.0)
+        ctrl.set_command(1.0, 0.0, 0.0)
+        ctrl.step(0.0)
+        before = ctrl.step(1.0)
+        snap = ctrl.snapshot(1.0)
+        after = ctrl.snapshot(1.0)
+        assert before.left.a == pytest.approx(0.10)
+        assert snap.out_left == pytest.approx(after.out_left)
+        assert snap.out_left == pytest.approx(0.10)
+
+
 class TestMdd3aMapping:
     """Signed duty to the two MDD3A inputs."""
 

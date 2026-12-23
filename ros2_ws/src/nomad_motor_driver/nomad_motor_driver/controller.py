@@ -50,6 +50,20 @@ class DriveOutput:
     right: PinPair
 
 
+@dataclass(frozen=True)
+class DriveSnapshot:
+    """Read-only drive state for the 1 Hz diagnostics publisher."""
+
+    watchdog_active: bool
+    watchdog_trips: int
+    cmd_vel_age_sec: float
+    target_left: float
+    target_right: float
+    out_left: float
+    out_right: float
+    duty_capped: bool
+
+
 def _is_finite_number(value: object) -> bool:
     return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
 
@@ -189,6 +203,9 @@ class DriveController:
         self._out_right = 0.0
         self._last_cmd_time: float | None = None
         self._last_step_time: float | None = None
+        self._last_cmd_nonzero = False
+        self._watchdog_active = False
+        self._watchdog_trips = 0
 
     def set_command(self, linear_x: float, angular_z: float, now: float) -> None:
         """Store a command. Non-finite or absurd values fail closed to a stop."""
@@ -196,9 +213,13 @@ class DriveController:
             _is_finite_number(linear_x) and _is_finite_number(angular_z) and _is_finite_number(now)
         ):
             self._force_stop()
+            self._last_cmd_nonzero = False
+            self._watchdog_active = False
             return
         if abs(float(linear_x)) > MAX_CMD_ABS or abs(float(angular_z)) > MAX_CMD_ABS:
             self._force_stop()
+            self._last_cmd_nonzero = False
+            self._watchdog_active = False
             return
         left, right = mix_skid(float(linear_x), float(angular_z))
         if self.invert_left:
@@ -212,10 +233,14 @@ class DriveController:
         self._target_left = target_left
         self._target_right = target_right
         self._last_cmd_time = float(now)
+        self._last_cmd_nonzero = target_left != 0.0 or target_right != 0.0
+        self._watchdog_active = False
 
     def stop(self) -> None:
         """Force targets and outputs immediately to zero."""
         self._force_stop()
+        self._last_cmd_nonzero = False
+        self._watchdog_active = False
 
     def step(self, now: float) -> DriveOutput:
         """Advance the ramp and the watchdog. ``now`` is seconds on a monotonic clock."""
@@ -236,6 +261,9 @@ class DriveController:
         self._last_step_time = now_sec
 
         if self._stale(now_sec):
+            if self._last_cmd_nonzero and not self._watchdog_active:
+                self._watchdog_trips += 1
+                self._watchdog_active = True
             self._force_stop()
         else:
             max_delta = self.max_duty_delta_per_sec * dt
@@ -264,6 +292,31 @@ class DriveController:
         self._target_right = 0.0
         self._out_left = 0.0
         self._out_right = 0.0
+
+    def snapshot(self, now: float) -> DriveSnapshot:
+        """Copy drive state without stepping the ramp or touching hardware."""
+        if self._last_cmd_time is None or not _is_finite_number(now):
+            age = math.inf
+        else:
+            elapsed = float(now) - self._last_cmd_time
+            age = elapsed if math.isfinite(elapsed) and elapsed >= 0.0 else math.inf
+        cap = self.max_duty_cycle
+        duty_capped = (
+            abs(self._target_left) >= cap
+            or abs(self._target_right) >= cap
+            or abs(self._out_left) >= cap
+            or abs(self._out_right) >= cap
+        )
+        return DriveSnapshot(
+            watchdog_active=self._watchdog_active,
+            watchdog_trips=self._watchdog_trips,
+            cmd_vel_age_sec=age,
+            target_left=self._target_left,
+            target_right=self._target_right,
+            out_left=self._out_left,
+            out_right=self._out_right,
+            duty_capped=duty_capped,
+        )
 
     def _pins(self) -> DriveOutput:
         return DriveOutput(map_mdd3a(self._out_left), map_mdd3a(self._out_right))

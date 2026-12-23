@@ -38,6 +38,7 @@ import time
 import unittest
 
 from ament_index_python.packages import get_package_share_directory
+from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import Twist
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess, IncludeLaunchDescription
@@ -220,6 +221,7 @@ class TestBringupSil(unittest.TestCase):
     node: Node
     scans: list[_ScanSample]
     duties: list[_DutySample]
+    diagnostics: list[DiagnosticArray]
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -228,6 +230,7 @@ class TestBringupSil(unittest.TestCase):
         cls.node = rclpy.create_node('sil_probe')
         cls.scans = []
         cls.duties = []
+        cls.diagnostics = []
 
         def on_scan(msg: LaserScan) -> None:
             cls.scans.append((time.monotonic(), msg))
@@ -235,8 +238,12 @@ class TestBringupSil(unittest.TestCase):
         def on_duty(msg: Float32MultiArray) -> None:
             cls.duties.append((time.monotonic(), [float(value) for value in msg.data]))
 
+        def on_diagnostics(msg: DiagnosticArray) -> None:
+            cls.diagnostics.append(msg)
+
         cls.node.create_subscription(LaserScan, '/scan', on_scan, _SCAN_QOS)
         cls.node.create_subscription(Float32MultiArray, _DUTY_TOPIC, on_duty, 50)
+        cls.node.create_subscription(DiagnosticArray, '/diagnostics', on_diagnostics, 10)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -277,6 +284,23 @@ class TestBringupSil(unittest.TestCase):
             _SCAN_RATE_MAX_HZ,
             f'/scan receive rate {rate:.2f} Hz is above {_SCAN_RATE_MAX_HZ:.0f} Hz',
         )
+
+    def test_diagnostics_publish_from_motor_and_health(self) -> None:
+        """Require /diagnostics from the motor driver and nomad_health."""
+        found = _spin_until(self.node, lambda: len(self.diagnostics) >= 2, 20.0)
+        self.assertTrue(found, f'/diagnostics produced {len(self.diagnostics)} messages in 20s')
+        names = {status.name for msg in self.diagnostics for status in msg.status}
+        self.assertIn('nomad_motor_driver: drive', names)
+        self.assertIn('nomad_health: pi5_host', names)
+        self.assertIn('nomad_health: tf', names)
+        blob = ' '.join(
+            f'{status.name} {status.message} '
+            + ' '.join(f'{item.key}={item.value}' for item in status.values)
+            for msg in self.diagnostics
+            for status in msg.status
+        ).lower()
+        self.assertNotIn('ssid', blob)
+        self.assertNotIn('bssid', blob)
 
     def test_tf_chain_resolves(self) -> None:
         """Require base_footprint, base_link, and laser_frame to connect."""

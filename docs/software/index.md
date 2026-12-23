@@ -7,7 +7,7 @@ Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until 
 | `nomad_description` | URDF. `base_footprint` → `base_link` → `laser_frame` (with configurable `laser_yaw`). `imu_link` is commented out. |
 | `nomad_ld19_driver` | Native ROS 2 Lyrical C++17 UART driver for the LD19 lidar. Publishes fixed-size (`450`-bin), non-overlapping `LaserScan` frames on `/scan`. |
 | `nomad_motor_driver` | `/cmd_vel` to MDD3A via 20 kHz RP1 sysfs PWM. Mixer, 50% cap, ramp, and watchdog are pure Python. |
-| `nomad_bringup` | Launch and parameter files for the description, the LD19 driver, the motor driver, and lifecycle-managed `slam_toolbox`. |
+| `nomad_bringup` | Launch and parameter files for the description, the LD19 driver, the motor driver, lifecycle-managed `slam_toolbox`, and `nomad_health`. |
 
 The LD19 driver is `nomad_ld19_driver` in `ros2_ws/src/nomad_ld19_driver/`, built with `colcon build` alongside the rest of the workspace. There is no `ldlidar_stl_ros2` dependency. The chassis is skid-steer. Track separation and sprocket radius are **TBD**, so the mixer is a normalized arcade mix, not calibrated kinematics.
 
@@ -38,7 +38,8 @@ Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`
 | `dry_run` | `true` | `nomad_motor_driver` |
 | `use_lidar` | `true` | starts `ld19_node` |
 | `use_slam` | `false` | starts lifecycle `slam_toolbox` |
-| `use_sim_time` | `false` | description, motor, lidar, slam |
+| `use_health` | `true` | starts `nomad_health` (`/diagnostics` at 1 Hz) |
+| `use_sim_time` | `false` | description, motor, lidar, slam, health |
 | `laser_yaw` | `0.0` | xacro yaw of `laser_frame` |
 
 ```bash
@@ -63,6 +64,8 @@ flowchart LR
   cmd --> pwm["nomad_motor_driver"]
   pwm --> mdd["MDD3A"]
 ```
+
+`/diagnostics` is `diagnostic_msgs/msg/DiagnosticArray` at 1 Hz from the LD19 driver, the motor driver, and `nomad_health`. Hardware IDs are `nomad/ld19`, `nomad/mdd3a`, and `nomad/pi5`. Host diagnostics publish numeric Wi-Fi RSSI in dBm and never SSID, BSSID, MAC, or IP.
 
 `/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `header.stamp` is the first ray of the scan, and `time_increment` is `scan_time / (scan_bins - 1)`. `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. Nav2 should keep `enable_stamped_cmd_vel: false` until this node grows a `TwistStamped` subscription. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
 
