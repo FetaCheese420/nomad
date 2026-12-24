@@ -35,6 +35,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Twist
 from nomad_motor_driver.controller import (
     DriveController,
@@ -58,7 +59,7 @@ from rclpy.exceptions import InvalidHandle
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
 from std_msgs.msg import Float32MultiArray
 
@@ -71,6 +72,14 @@ _ZERO_OUTPUT = DriveOutput(PinPair(0.0, 0.0), PinPair(0.0, 0.0))
 # queue of older velocities after the stall clears. RELIABLE matches the
 # default teleop and Nav2 Twist publisher. ~/duty stays depth 10.
 _CMD_VEL_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
+_DIAGNOSTICS_QOS = QoSProfile(
+    reliability=ReliabilityPolicy.RELIABLE,
+    durability=DurabilityPolicy.VOLATILE,
+    history=HistoryPolicy.KEEP_LAST,
+    depth=10,
+)
+_DRIVE_DIAGNOSTIC_NAME = 'nomad_motor_driver: drive'
+_DRIVE_HARDWARE_ID = 'nomad/mdd3a'
 
 _TRUE_STRINGS = frozenset({'1', 'true', 'yes', 'on'})
 _FALSE_STRINGS = frozenset({'0', 'false', 'no', 'off'})
@@ -105,6 +114,19 @@ def _as_int(value: object, name: str) -> int:
     return value
 
 
+def _kv(key: str, value: object) -> KeyValue:
+    """Build one diagnostic key/value pair with stable string formatting."""
+    item = KeyValue()
+    item.key = key
+    if isinstance(value, bool):
+        item.value = 'true' if value else 'false'
+    elif isinstance(value, float):
+        item.value = 'inf' if math.isinf(value) else f'{value:.6g}'
+    else:
+        item.value = str(value)
+    return item
+
+
 class MotorNode(Node):
     """ROS node that maps ``cmd_vel`` onto the MDD3A backend."""
 
@@ -116,8 +138,10 @@ class MotorNode(Node):
     ) -> None:
         super().__init__('nomad_motor_driver', parameter_overrides=parameter_overrides)
         self._duty_pub = None
+        self._diagnostics_pub = None
         self._backend: MotorBackend | None = None
         self._faulted = False
+        self._dry_run = True
         self._steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
         try:
             self._configure_and_start(sysfs_root=sysfs_root)
@@ -207,6 +231,7 @@ class MotorNode(Node):
         invert_left = _as_bool(self.get_parameter('invert_left').value)
         invert_right = _as_bool(self.get_parameter('invert_right').value)
         dry_run = _as_bool(self.get_parameter('dry_run').value)
+        self._dry_run = dry_run
 
         self._controller = DriveController(
             max_duty_cycle=max_duty,
@@ -238,8 +263,12 @@ class MotorNode(Node):
 
         self._backend.start()
         self._duty_pub = self.create_publisher(Float32MultiArray, '~/duty', 10)
+        self._diagnostics_pub = self.create_publisher(
+            DiagnosticArray, '/diagnostics', _DIAGNOSTICS_QOS
+        )
         self._cmd_vel_sub = self.create_subscription(Twist, 'cmd_vel', self._on_cmd, _CMD_VEL_QOS)
         self.create_timer(1.0 / rate_hz, self._on_timer, clock=self._steady_clock)
+        self.create_timer(1.0, self._on_diagnostics, clock=self._steady_clock)
 
         self.get_logger().info(
             f'max_duty_cycle={self._controller.max_duty_cycle:.2f} '
@@ -300,6 +329,44 @@ class MotorNode(Node):
             self._publish_duty_best_effort(_ZERO_OUTPUT)
             return
         self._publish_duty(output)
+
+    def _on_diagnostics(self) -> None:
+        """Publish a drive snapshot once per second. Does not step PWM or write hardware."""
+        if self._diagnostics_pub is None:
+            return
+        snapshot = self._controller.snapshot(self._now())
+        status = DiagnosticStatus()
+        status.name = _DRIVE_DIAGNOSTIC_NAME
+        status.hardware_id = _DRIVE_HARDWARE_ID
+        if self._faulted:
+            status.level = DiagnosticStatus.ERROR
+            status.message = 'PWM write fault; fail-safe stop latched'
+        elif snapshot.watchdog_active:
+            status.level = DiagnosticStatus.WARN
+            status.message = 'cmd_vel watchdog active'
+        else:
+            status.level = DiagnosticStatus.OK
+            status.message = (
+                'dry_run idle or driving' if self._dry_run else 'drive idle or driving'
+            )
+        status.values = [
+            _kv('watchdog_active', snapshot.watchdog_active),
+            _kv('watchdog_trips', snapshot.watchdog_trips),
+            _kv('cmd_vel_age_sec', snapshot.cmd_vel_age_sec),
+            _kv('target_left', snapshot.target_left),
+            _kv('target_right', snapshot.target_right),
+            _kv('out_left', snapshot.out_left),
+            _kv('out_right', snapshot.out_right),
+            _kv('duty_capped', snapshot.duty_capped),
+            _kv('dry_run', self._dry_run),
+            _kv('faulted', self._faulted),
+            _kv('max_duty_cycle', self._controller.max_duty_cycle),
+            _kv('max_duty_delta_per_sec', self._controller.max_duty_delta_per_sec),
+        ]
+        array = DiagnosticArray()
+        array.header.stamp = self.get_clock().now().to_msg()
+        array.status = [status]
+        self._diagnostics_pub.publish(array)
 
     def release(self) -> None:
         """Stop hardware outputs first, then publish zero duty if ROS is still active."""

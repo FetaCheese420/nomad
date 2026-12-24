@@ -26,6 +26,7 @@ from collections.abc import Iterator
 import math
 from pathlib import Path
 
+from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
 from nomad_motor_driver import motor_node
 from nomad_motor_driver.motor_node import _as_bool, main, MotorNode
@@ -36,7 +37,7 @@ from rclpy.clock import ClockType
 from rclpy.exceptions import InvalidHandle
 from rclpy.executors import ExternalShutdownException
 from rclpy.parameter import Parameter
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
 
 
@@ -436,3 +437,116 @@ class TestMotorNodeRuntimeAndShutdown:
         main([])
         assert released == [True]
         assert not rclpy.ok()
+
+
+def _diag_map(status: object) -> dict[str, str]:
+    return {item.key: item.value for item in status.values}  # type: ignore[attr-defined]
+
+
+class TestMotorNodeDiagnostics:
+    """1 Hz /diagnostics publisher stays off the 50 Hz PWM step path."""
+
+    def test_diagnostics_qos_and_idle_ok(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            qos = node._diagnostics_pub.qos_profile
+            assert qos.depth == 10
+            assert qos.reliability == ReliabilityPolicy.RELIABLE
+            assert qos.durability == DurabilityPolicy.VOLATILE
+            assert qos.history == HistoryPolicy.KEEP_LAST
+            published: list[object] = []
+            monkeypatch.setattr(node._diagnostics_pub, 'publish', published.append)
+            node._on_diagnostics()
+            assert published
+            status = published[-1].status[0]  # type: ignore[attr-defined]
+            assert status.name == 'nomad_motor_driver: drive'
+            assert status.hardware_id == 'nomad/mdd3a'
+            assert status.level == DiagnosticStatus.OK
+            assert 'dry_run' in status.message
+            values = _diag_map(status)
+            assert values['dry_run'] == 'true'
+            assert values['faulted'] == 'false'
+            assert values['watchdog_active'] == 'false'
+            assert values['max_duty_cycle'] == '0.5'
+            assert values['max_duty_delta_per_sec'] == '0.5'
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_stale_nonzero_cmd_is_warn(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            published: list[object] = []
+            monkeypatch.setattr(node._diagnostics_pub, 'publish', published.append)
+            twist = Twist()
+            twist.linear.x = 1.0
+            node._on_cmd(twist)
+            node._on_timer()
+            node._controller._last_cmd_time = node._now() - 1.0
+            node._on_timer()
+            node._on_diagnostics()
+            status = published[-1].status[0]  # type: ignore[attr-defined]
+            assert status.level == DiagnosticStatus.WARN
+            assert _diag_map(status)['watchdog_active'] == 'true'
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_write_fault_is_error(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+            published: list[object] = []
+            monkeypatch.setattr(node._diagnostics_pub, 'publish', published.append)
+
+            def _failing_write(output: object) -> None:
+                del output
+                raise OSError('simulated sysfs failure')
+
+            monkeypatch.setattr(node._backend, 'write', _failing_write)
+            node._on_timer()
+            node._on_diagnostics()
+            status = published[-1].status[0]  # type: ignore[attr-defined]
+            assert status.level == DiagnosticStatus.ERROR
+            assert _diag_map(status)['faulted'] == 'true'
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_diagnostics_timer_does_not_write_pwm(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+            writes = {'count': 0}
+            orig_write = node._backend.write
+
+            def _tracked_write(output: object) -> None:
+                writes['count'] += 1
+                orig_write(output)  # type: ignore[arg-type]
+
+            monkeypatch.setattr(node._backend, 'write', _tracked_write)
+            node._on_diagnostics()
+            assert writes['count'] == 0
+        finally:
+            node.release()
+            node.destroy_node()

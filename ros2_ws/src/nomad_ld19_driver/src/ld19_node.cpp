@@ -29,6 +29,10 @@
 #include <thread>
 #include <vector>
 
+#include "diagnostic_msgs/msg/diagnostic_array.hpp"
+#include "diagnostic_msgs/msg/diagnostic_status.hpp"
+#include "diagnostic_msgs/msg/key_value.hpp"
+#include "nomad_ld19_driver/ld19_diagnostics.hpp"
 #include "nomad_ld19_driver/ld19_protocol.hpp"
 #include "nomad_ld19_driver/serial_port.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -46,7 +50,26 @@ constexpr int kMinTimeoutMs = 100;
 constexpr int kMaxTimeoutMs = 30000;
 constexpr int kReconnectIntervalMs = 500;
 
+rclcpp::QoS diagnostics_qos()
+{
+  return rclcpp::QoS(rclcpp::KeepLast(10)).reliable().durability_volatile();
+}
+
+diagnostic_msgs::msg::KeyValue kv(const std::string & key, const std::string & value)
+{
+  diagnostic_msgs::msg::KeyValue item;
+  item.key = key;
+  item.value = value;
+  return item;
+}
+
 }  // namespace
+
+int64_t Ld19Node::steady_now_ns()
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 Ld19Node::Ld19Node(const rclcpp::NodeOptions & options)
 : Node("nomad_ld19_driver", options)
@@ -60,6 +83,7 @@ Ld19Node::Ld19Node(const rclcpp::NodeOptions & options)
 
   ScanConfig config;
   config.scan_bins = static_cast<int>(this->declare_parameter<int64_t>("scan_bins", 450));
+  scan_bins_ = config.scan_bins;
   config.range_min = static_cast<float>(this->declare_parameter<double>("range_min", 0.02));
   config.range_max = static_cast<float>(this->declare_parameter<double>("range_max", 12.0));
   config.counterclockwise = this->declare_parameter<bool>("counterclockwise", true);
@@ -91,9 +115,16 @@ Ld19Node::Ld19Node(const rclcpp::NodeOptions & options)
   if (!serial_.open(port_name_, baudrate_, &serial_error)) {
     throw std::runtime_error(serial_error);
   }
+  serial_open_.store(true, std::memory_order_relaxed);
+  last_scan_steady_ns_.store(steady_now_ns(), std::memory_order_relaxed);
 
   scan_pub_ = this->create_publisher<sensor_msgs::msg::LaserScan>(
     topic_name_, rclcpp::SensorDataQoS());
+  diagnostics_pub_ = this->create_publisher<diagnostic_msgs::msg::DiagnosticArray>(
+    "/diagnostics", diagnostics_qos());
+  diagnostics_timer_ = this->create_wall_timer(
+    std::chrono::seconds(1),
+    [this]() {publish_diagnostics();});
 
   RCLCPP_INFO(
     this->get_logger(),
@@ -121,6 +152,7 @@ void Ld19Node::stop()
     reader_thread_.join();
   }
   serial_.close();
+  serial_open_.store(false, std::memory_order_relaxed);
 }
 
 void Ld19Node::publish_scan(const CompletedScan & scan)
@@ -145,6 +177,78 @@ void Ld19Node::publish_scan(const CompletedScan & scan)
   scan_pub_->publish(msg);
 }
 
+void Ld19Node::note_parser_counters()
+{
+  valid_packets_.store(
+    parser_valid_base_ + static_cast<uint64_t>(parser_.valid_packets()),
+    std::memory_order_relaxed);
+  crc_errors_.store(
+    parser_crc_base_ + static_cast<uint64_t>(parser_.crc_errors()),
+    std::memory_order_relaxed);
+  resync_bytes_.store(
+    parser_resync_base_ + static_cast<uint64_t>(parser_.resync_bytes()),
+    std::memory_order_relaxed);
+}
+
+void Ld19Node::reset_stream_preserving_counters()
+{
+  parser_valid_base_ += static_cast<uint64_t>(parser_.valid_packets());
+  parser_crc_base_ += static_cast<uint64_t>(parser_.crc_errors());
+  parser_resync_base_ += static_cast<uint64_t>(parser_.resync_bytes());
+  parser_.reset();
+  accumulator_->reset();
+  note_parser_counters();
+}
+
+LidarDiagnosticsSnapshot Ld19Node::snapshot_diagnostics() const
+{
+  LidarDiagnosticsSnapshot snapshot;
+  snapshot.serial_open = serial_open_.load(std::memory_order_relaxed);
+  snapshot.scan_hz = scan_hz_.load(std::memory_order_relaxed);
+  snapshot.scan_bins = scan_bins_;
+  snapshot.valid_points = valid_points_.load(std::memory_order_relaxed);
+  const int64_t last_ns = last_scan_steady_ns_.load(std::memory_order_relaxed);
+  const int64_t now_ns = steady_now_ns();
+  snapshot.last_scan_age_ms = (now_ns > last_ns) ? ((now_ns - last_ns) / 1000000) : 0;
+  snapshot.valid_packets = valid_packets_.load(std::memory_order_relaxed);
+  snapshot.crc_errors = crc_errors_.load(std::memory_order_relaxed);
+  snapshot.resync_bytes = resync_bytes_.load(std::memory_order_relaxed);
+  snapshot.reconnect_count = reconnect_count_.load(std::memory_order_relaxed);
+  snapshot.timeout_count = timeout_count_.load(std::memory_order_relaxed);
+  return snapshot;
+}
+
+void Ld19Node::publish_diagnostics()
+{
+  const LidarDiagnosticsSnapshot snapshot = snapshot_diagnostics();
+  const LidarDiagnosticsLevel evaluated = evaluate_lidar_diagnostics(
+    snapshot, serial_timeout_ms_, last_published_crc_errors_);
+  last_published_crc_errors_ = snapshot.crc_errors;
+
+  diagnostic_msgs::msg::DiagnosticStatus status;
+  status.level = evaluated.level;
+  status.name = kLidarDiagnosticName;
+  status.message = evaluated.message;
+  status.hardware_id = kLidarHardwareId;
+  status.values = {
+    kv("serial_open", snapshot.serial_open ? "true" : "false"),
+    kv("scan_hz", std::to_string(snapshot.scan_hz)),
+    kv("scan_bins", std::to_string(snapshot.scan_bins)),
+    kv("valid_points", std::to_string(snapshot.valid_points)),
+    kv("last_scan_age_ms", std::to_string(snapshot.last_scan_age_ms)),
+    kv("valid_packets", std::to_string(snapshot.valid_packets)),
+    kv("crc_errors", std::to_string(snapshot.crc_errors)),
+    kv("resync_bytes", std::to_string(snapshot.resync_bytes)),
+    kv("reconnect_count", std::to_string(snapshot.reconnect_count)),
+    kv("timeout_count", std::to_string(snapshot.timeout_count)),
+  };
+
+  diagnostic_msgs::msg::DiagnosticArray array;
+  array.header.stamp = this->now();
+  array.status.push_back(status);
+  diagnostics_pub_->publish(array);
+}
+
 void Ld19Node::sleep_interruptible_ms(int duration_ms)
 {
   int remaining_ms = duration_ms;
@@ -160,8 +264,9 @@ bool Ld19Node::wait_for_reconnect()
   while (!stop_requested_.load() && rclcpp::ok()) {
     std::string error;
     if (serial_.open(port_name_, baudrate_, &error)) {
-      parser_.reset();
-      accumulator_->reset();
+      reset_stream_preserving_counters();
+      serial_open_.store(true, std::memory_order_relaxed);
+      reconnect_count_.fetch_add(1U, std::memory_order_relaxed);
       RCLCPP_INFO(
         this->get_logger(),
         "LD19 serial reconnected on %s",
@@ -194,6 +299,7 @@ void Ld19Node::reader_loop()
 
   while (!stop_requested_.load() && rclcpp::ok()) {
     if (!serial_.is_open()) {
+      serial_open_.store(false, std::memory_order_relaxed);
       if (!wait_for_reconnect()) {
         break;
       }
@@ -218,8 +324,8 @@ void Ld19Node::reader_loop()
         error.c_str(),
         kReconnectIntervalMs);
       serial_.close();
-      parser_.reset();
-      accumulator_->reset();
+      serial_open_.store(false, std::memory_order_relaxed);
+      reset_stream_preserving_counters();
       last_scan_time = std::chrono::steady_clock::now();
       continue;
     }
@@ -227,18 +333,28 @@ void Ld19Node::reader_loop()
     if (bytes_read > 0) {
       packets.clear();
       parser_.feed(chunk.data(), static_cast<std::size_t>(bytes_read), &packets);
+      note_parser_counters();
       for (const Ld19Packet & packet : packets) {
         scans.clear();
         accumulator_->add_packet(packet, &scans);
         for (const CompletedScan & scan : scans) {
           publish_scan(scan);
           last_scan_time = std::chrono::steady_clock::now();
+          last_scan_steady_ns_.store(steady_now_ns(), std::memory_order_relaxed);
+          scan_hz_.store(scan.scan_frequency_hz, std::memory_order_relaxed);
+          valid_points_.store(
+            static_cast<uint64_t>(scan.valid_points), std::memory_order_relaxed);
+          timeout_latched_ = false;
         }
       }
     }
 
     const auto now = std::chrono::steady_clock::now();
     if ((now - last_scan_time) >= timeout_duration) {
+      if (!timeout_latched_) {
+        timeout_count_.fetch_add(1U, std::memory_order_relaxed);
+        timeout_latched_ = true;
+      }
       RCLCPP_WARN_THROTTLE(
         this->get_logger(),
         *this->get_clock(),

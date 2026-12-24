@@ -28,6 +28,7 @@ setup(
     entry_points={
         'console_scripts': [
             'lifecycle_probe = nomad_bringup.lifecycle_probe:main',
+            'nomad_health = nomad_bringup.health_node:main',
         ],
     },
 )

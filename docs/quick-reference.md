@@ -23,6 +23,7 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | `dry_run` | `true` | Publish `/nomad_motor_driver/duty`. Do not open `/sys/class/pwm`. |
 | `use_lidar` | `true` | Start `nomad_ld19_driver` on `/dev/ld19`. |
 | `use_slam` | `false` | Start lifecycle `slam_toolbox`. Needs `odom` → `base_footprint`. |
+| `use_health` | `true` | Start `nomad_health` and publish `/diagnostics` at 1 Hz. |
 | `use_sim_time` | `false` | Use `/clock`. Set true only when a bag or simulator publishes `/clock`. |
 | `laser_yaw` | `0.0` | Yaw of `laser_frame` relative to `base_link`, radians, CCW positive. |
 
@@ -35,6 +36,7 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | `/scan` | `sensor_msgs/msg/LaserScan` | `nomad_ld19_driver` (`laser_frame`, 450 bins) |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | teleop, later Nav2 (`enable_stamped_cmd_vel: false`) |
 | `/nomad_motor_driver/duty` | `std_msgs/msg/Float32MultiArray` | left A, left B, right A, right B |
+| `/diagnostics` | `diagnostic_msgs/msg/DiagnosticArray` | LD19, MDD3A, and Pi 5 health at 1 Hz each |
 | `/map` | `nav_msgs/msg/OccupancyGrid` | `slam_toolbox` when active |
 | `/tf`, `/tf_static` | TF | slam, laser odometry, `robot_state_publisher` |
 
@@ -109,6 +111,8 @@ ls -l /dev/ld19
 ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
 ros2 topic hz /scan
 ros2 topic echo /scan --once --field header
+ros2 topic hz /diagnostics
+ros2 topic echo /diagnostics --once
 
 # Motors, tracks raised
 ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=false use_slam:=false

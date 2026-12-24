@@ -50,6 +50,38 @@ def _install_fake_ros_modules() -> None:
         data: list[float] = field(default_factory=list)
 
     @dataclass
+    class _KeyValue:
+        key: str = ''
+        value: str = ''
+
+    class _DiagnosticStatus:
+        """Minimal diagnostic_msgs/DiagnosticStatus shim."""
+
+        OK = 0
+        WARN = 1
+        ERROR = 2
+        STALE = 3
+
+        def __init__(self) -> None:
+            self.level = 0
+            self.name = ''
+            self.message = ''
+            self.hardware_id = ''
+            self.values: list[_KeyValue] = []
+
+    @dataclass
+    class _Header:
+        stamp: object = None
+        frame_id: str = ''
+
+    class _DiagnosticArray:
+        """Minimal diagnostic_msgs/DiagnosticArray shim."""
+
+        def __init__(self) -> None:
+            self.header = _Header()
+            self.status: list[_DiagnosticStatus] = []
+
+    @dataclass
     class _ParameterDescriptor:
         name: str = ''
         description: str = ''
@@ -79,10 +111,17 @@ def _install_fake_ros_modules() -> None:
         def clock_type(self) -> _ClockType:
             return self._clock_type
 
-        def now(self) -> _Time:
+        def now(self) -> _TimeWithMsg:
             if self._clock_type == _ClockType.STEADY_TIME:
-                return _Time(nanoseconds=time.monotonic_ns())
-            return _Time(nanoseconds=time.time_ns())
+                return _TimeWithMsg(nanoseconds=time.monotonic_ns())
+            return _TimeWithMsg(nanoseconds=time.time_ns())
+
+    @dataclass(frozen=True)
+    class _TimeWithMsg:
+        nanoseconds: int
+
+        def to_msg(self) -> object:
+            return self.nanoseconds
 
     class _ParameterType(Enum):
         NOT_SET = 0
@@ -129,10 +168,20 @@ def _install_fake_ros_modules() -> None:
         BEST_EFFORT = 1
         RELIABLE = 2
 
+    class _DurabilityPolicy(Enum):
+        VOLATILE = 1
+        TRANSIENT_LOCAL = 2
+
+    class _HistoryPolicy(Enum):
+        KEEP_LAST = 1
+        KEEP_ALL = 2
+
     @dataclass
     class _QoSProfile:
         depth: int = 10
         reliability: _ReliabilityPolicy = _ReliabilityPolicy.RELIABLE
+        durability: _DurabilityPolicy = _DurabilityPolicy.VOLATILE
+        history: _HistoryPolicy = _HistoryPolicy.KEEP_LAST
 
     class _FakeLogger:
         """Minimal rclpy logger shim."""
@@ -258,6 +307,9 @@ def _install_fake_ros_modules() -> None:
         def get_clock(self) -> _Clock:
             return self._clock
 
+        def get_name(self) -> str:
+            return self._name
+
         def get_logger(self) -> _FakeLogger:
             return self._logger
 
@@ -326,6 +378,16 @@ def _install_fake_ros_modules() -> None:
     std_msg = _make_module('std_msgs.msg', {'Float32MultiArray': _Float32MultiArray})
     _make_module('std_msgs', {'msg': std_msg})
 
+    diag_msg = _make_module(
+        'diagnostic_msgs.msg',
+        {
+            'DiagnosticArray': _DiagnosticArray,
+            'DiagnosticStatus': _DiagnosticStatus,
+            'KeyValue': _KeyValue,
+        },
+    )
+    _make_module('diagnostic_msgs', {'msg': diag_msg})
+
     rcl_if_msg = _make_module(
         'rcl_interfaces.msg',
         {
@@ -349,7 +411,12 @@ def _install_fake_ros_modules() -> None:
     sub_mod = _make_module('rclpy.subscription', {'RCLError': _RCLError})
     qos_mod = _make_module(
         'rclpy.qos',
-        {'QoSProfile': _QoSProfile, 'ReliabilityPolicy': _ReliabilityPolicy},
+        {
+            'QoSProfile': _QoSProfile,
+            'ReliabilityPolicy': _ReliabilityPolicy,
+            'DurabilityPolicy': _DurabilityPolicy,
+            'HistoryPolicy': _HistoryPolicy,
+        },
     )
     _make_module(
         'rclpy',

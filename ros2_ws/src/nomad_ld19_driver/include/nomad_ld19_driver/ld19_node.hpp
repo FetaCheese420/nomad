@@ -22,10 +22,13 @@
 #define NOMAD_LD19_DRIVER__LD19_NODE_HPP_
 
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <thread>
 
+#include "diagnostic_msgs/msg/diagnostic_array.hpp"
+#include "nomad_ld19_driver/ld19_diagnostics.hpp"
 #include "nomad_ld19_driver/ld19_protocol.hpp"
 #include "nomad_ld19_driver/serial_port.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -44,22 +47,48 @@ public:
 
 private:
   void publish_scan(const CompletedScan & scan);
+  void publish_diagnostics();
+  LidarDiagnosticsSnapshot snapshot_diagnostics() const;
   void reader_loop();
   bool wait_for_reconnect();
   void sleep_interruptible_ms(int duration_ms);
+  void note_parser_counters();
+  void reset_stream_preserving_counters();
+  static int64_t steady_now_ns();
 
   std::string port_name_;
   int baudrate_ = 230400;
   std::string frame_id_;
   std::string topic_name_;
   int serial_timeout_ms_ = 1000;
+  int scan_bins_ = 450;
 
   SerialPort serial_;
   PacketStreamParser parser_;
   std::unique_ptr<ScanAccumulator> accumulator_;
   rclcpp::Publisher<sensor_msgs::msg::LaserScan>::SharedPtr scan_pub_;
+  rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostics_pub_;
+  rclcpp::TimerBase::SharedPtr diagnostics_timer_;
   std::atomic<bool> stop_requested_{false};
   std::thread reader_thread_;
+
+  // UART reader thread writes these; the 1 Hz diagnostics timer only reads them.
+  std::atomic<bool> serial_open_{false};
+  std::atomic<double> scan_hz_{0.0};
+  std::atomic<uint64_t> valid_points_{0U};
+  std::atomic<int64_t> last_scan_steady_ns_{0};
+  std::atomic<uint64_t> valid_packets_{0U};
+  std::atomic<uint64_t> crc_errors_{0U};
+  std::atomic<uint64_t> resync_bytes_{0U};
+  std::atomic<uint64_t> reconnect_count_{0U};
+  std::atomic<uint64_t> timeout_count_{0U};
+
+  // Reader-thread-only bases so parser.reset() does not drop lifetime totals.
+  uint64_t parser_valid_base_ = 0U;
+  uint64_t parser_crc_base_ = 0U;
+  uint64_t parser_resync_base_ = 0U;
+  bool timeout_latched_ = false;
+  uint64_t last_published_crc_errors_ = 0U;
 };
 
 }  // namespace nomad_ld19_driver

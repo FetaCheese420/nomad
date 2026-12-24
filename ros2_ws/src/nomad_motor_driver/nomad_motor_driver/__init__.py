@@ -24,6 +24,7 @@
 from nomad_motor_driver.controller import (
     DriveController,
     DriveOutput,
+    DriveSnapshot,
     map_mdd3a,
     mix_skid,
     PinPair,
@@ -32,6 +33,7 @@ from nomad_motor_driver.controller import (
 __all__ = [
     'DriveController',
     'DriveOutput',
+    'DriveSnapshot',
     'PinPair',
     'map_mdd3a',
     'mix_skid',

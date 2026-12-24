@@ -85,6 +85,7 @@ def generate_launch_description() -> LaunchDescription:
     dry_run = LaunchConfiguration('dry_run')
     use_lidar = LaunchConfiguration('use_lidar')
     use_slam = LaunchConfiguration('use_slam')
+    use_health = LaunchConfiguration('use_health')
     use_sim_time = LaunchConfiguration('use_sim_time')
     laser_yaw = LaunchConfiguration('laser_yaw')
     use_sim_time_bool = ParameterValue(use_sim_time, value_type=bool)
@@ -129,6 +130,11 @@ def generate_launch_description() -> LaunchDescription:
                 description='Start slam_toolbox. Needs a publisher of odom to base_footprint.',
             ),
             DeclareLaunchArgument(
+                'use_health',
+                default_value='true',
+                description='Start nomad_health to publish /diagnostics at 1 Hz.',
+            ),
+            DeclareLaunchArgument(
                 'use_sim_time',
                 default_value='false',
                 description='Use simulation (/clock) time.',
@@ -169,6 +175,19 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[
                     os.path.join(bringup, 'config', 'ld19.yaml'),
                     {'use_sim_time': use_sim_time_bool},
+                ],
+            ),
+            Node(
+                package='nomad_bringup',
+                executable='nomad_health',
+                name='nomad_health',
+                output='screen',
+                condition=IfCondition(use_health),
+                parameters=[
+                    {
+                        'use_slam': ParameterValue(use_slam, value_type=bool),
+                        'use_sim_time': use_sim_time_bool,
+                    },
                 ],
             ),
             slam_node,

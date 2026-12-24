@@ -9,10 +9,12 @@
 
   <!-- Lyrical rosdep has no ament_python key. The build type is the export below. -->
   <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>lifecycle_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <exec_depend>nomad_description</exec_depend>
   <exec_depend>nomad_ld19_driver</exec_depend>
   <exec_depend>nomad_motor_driver</exec_depend>
