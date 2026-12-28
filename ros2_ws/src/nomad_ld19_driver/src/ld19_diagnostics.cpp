@@ -48,17 +48,16 @@ LidarDiagnosticsLevel evaluate_lidar_diagnostics(
     snapshot.scan_hz >= kLidarScanHzMin &&
     snapshot.scan_hz <= kLidarScanHzMax;
   const bool crc_increased = snapshot.crc_errors > previous_crc_errors;
-  const bool recovered = snapshot.reconnect_count > 0U;
-  if (!scan_hz_ok || snapshot.valid_points == 0U || crc_increased || recovered) {
+  // reconnect_count is a lifetime total published as a key-value. A past
+  // reconnect must not keep a healthy stream at WARN.
+  if (!scan_hz_ok || snapshot.valid_points == 0U || crc_increased) {
     result.level = diagnostic_msgs::msg::DiagnosticStatus::WARN;
     if (!scan_hz_ok) {
       result.message = "scan_hz out of range";
     } else if (snapshot.valid_points == 0U) {
       result.message = "no valid points";
-    } else if (crc_increased) {
-      result.message = "crc errors increased";
     } else {
-      result.message = "recovered after reconnect";
+      result.message = "crc errors increased";
     }
     return result;
   }
