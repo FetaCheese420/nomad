@@ -56,6 +56,7 @@ struct LidarDiagnosticsLevel
 
 // previous_crc_errors is the crc_errors value from the last 1 Hz publish.
 // The first interval compares against 0.
+// reconnect_count is historical telemetry and does not affect the level.
 LidarDiagnosticsLevel evaluate_lidar_diagnostics(
   const LidarDiagnosticsSnapshot & snapshot,
   int serial_timeout_ms,

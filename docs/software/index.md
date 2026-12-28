@@ -67,6 +67,8 @@ flowchart LR
 
 `/diagnostics` is `diagnostic_msgs/msg/DiagnosticArray` at 1 Hz from the LD19 driver, the motor driver, and `nomad_health`. Hardware IDs are `nomad/ld19`, `nomad/mdd3a`, and `nomad/pi5`. Host diagnostics publish numeric Wi-Fi RSSI in dBm and never SSID, BSSID, MAC, or IP.
 
+The LD19 status is ERROR while the serial port is closed or the last scan is older than `serial_timeout_ms`. It is WARN when `scan_hz` is outside 8–12 Hz, the latest scan has no valid points, or `crc_errors` increased since the previous publish. A healthy stream is OK, including after a reconnect. `reconnect_count` and `timeout_count` stay lifetime key-values, so a disconnect, a failed reopen, or repeated flapping remains visible in the counters even after the level returns to OK.
+
 `/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `header.stamp` is the first ray of the scan, and `time_increment` is `scan_time / (scan_bins - 1)`. `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. Nav2 should keep `enable_stamped_cmd_vel: false` until this node grows a `TwistStamped` subscription. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
 
 ## TF tree

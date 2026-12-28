@@ -244,7 +244,7 @@ TEST(Ld19DiagnosticsTest, ErrorWhenSerialClosedOrScanTimedOut)
     diagnostic_msgs::msg::DiagnosticStatus::ERROR);
 }
 
-TEST(Ld19DiagnosticsTest, WarnOnRatePointsCrcAndReconnect)
+TEST(Ld19DiagnosticsTest, WarnOnRatePointsAndCrc)
 {
   auto slow = healthy_lidar_snapshot();
   slow.scan_hz = 7.9;
@@ -263,12 +263,38 @@ TEST(Ld19DiagnosticsTest, WarnOnRatePointsCrcAndReconnect)
   EXPECT_EQ(
     evaluate_lidar_diagnostics(crc, 1000, 1U).level,
     diagnostic_msgs::msg::DiagnosticStatus::WARN);
+}
 
+TEST(Ld19DiagnosticsTest, OkWhenStreamingAfterReconnect)
+{
   auto recovered = healthy_lidar_snapshot();
   recovered.reconnect_count = 1U;
+  const auto result = evaluate_lidar_diagnostics(recovered, 1000, 0U);
+  EXPECT_EQ(result.level, diagnostic_msgs::msg::DiagnosticStatus::OK);
+  EXPECT_EQ(result.message, "lidar streaming");
+
+  auto flapped = healthy_lidar_snapshot();
+  flapped.reconnect_count = 4U;
   EXPECT_EQ(
-    evaluate_lidar_diagnostics(recovered, 1000, 0U).level,
-    diagnostic_msgs::msg::DiagnosticStatus::WARN);
+    evaluate_lidar_diagnostics(flapped, 1000, 0U).level,
+    diagnostic_msgs::msg::DiagnosticStatus::OK);
+}
+
+TEST(Ld19DiagnosticsTest, ErrorStillWinsAfterReconnectWhenUnhealthy)
+{
+  auto closed = healthy_lidar_snapshot();
+  closed.serial_open = false;
+  closed.reconnect_count = 2U;
+  EXPECT_EQ(
+    evaluate_lidar_diagnostics(closed, 1000, 0U).level,
+    diagnostic_msgs::msg::DiagnosticStatus::ERROR);
+
+  auto stale = healthy_lidar_snapshot();
+  stale.last_scan_age_ms = 1000;
+  stale.reconnect_count = 2U;
+  EXPECT_EQ(
+    evaluate_lidar_diagnostics(stale, 1000, 0U).level,
+    diagnostic_msgs::msg::DiagnosticStatus::ERROR);
 }
 
 TEST(Ld19NodeTest, PtyPublishesScanAndReconnectsAfterHangup)
@@ -458,12 +484,139 @@ TEST(Ld19NodeTest, PtyPublishesDiagnosticsAndTracksReconnect)
   std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   pty.write_all(wire);
   ASSERT_TRUE(wait_for_level(
-      diagnostic_msgs::msg::DiagnosticStatus::WARN, std::chrono::milliseconds(5000)));
+      diagnostic_msgs::msg::DiagnosticStatus::OK, std::chrono::milliseconds(5000)));
   {
     std::lock_guard<std::mutex> lock(diag_mutex);
     ASSERT_TRUE(latest);
     EXPECT_EQ(latest->hardware_id, kLidarHardwareId);
-    EXPECT_NE(diagnostic_value(*latest, "reconnect_count"), "0");
+    EXPECT_EQ(latest->message, "lidar streaming");
+    EXPECT_EQ(diagnostic_value(*latest, "reconnect_count"), "1");
+  }
+
+  // Keep streaming past one diagnostic period so a healthy reconnect cannot
+  // fall back to a latched WARN.
+  const auto hold_until =
+    std::chrono::steady_clock::now() + std::chrono::milliseconds(2200);
+  while (std::chrono::steady_clock::now() < hold_until) {
+    pty.write_all(revolution_bytes(2));
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+  }
+  {
+    std::lock_guard<std::mutex> lock(diag_mutex);
+    ASSERT_TRUE(latest);
+    EXPECT_EQ(latest->level, diagnostic_msgs::msg::DiagnosticStatus::OK);
+    EXPECT_EQ(diagnostic_value(*latest, "reconnect_count"), "1");
+  }
+
+  pty.close_master();
+  ASSERT_TRUE(wait_for_level(
+      diagnostic_msgs::msg::DiagnosticStatus::ERROR, std::chrono::milliseconds(4000)));
+
+  pty.reopen();
+  std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+  pty.write_all(wire);
+  ASSERT_TRUE(wait_for_level(
+      diagnostic_msgs::msg::DiagnosticStatus::OK, std::chrono::milliseconds(5000)));
+  {
+    std::lock_guard<std::mutex> lock(diag_mutex);
+    ASSERT_TRUE(latest);
+    EXPECT_EQ(latest->level, diagnostic_msgs::msg::DiagnosticStatus::OK);
+    EXPECT_EQ(diagnostic_value(*latest, "reconnect_count"), "2");
+  }
+
+  driver->stop();
+}
+
+TEST(Ld19NodeTest, PtyDiagnosticsStayErrorWhileReconnectFails)
+{
+  RclcppGuard guard;
+  PtyLink pty;
+
+  rclcpp::NodeOptions options;
+  options.parameter_overrides({
+    rclcpp::Parameter("port_name", pty.path()),
+    rclcpp::Parameter("topic_name", "scan_pty_diag_fail"),
+    rclcpp::Parameter("serial_timeout_ms", 1000),
+  });
+  auto driver = std::make_shared<Ld19Node>(options);
+
+  auto probe = std::make_shared<rclcpp::Node>("ld19_diag_fail_probe");
+  std::mutex diag_mutex;
+  diagnostic_msgs::msg::DiagnosticStatus::SharedPtr latest;
+  auto qos = rclcpp::QoS(rclcpp::KeepLast(10)).reliable().durability_volatile();
+  auto sub = probe->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
+    "/diagnostics",
+    qos,
+    [&](diagnostic_msgs::msg::DiagnosticArray::SharedPtr msg) {
+      for (const auto & status : msg->status) {
+        if (status.name == kLidarDiagnosticName) {
+          std::lock_guard<std::mutex> lock(diag_mutex);
+          latest = std::make_shared<diagnostic_msgs::msg::DiagnosticStatus>(status);
+        }
+      }
+    });
+
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(driver);
+  executor.add_node(probe);
+  struct SpinnerGuard
+  {
+    rclcpp::executors::SingleThreadedExecutor * executor;
+    std::thread thread;
+    explicit SpinnerGuard(rclcpp::executors::SingleThreadedExecutor * exec)
+    : executor(exec), thread([exec]() {exec->spin();})
+    {
+    }
+    ~SpinnerGuard()
+    {
+      executor->cancel();
+      if (thread.joinable()) {
+        thread.join();
+      }
+    }
+  } spinner(&executor);
+
+  const auto wait_for_level = [&](uint8_t level, std::chrono::milliseconds timeout) {
+      const auto deadline = std::chrono::steady_clock::now() + timeout;
+      while (std::chrono::steady_clock::now() < deadline) {
+        {
+          std::lock_guard<std::mutex> lock(diag_mutex);
+          if (latest && latest->level == level) {
+            return true;
+          }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
+      std::lock_guard<std::mutex> lock(diag_mutex);
+      return latest && latest->level == level;
+    };
+
+  const auto wire = revolution_bytes(8);
+  pty.write_all(wire);
+  ASSERT_TRUE(wait_for_level(
+      diagnostic_msgs::msg::DiagnosticStatus::OK, std::chrono::milliseconds(4000)));
+
+  pty.close_master();
+  ASSERT_TRUE(wait_for_level(
+      diagnostic_msgs::msg::DiagnosticStatus::ERROR, std::chrono::milliseconds(4000)));
+  {
+    std::lock_guard<std::mutex> lock(diag_mutex);
+    ASSERT_TRUE(latest);
+    EXPECT_EQ(diagnostic_value(*latest, "serial_open"), "false");
+    EXPECT_EQ(diagnostic_value(*latest, "reconnect_count"), "0");
+  }
+
+  const auto hold_until =
+    std::chrono::steady_clock::now() + std::chrono::milliseconds(2200);
+  while (std::chrono::steady_clock::now() < hold_until) {
+    {
+      std::lock_guard<std::mutex> lock(diag_mutex);
+      ASSERT_TRUE(latest);
+      EXPECT_EQ(latest->level, diagnostic_msgs::msg::DiagnosticStatus::ERROR);
+      EXPECT_EQ(diagnostic_value(*latest, "serial_open"), "false");
+      EXPECT_EQ(diagnostic_value(*latest, "reconnect_count"), "0");
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
   }
 
   driver->stop();

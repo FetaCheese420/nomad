@@ -29,6 +29,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- LD19 `/diagnostics` returns to OK after a reconnect once scans are healthy again. `reconnect_count` stays a lifetime key-value. Disconnects and failed reconnects remain ERROR.
 - Stage 0 netplan templates set `auth.key-management: "psk"` so Ubuntu 26.04/`brcmfmac` does not default WPA2-PSK APs to WPA3-SAE.
 - `ld19_node` reconnects after USB-UART `POLLHUP`/`EOF` instead of calling `rclcpp::shutdown()`.
 - `publish_scan()` uses `first_ray_stamp_seconds()` instead of duplicating the first-ray stamp math.
