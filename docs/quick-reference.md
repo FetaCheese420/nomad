@@ -12,7 +12,7 @@ source ~/nomad/ros2_ws/install/setup.bash
 echo "$ROS_DISTRO"    # lyrical
 ```
 
-A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from `~/.bashrc`. It does not source the workspace. After `usermod` into `dialout` and `gpio`, log out and back in, or reboot. `groups` in the old SSH session is stale.
+A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from `~/.bashrc`. It does not source the workspace. After `usermod` into `dialout`, `gpio`, and `video`, log out and back in, or reboot. `groups` in the old SSH session is stale. Unprivileged `vcgencmd` needs `/dev/vcio` as group `video` mode `0660` (`udev/99-vcio.rules`).
 
 ## Launch arguments
 
@@ -149,7 +149,8 @@ Fixed frame `laser_frame` for Stage 4, `map` for Stage 6. The Pi image is Ubuntu
 | Check | Pass |
 | --- | --- |
 | `lsb_release -cs` | `resolute` |
-| `vcgencmd get_throttled` | `throttled=0x0` |
+| `ls -l /dev/vcio` | `crw-rw---- root video` |
+| `vcgencmd get_throttled` | `throttled=0x0` as a `video`-group user. A one-off `sudo vcgencmd get_throttled` is a manual check only. |
 | `iw dev wlan0 get power_save` | `Power save: off` |
 | `pinctrl get 12,13,18,19` | `a0` on 12–13, `a3` on 18–19 |
 | `/scan` | `laser_frame`, 450 ranges, steady near 10 Hz |

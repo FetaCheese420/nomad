@@ -6,6 +6,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- udev rule `99-vcio.rules` so `/dev/vcio` is group `video` mode `0660`. Stage 3 installs it and adds the login user to `video`.
 - Dashboard device pairing: `ros2 run nomad_dashboard pair`, hashed per-device credentials, and `devices list` / `devices revoke`.
 - WebSocket Origin allowlist, first-message auth, auth timeout, per-peer lockout, strict frame schema, security headers, and an audit log summarized on `/diagnostics`.
 - `docs/security.md` threat model and ASVS 5.0 L1 checklist. Bandit in CI.
@@ -22,6 +23,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Changed
 
+- Software docs: LD19 stale-scan ERROR fires when scan age is `>= serial_timeout_ms`. Nav2 must set `enable_stamped_cmd_vel: false` because the motor driver subscribes to unstamped `Twist`.
 - Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.
 - Ubuntu 26.04 PWM overlay install uses `os_prefix` / `current/overlays/` and persists the `.dtbo` under `/etc/flash-kernel/dtbs/overlays/`.
 - `ros2-apt-source` is pinned to 1.3.0 and checksum-verified.
@@ -37,6 +39,8 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- `nomad_health: pi5_host` reports WARN with `throttled_hex=unavailable` when `vcgencmd get_throttled` cannot be read, including a missing binary or a `/dev/vcio` permission error. An unreadable flag is no longer treated as healthy.
+- Ubuntu `/dev/vcio` is reachable by the unprivileged health node after the `video` udev rule. Runbooks no longer treat `sudo vcgencmd` as the permission fix.
 - LD19 `/diagnostics` returns to OK after a reconnect once scans are healthy again. `reconnect_count` stays a lifetime key-value. Disconnects and failed reconnects remain ERROR.
 - Stage 0 netplan templates set `auth.key-management: "psk"` so Ubuntu 26.04/`brcmfmac` does not default WPA2-PSK APs to WPA3-SAE.
 - `ld19_node` reconnects after USB-UART `POLLHUP`/`EOF` instead of calling `rclcpp::shutdown()`.

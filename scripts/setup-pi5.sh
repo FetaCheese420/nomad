@@ -97,7 +97,10 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y \
 if ! getent group gpio >/dev/null; then
   sudo groupadd gpio
 fi
-sudo usermod -aG dialout,gpio "${USER}"
+if ! getent group video >/dev/null; then
+  sudo groupadd video
+fi
+sudo usermod -aG dialout,gpio,video "${USER}"
 
 # Install versioned udev rules and remove any legacy broad gpiochip* rule.
 sudo install -m 0644 \
@@ -106,10 +109,14 @@ sudo install -m 0644 \
 sudo install -m 0644 \
   "${ROOT}/udev/99-nomad-pwm.rules" \
   /etc/udev/rules.d/99-nomad-pwm.rules
+sudo install -m 0644 \
+  "${ROOT}/udev/99-vcio.rules" \
+  /etc/udev/rules.d/99-vcio.rules
 sudo rm -f /etc/udev/rules.d/99-nomad-gpio.rules
 
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=tty --subsystem-match=pwm
+sudo udevadm trigger --name-match=vcio
 
 if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
   sudo rosdep init
@@ -319,18 +326,18 @@ done
 cat <<EOF
 
 Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, device-tree-compiler, avahi-daemon, iw, and python3-aiohttp.
-Installed udev rules for /dev/ld19 (99-ld19-lidar.rules) and RP1 sysfs PWM (99-nomad-pwm.rules).
+Installed udev rules for /dev/ld19 (99-ld19-lidar.rules), RP1 sysfs PWM (99-nomad-pwm.rules), and /dev/vcio (99-vcio.rules).
 Compiled hardware/overlays/pwm-4chan-pi5.dts to the active firmware overlays directory (Ubuntu 26.04: /boot/firmware/current/overlays/ when os_prefix=current/), copied it to /boot/firmware/new/overlays/ when that slot exists, persisted it under /etc/flash-kernel/dtbs/overlays/, and enabled dtoverlay=pwm-4chan-pi5 under [pi5] in /boot/firmware/config.txt. Reboot before live PWM. Check the layout with: grep os_prefix /boot/firmware/config.txt
 Ran rosdep update as ${USER}.
 nomad-wifi-powersave-off.service is enabled. It runs "iw dev wlan0 set power_save off" when wlan0 is present.
-${USER} is in the dialout and gpio groups. Log out and back in, or reboot, before opening /dev/ld19 or /sys/class/pwm/pwmchip*.
+${USER} is in the dialout, gpio, and video groups. Log out and back in, or reboot, before opening /dev/ld19, /dev/vcio, or /sys/class/pwm/pwmchip*.
 
 Confirm the LD19 adapter and build this workspace (nomad_ld19_driver is included in ros2_ws/src/):
 
   lsusb
   # The udev rule links CP2102 10c4:ea60 to /dev/ld19.
   # If lsusb shows a different id, edit udev/99-ld19-lidar.rules and re-run this script.
-  ls -l /dev/ld19 /sys/class/pwm/pwmchip*
+  ls -l /dev/ld19 /dev/vcio /sys/class/pwm/pwmchip*
 
   source /opt/ros/lyrical/setup.bash
   echo "\$ROS_DISTRO"    # lyrical

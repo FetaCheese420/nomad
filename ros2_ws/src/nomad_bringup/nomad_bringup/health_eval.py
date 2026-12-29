@@ -135,7 +135,7 @@ def _raise(level: int, candidate: int) -> int:
 
 
 def evaluate_host(sample: HostSample) -> EvaluatedStatus:
-    """Score Pi 5 host metrics. Missing readers do not raise ERROR."""
+    """Score Pi 5 host metrics. Missing throttle flags are WARN, not a pass."""
     level = OK
     reasons: list[str] = []
     flags = decode_throttled(sample.throttled_hex) if sample.throttled_hex is not None else None
@@ -148,13 +148,15 @@ def evaluate_host(sample: HostSample) -> EvaluatedStatus:
             level = _raise(level, WARN)
             reasons.append('soc temperature')
 
-    if flags is not None:
-        if flags.live:
-            level = _raise(level, ERROR)
-            reasons.append('live throttle or undervoltage')
-        elif flags.sticky or flags.raw != 0:
-            level = _raise(level, WARN)
-            reasons.append('sticky throttle bits')
+    if flags is None:
+        level = _raise(level, WARN)
+        reasons.append('throttle flags unreadable; check /dev/vcio and video group')
+    elif flags.live:
+        level = _raise(level, ERROR)
+        reasons.append('live throttle or undervoltage')
+    elif flags.sticky or flags.raw != 0:
+        level = _raise(level, WARN)
+        reasons.append('sticky throttle bits')
 
     if sample.disk_free_gb is not None:
         if sample.disk_free_gb < DISK_ERROR_GB:
@@ -255,7 +257,7 @@ def read_soc_temp_c(
 def read_throttled_hex(
     runner: Callable[[list[str]], str | None] | None = None,
 ) -> int | None:
-    """Read ``vcgencmd get_throttled``. Missing ``vcgencmd`` returns ``None``."""
+    """Read ``vcgencmd get_throttled``. Missing binary or a failed read returns ``None``."""
     if runner is None:
         binary = shutil.which('vcgencmd')
         if binary is None:
