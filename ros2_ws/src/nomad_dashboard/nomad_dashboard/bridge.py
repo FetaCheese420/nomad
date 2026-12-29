@@ -19,7 +19,7 @@
 # THE SOFTWARE.
 
 
-"""Fixed topic allowlist and token compare for the dashboard bridge."""
+"""Fixed topic allowlist, token compare, and dashboard E-STOP authorization."""
 
 from __future__ import annotations
 
@@ -51,6 +51,21 @@ def diag_level(value: object) -> int:
         except ValueError:
             return 3
     return 3
+
+
+def authorize_estop(client_id: str, driver_id: str | None, engage: bool) -> tuple[bool, str]:
+    """
+    Allow any authenticated client to engage E-STOP. Only the active driver may release.
+
+    A driver disconnect clears ``driver_id`` and does not release the motor latch.
+    """
+    if engage:
+        return True, 'engage allowed'
+    if driver_id is None:
+        return False, 'release requires an active driver'
+    if client_id != driver_id:
+        return False, 'only the active driver may release E-STOP'
+    return True, 'release allowed'
 
 
 def tokens_match(expected: str, provided: str) -> bool:

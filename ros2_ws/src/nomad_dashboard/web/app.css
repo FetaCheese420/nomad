@@ -96,6 +96,19 @@ html, body {
   background: #3a2a12;
   color: #ffd27a;
   border: 1px solid #8a6230;
+  flex: 0 0 auto;
+}
+
+.release:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.release-hint {
+  color: var(--muted);
+  font-size: 12px;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .grid {

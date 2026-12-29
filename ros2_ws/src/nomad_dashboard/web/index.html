@@ -32,7 +32,8 @@
         <div class="chip" id="mode-chip">DRY RUN</div>
         <div class="chip" id="role-chip">observer</div>
         <button type="button" class="estop" id="estop-btn">E-STOP</button>
-        <button type="button" class="release" id="release-btn" hidden>RELEASE</button>
+        <button type="button" class="release" id="release-btn" hidden title="Only the active driver can release E-STOP">RELEASE</button>
+        <span class="release-hint" id="release-hint" hidden>Only the driver can release</span>
         <div class="metric"><span>Pi</span><strong id="temp-val">—</strong></div>
         <div class="metric"><span>Wi-Fi</span><strong id="rssi-val">—</strong></div>
         <div class="metric"><span>Battery</span><strong>not measured</strong></div>

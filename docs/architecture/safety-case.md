@@ -23,7 +23,7 @@ Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software
 | SAF-009 | Motor power is 3S LiPo → 5–7.5 A inline fuse → MDD3A VB. Pi GND ties to MDD3A GND before any PWM wire. MDD3A 5VO stays open. |
 | SAF-010 | Motor PWM is 20 kHz RP1 sysfs hardware PWM on GPIOs 12/13/18/19, with 10 kΩ pull-downs to GND. Software PWM and `lgpio` are not used. |
 | SAF-011 | `/nomad_motor_driver/estop` (`std_srvs/srv/SetBool`) latches outputs at zero and ignores `/cmd_vel` until an explicit release. Release does not resume the previous twist. |
-| SAF-012 | The dashboard allows one driver, hold-to-drive with a 0.30 s heartbeat, and zeros `/cmd_vel` on timeout, disconnect, hidden tab, or released hold. The 0.5 s motor watchdog remains the backstop. The WebSocket requires a shared token. LAN or Tailscale only. |
+| SAF-012 | The dashboard allows one driver, hold-to-drive with a 0.30 s heartbeat, and zeros `/cmd_vel` on timeout, disconnect, hidden tab, or released hold. Any authenticated client may engage E-STOP. Only the active driver may release it. A driver disconnect leaves the latch engaged until a new driver takes the seat. The 0.5 s motor watchdog remains the backstop. The WebSocket requires a shared token. LAN or Tailscale only. |
 
 ## FMEA
 
@@ -38,6 +38,7 @@ Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software
 | LiPo under-voltage | Pack damage, sag, unexpected stop | Cell alarm; stop near 3.5 V/cell; fuse is the disconnect | Alarm threshold is TBD until the pack label is read |
 | `dry_run:=false` without RP1 sysfs | Node would otherwise pretend hardware exists | Constructor and SIL refuse start | Operator can still pass `dry_run:=false` on the Pi |
 | MDD3A test buttons | Full duty, bypasses the 50% cap | Stage 2 / Stage 5 forbid the buttons on a 3S pack | Hardware buttons remain on the board |
+| Driver disconnects while E-STOP is latched | An observer could otherwise release, or the latch could clear with the session | The motor latch stays engaged. Dashboard RELEASE requires a new driver to take the seat. A sourced shell on the Pi can still call the ROS service | The rover stays stopped until that explicit release |
 
 ## Verification and traceability
 
@@ -54,6 +55,6 @@ Related: [Power and wiring](../hardware/power-wiring.md), [Software](../software
 | SAF-009 | — | — | — | Stage 2 fuse, polarity, common ground, 5VO open |
 | SAF-010 | `test_start_sets_20khz_period_after_zeroing_enable_and_duty` | — | `pwm_hz` in `[1, 20000]` | Stage 5 pin mux and 20 kHz period |
 | SAF-011 | `test_engage_zeros_duty_and_ignores_cmd_vel`, `test_release_does_not_resume_until_fresh_cmd_vel`, `test_estop_is_visible_in_drive_diagnostics` | — | — | Dashboard runbook E-STOP |
-| SAF-012 | `test_second_claim_is_rejected`, `test_missed_heartbeat_publishes_zero`, `test_disconnect_of_driver_publishes_zero`, `test_clamp_respects_speed_cap_and_hard_limit` | — | — | Dashboard runbook deadman |
+| SAF-012 | `test_second_claim_is_rejected`, `test_missed_heartbeat_publishes_zero`, `test_disconnect_of_driver_publishes_zero`, `test_clamp_respects_speed_cap_and_hard_limit`, `test_observer_release_is_denied`, `test_driver_release_is_allowed`, `test_latch_survives_driver_disconnect_until_a_new_driver_releases` | — | — | Dashboard runbook deadman and E-STOP |
 
 Software evidence lives in `ros2_ws/src/nomad_motor_driver/test/`, `ros2_ws/src/nomad_bringup/sil/`, and `scripts/check_params.py`. Hardware evidence is the runbook gate, not a CI job.

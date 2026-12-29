@@ -18,11 +18,12 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
-"""Allowlist and token checks for the dashboard bridge."""
+"""Allowlist, token, and E-STOP authorization checks for the dashboard bridge."""
 
 from __future__ import annotations
 
-from nomad_dashboard.bridge import ALLOWED_TOPICS, diag_level, tokens_match
+from nomad_dashboard.bridge import ALLOWED_TOPICS, authorize_estop, diag_level, tokens_match
+from nomad_dashboard.safety import TeleopGuard
 
 
 def test_allowlist_is_fixed_and_excludes_cmd_vel() -> None:
@@ -47,6 +48,47 @@ def test_diag_level_accepts_uint8_bytes_and_ints() -> None:
     assert diag_level(b'') == 0
     assert diag_level('2') == 2
     assert diag_level('nope') == 3
+
+
+def test_observer_release_is_denied() -> None:
+    ok, reason = authorize_estop('phone', 'mac', engage=False)
+    assert ok is False
+    assert reason == 'only the active driver may release E-STOP'
+    engage_ok, _engage_reason = authorize_estop('phone', 'mac', engage=True)
+    assert engage_ok is True
+
+
+def test_driver_release_is_allowed() -> None:
+    ok, reason = authorize_estop('mac', 'mac', engage=False)
+    assert ok is True
+    assert reason == 'release allowed'
+
+
+def test_latch_survives_driver_disconnect_until_a_new_driver_releases() -> None:
+    guard = TeleopGuard()
+    guard.add_client('mac')
+    guard.add_client('phone')
+    claimed, _reason = guard.claim('mac')
+    assert claimed is True
+    assert authorize_estop('mac', guard.driver_id, engage=True)[0] is True
+
+    guard.remove_client('mac')
+    assert guard.driver_id is None
+    denied, reason = authorize_estop('phone', guard.driver_id, engage=False)
+    assert denied is False
+    assert reason == 'release requires an active driver'
+
+    # A reconnecting former driver is an observer until they take the seat again.
+    guard.add_client('mac')
+    denied, reason = authorize_estop('mac', guard.driver_id, engage=False)
+    assert denied is False
+    assert reason == 'release requires an active driver'
+
+    claimed, _reason = guard.claim('phone')
+    assert claimed is True
+    allowed, release_reason = authorize_estop('phone', guard.driver_id, engage=False)
+    assert allowed is True
+    assert release_reason == 'release allowed'
 
 
 def test_token_compare_rejects_empty_and_mismatch() -> None:

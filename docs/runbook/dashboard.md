@@ -33,10 +33,12 @@ Paste the token. The page should show connection, DRY RUN, observer, Pi temperat
 ## E-STOP
 
 1. Hold the pad so duty is nonzero in dry run.
-2. Tap **E-STOP**. Duty goes to zero immediately. Drive diagnostics show `estop_latched=true` and WARN `E-STOP latched`. Further pad holds do not move duty.
-3. Tap **RELEASE**. Duty stays zero until you hold the pad again.
+2. Tap **E-STOP**. Any authenticated browser may engage it. Duty goes to zero immediately. Drive diagnostics show `estop_latched=true` and WARN `E-STOP latched`. Further pad holds do not move duty.
+3. Tap **RELEASE** on the driver browser. Duty stays zero until you hold the pad again. An observer sees RELEASE disabled and the note **Only the driver can release**. The Pi rejects an observer RELEASE with `only the active driver may release E-STOP`.
 
-`ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: true}"` is the same latch from a sourced shell.
+If the driver disconnects while E-STOP is latched, the latch stays engaged. The seat is free, and RELEASE stays unavailable until a new driver taps **Take drive**. Disconnect does not release the motor latch. Releasing the drive seat without closing the tab has the same effect: the latch stays set, and a driver must take the seat before RELEASE works. A reconnecting browser starts as an observer.
+
+`ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: true}"` is the same latch from a sourced shell on the Pi. That shell path is outside the dashboard driver lock.
 
 ## Stage 4 gate panel
 

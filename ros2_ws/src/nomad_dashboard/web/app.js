@@ -19,6 +19,7 @@ const rssiVal = document.getElementById("rssi-val");
 const obstacleVal = document.getElementById("obstacle-val");
 const estopBtn = document.getElementById("estop-btn");
 const releaseBtn = document.getElementById("release-btn");
+const releaseHint = document.getElementById("release-hint");
 const claimBtn = document.getElementById("claim-btn");
 const speedCap = document.getElementById("speed-cap");
 const speedCapVal = document.getElementById("speed-cap-val");
@@ -37,6 +38,7 @@ let scan = null;
 let tf = { static: [], dynamic: [] };
 let statuses = [];
 let scanHz = null;
+let estopLatched = false;
 let heartbeatTimer = null;
 let holdLinear = 0;
 let holdAngular = 0;
@@ -48,11 +50,27 @@ function send(payload) {
   }
 }
 
+function updateEstopControls() {
+  if (!estopLatched) {
+    releaseBtn.hidden = true;
+    releaseBtn.disabled = false;
+    releaseHint.hidden = true;
+    estopBtn.disabled = false;
+    return;
+  }
+  estopBtn.disabled = true;
+  const canRelease = role === "driver";
+  releaseBtn.hidden = false;
+  releaseBtn.disabled = !canRelease;
+  releaseHint.hidden = canRelease;
+}
+
 function setRole(next) {
   role = next;
   roleChip.textContent = next;
   claimBtn.textContent = next === "driver" ? "Release drive" : "Take drive";
   document.getElementById("drive-pad").classList.toggle("disabled", next !== "driver");
+  updateEstopControls();
 }
 
 function stopDrive(reason) {
@@ -135,6 +153,8 @@ function renderLidar() {
 function applyStatus(msg) {
   if (msg.driver_present === false && role === "driver") {
     setRole("observer");
+  } else {
+    updateEstopControls();
   }
   if (msg.dry_run === "true" || msg.dry_run === true) {
     modeChip.textContent = "DRY RUN";
@@ -148,9 +168,8 @@ function applyStatus(msg) {
     rssiVal.textContent = `${msg.wifi_rssi_dbm} dBm`;
   }
   if (msg.estop_latched === "true" || msg.estop_latched === true || msg.estop_latched === "false" || msg.estop_latched === false) {
-    const latched = msg.estop_latched === "true" || msg.estop_latched === true;
-    releaseBtn.hidden = !latched;
-    estopBtn.disabled = latched;
+    estopLatched = msg.estop_latched === "true" || msg.estop_latched === true;
+    updateEstopControls();
   }
   if (typeof msg.scan_hz === "number") {
     scanHz = msg.scan_hz;
@@ -270,6 +289,10 @@ estopBtn.addEventListener("click", () => {
 });
 
 releaseBtn.addEventListener("click", () => {
+  if (role !== "driver") {
+    diagnostics.log("only the active driver may release E-STOP");
+    return;
+  }
   send({ type: "estop", engage: false });
 });
 

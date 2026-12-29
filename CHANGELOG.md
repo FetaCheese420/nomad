@@ -8,6 +8,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 - Self-made `nomad_dashboard` (rclpy + aiohttp) with a static frontend, one-driver teleop, and a token-gated WebSocket. Off by default behind `use_dashboard`.
 - Latching `/nomad_motor_driver/estop` (`std_srvs/srv/SetBool`) that zeros outputs and ignores `/cmd_vel` until release.
+- Dashboard E-STOP release is limited to the active driver. Engage stays available to every authenticated client. A driver disconnect leaves the latch engaged.
 - Phase-1 `/diagnostics` telemetry at 1 Hz from `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_health` in `nomad_bringup`.
 - PTY-backed `ld19_node` test covering 450-bin `/scan` publish and USB-UART reconnect after hangup.
 - Runtime LifecycleNode launch test for the bring-up configure → inactive → activate chain.

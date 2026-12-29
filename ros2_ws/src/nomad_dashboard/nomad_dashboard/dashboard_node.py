@@ -26,7 +26,8 @@ Serve the NOMAD dashboard and a fixed-allowlist WebSocket bridge.
 
 The browser never names a topic or a service. ``/scan`` is streamed as compact
 binary. Drive commands go through :class:`TeleopGuard`. E-STOP is the only
-service call, and it is hard-wired to ``/nomad_motor_driver/estop``.
+service call, and it is hard-wired to ``/nomad_motor_driver/estop``. Any client
+may engage it. Only the active driver may release it.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import Twist
 from nomad_dashboard.bridge import (
     ALLOWED_TOPICS,
+    authorize_estop,
     CMD_VEL_TOPIC,
     diag_level,
     DIAGNOSTICS_TOPIC,
@@ -227,7 +229,7 @@ class DashboardNode(Node):
         return self.hello_payload(client_id)
 
     def unregister_client(self, client_id: str) -> None:
-        """Drop a client. A driving disconnect publishes zero immediately."""
+        """Drop a client. A driving disconnect publishes zero and leaves E-STOP latched."""
         with self._lock:
             self._guard.remove_client(client_id)
             self._ws_clients.pop(client_id, None)
@@ -438,6 +440,12 @@ class DashboardNode(Node):
         """Publish a single zero twist. Used on shutdown."""
         self._publish_twist(0.0, 0.0)
 
+    def authorize_client_estop(self, client_id: str, engage: bool) -> tuple[bool, str]:
+        """Engage is open to every client. Release is limited to the active driver."""
+        with self._lock:
+            driver = self._guard.driver_id
+        return authorize_estop(client_id, driver, engage)
+
     def halt_drive(self) -> None:
         """Stop any held command and publish zero. Used when E-STOP engages."""
         with self._lock:
@@ -536,14 +544,24 @@ async def _websocket(request: web.Request) -> web.WebSocketResponse:
                 if not isinstance(payload, dict):
                     await ws.send_str(json.dumps({'type': 'error', 'reason': 'expected object'}))
                     continue
+                reply: dict[str, Any]
                 if payload.get('type') == 'estop':
                     engage = payload.get('engage', True)
                     if not isinstance(engage, bool):
                         reply = {'type': 'error', 'reason': 'engage must be a boolean'}
                     else:
-                        if engage:
-                            node.halt_drive()
-                        reply = await node.call_estop(engage)
+                        allowed, reason = node.authorize_client_estop(client_id, engage)
+                        if not allowed:
+                            reply = {
+                                'type': 'estop_result',
+                                'ok': False,
+                                'reason': reason,
+                                'engage': engage,
+                            }
+                        else:
+                            if engage:
+                                node.halt_drive()
+                            reply = await node.call_estop(engage)
                 else:
                     reply = node.handle_client_message(client_id, payload)
                 if reply.get('type') != 'ack':

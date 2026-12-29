@@ -82,7 +82,7 @@ The LD19 status is ERROR while the serial port is closed or the last scan is old
 
 ## Dashboard
 
-`nomad_dashboard` is off unless `use_dashboard:=true`. One port serves the static page and a WebSocket. The bridge subscribes only to `/scan`, `/diagnostics`, `/nomad_motor_driver/duty`, `/tf`, and `/tf_static`. `/scan` is packed as a compact `NSCN` binary frame. The browser cannot name a topic or a service. E-STOP is hard-wired to `/nomad_motor_driver/estop`.
+`nomad_dashboard` is off unless `use_dashboard:=true`. One port serves the static page and a WebSocket. The bridge subscribes only to `/scan`, `/diagnostics`, `/nomad_motor_driver/duty`, `/tf`, and `/tf_static`. `/scan` is packed as a compact `NSCN` binary frame. The browser cannot name a topic or a service. E-STOP is hard-wired to `/nomad_motor_driver/estop`. Any authenticated client may engage E-STOP. Only the active driver may release it. If that driver disconnects or leaves the seat while the latch is set, the latch stays engaged until a new driver takes the seat and releases. A reconnecting browser is an observer until it claims drive.
 
 The dashboard is for home Wi-Fi or Tailscale. Do not port-forward it and do not expose it to the internet. Binding `0.0.0.0` is what lets a Mac and a phone reach the Pi; a bind address alone does not stop another device on the same LAN from opening the page. The WebSocket therefore requires a shared token. Pass `dashboard_token:=<token>` or copy the generated token from the launch log. Open `http://nomad.local:8787/` or `http://<pi-ip>:8787/`.
 
