@@ -9,7 +9,7 @@ Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and 
   </section>
   <section>
     <h2>Leave when</h2>
-    <p>A fresh login prints <code>ROS_DISTRO=lyrical</code>, the four packages are built, and <code>view_frames</code> shows <code>base_footprint</code> → <code>base_link</code> → <code>laser_frame</code>.</p>
+    <p>A fresh login prints <code>ROS_DISTRO=lyrical</code>, the five packages are built, and <code>view_frames</code> shows <code>base_footprint</code> → <code>base_link</code> → <code>laser_frame</code>.</p>
   </section>
 </div>
 
@@ -53,7 +53,7 @@ test -f scripts/setup-pi5.sh && test -f udev/99-vcio.rules && test -f systemd/no
 
 !!! success "Expected result"
 
-    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `udev/99-vcio.rules` and `systemd/nomad-wifi-powersave-off.service` are next to it. `ros2_ws/src` contains `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`.
+    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `udev/99-vcio.rules` and `systemd/nomad-wifi-powersave-off.service` are next to it. `ros2_ws/src` contains `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`.
 
 ??? failure "If this fails…"
 
@@ -109,7 +109,7 @@ iw dev wlan0 get power_save
 
 ### 3.4 colcon build { #step-3-build .nomad-step data-stage="3" data-step="build" }
 
-Build the four NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate. Source the underlay before `rosdep` and `colcon`.
+Build the five NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate. Source the underlay before `rosdep` and `colcon`.
 
 ```bash
 cd ~/nomad/ros2_ws
@@ -125,7 +125,7 @@ colcon test-result --verbose
 
 !!! success "Expected result"
 
-    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0. `colcon test-result --verbose` reports 0 failures. A skipped ament linter on a Pi that lacks those packages is recorded; it is not a substitute for a failed test.
+    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`. The build exits 0. `colcon test-result --verbose` reports 0 failures. A skipped ament linter on a Pi that lacks those packages is recorded; it is not a substitute for a failed test.
 
 ??? failure "If this fails…"
 
@@ -183,7 +183,7 @@ ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started
 
 !!! success "Expected result"
 
-    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the four packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
+    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the five packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
 
 ??? failure "If this fails…"
 

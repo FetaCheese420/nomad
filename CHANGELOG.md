@@ -24,6 +24,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 ### Changed
 
 - Software docs: LD19 stale-scan ERROR fires when scan age is `>= serial_timeout_ms`. Nav2 must set `enable_stamped_cmd_vel: false` because the motor driver subscribes to unstamped `Twist`.
+- Stage 3 and the current software summary list the five workspace packages, including `nomad_dashboard`.
 - Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.
 - Ubuntu 26.04 PWM overlay install uses `os_prefix` / `current/overlays/` and persists the `.dtbo` under `/etc/flash-kernel/dtbs/overlays/`.
 - `ros2-apt-source` is pinned to 1.3.0 and checksum-verified.

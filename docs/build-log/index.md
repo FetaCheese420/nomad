@@ -2,6 +2,10 @@
 
 Newest entry first. Bench measurements go here. Vendor figures stay on the [architecture](../architecture/index.md) and hardware pages.
 
+## 2026-12-29
+
+- Pi 5 rebuild of `main` on Ubuntu Server 26.04.1. `colcon build --symlink-install` built the five packages in `ros2_ws/src` (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, `nomad_bringup`) in 47 s. `colcon test --python-testing pytest` reported 311 tests and 0 failures.
+
 ## 2026-12-20
 
 - Stage 3 Pi 5 bench verification. Ubuntu Server 26.04.1 LTS (64-bit, kernel `7.0.0-1024-raspi aarch64`), Python 3.14.4, ROS 2 Lyrical Luth. `pwm-4chan-pi5.dtbo` compiled and installed to `/boot/firmware/current/overlays/` and `/etc/flash-kernel/dtbs/overlays/`; `[pi5] dtoverlay=pwm-4chan-pi5` active. After reboot: `pwmchip0` → `1f00098000.pwm` (`npwm=4`), `pwmchip1` → `1f0009c000.pwm` (fan); `pinctrl` GPIO12/13=`a0`, GPIO18/19=`a3`; non-root `root:gpio` export/unexport of `pwmchip0/pwm0`; Wi-Fi power-save `off`; `dialout` and `gpio` active. All 4 ROS 2 Lyrical packages built natively in 17.7 s; 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). Dual-SSID Wi-Fi `key-management: "psk"` verified on Site A and Site B. Next gate: Stage 4 LD19 USB-UART bring-up.
