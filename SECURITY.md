@@ -8,4 +8,4 @@ Do not open a public issue for an unfixed vulnerability, a PWM fail-closed hole,
 
 Include the affected commit, the package or document, and the observed behaviour. Do not include Wi-Fi secrets, passwords, LAN addresses, or personal contact details.
 
-Phase 1 motor limits and the residual hardware-PWM latch risk are recorded in [docs/architecture/safety-case.md](docs/architecture/safety-case.md).
+Phase 1 motor limits and the residual hardware-PWM latch risk are recorded in [docs/architecture/safety-case.md](docs/architecture/safety-case.md). Dashboard pairing, Origin checks, and the ASVS L1 map are in [docs/security.md](docs/security.md).

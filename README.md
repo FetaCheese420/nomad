@@ -51,7 +51,7 @@ The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch inde
 
 Non-ROS Python jobs use 3.14. That matches Ubuntu 26.04 and ROS 2 Lyrical. The hash locks install on 3.14. Ruff and mypy keep a 3.12 syntax target in `pyproject.toml` so parenthesized `except` clauses stay valid on either interpreter. ROS jobs use the interpreter inside `ros:lyrical`.
 
-Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy`, `pages`, or `links` required: `deploy` and `pages` are skipped on pull requests, and `links` runs on a nightly schedule so an external site outage cannot block a merge. Internal links stay blocking: `zensical build --strict` and `mkdocs build --strict` fail on a broken site link.
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `mypy`, `bandit`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy`, `pages`, or `links` required: `deploy` and `pages` are skipped on pull requests, and `links` runs on a nightly schedule so an external site outage cannot block a merge. Internal links stay blocking: `zensical build --strict` and `mkdocs build --strict` fail on a broken site link.
 
 `ros`, `urdf`, `launch`, and `sil` each run on `ubuntu-24.04` (`x86_64`) and `ubuntu-24.04-arm` (`arm64`). Both architectures are required.
 
@@ -154,13 +154,14 @@ python3 -m unittest -v scripts/test_check_params.py
 python3 -m unittest -v scripts/test_setup_pi5.py
 ```
 
-`ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
+`ruff`, `mypy`, `bandit`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
 
 ```bash
 pip install --require-hashes -r requirements-ci.lock
 ruff check --output-format=github .
 ruff format --check .
 mypy
+bandit -q -r ros2_ws/src/nomad_dashboard/nomad_dashboard
 shellcheck -f gcc scripts/setup-pi5.sh scripts/gate.sh \
   scripts/check_urdf.sh scripts/check_launch.sh \
   scripts/lock_requirements.sh

@@ -26,8 +26,8 @@ Serve the NOMAD dashboard and a fixed-allowlist WebSocket bridge.
 
 The browser never names a topic or a service. ``/scan`` is streamed as compact
 binary. Drive commands go through :class:`TeleopGuard`. E-STOP is the only
-service call, and it is hard-wired to ``/nomad_motor_driver/estop``. Any client
-may engage it. Only the active driver may release it.
+service call, and it is hard-wired to ``/nomad_motor_driver/estop``. Any paired
+client may engage it. Only the active driver may release it.
 """
 
 from __future__ import annotations
@@ -35,14 +35,14 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-import secrets
 import threading
 from typing import Any
 
-from aiohttp import web, WSMsgType
+from aiohttp import web
 from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
-from diagnostic_msgs.msg import DiagnosticArray
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Twist
+from nomad_dashboard.auth import default_state_dir, parse_extra_origins, SessionGate
 from nomad_dashboard.bridge import (
     ALLOWED_TOPICS,
     authorize_estop,
@@ -54,8 +54,8 @@ from nomad_dashboard.bridge import (
     SCAN_TOPIC,
     TF_STATIC_TOPIC,
     TF_TOPIC,
-    tokens_match,
 )
+from nomad_dashboard.http_app import build_app
 from nomad_dashboard.safety import (
     CMD_PUBLISH_PERIOD_SEC,
     DEFAULT_SPEED_CAP,
@@ -78,9 +78,11 @@ from tf2_msgs.msg import TFMessage
 
 # Bind all interfaces so a Mac and a phone can open the page on home Wi-Fi or
 # Tailscale. This is not an invitation to port-forward. Docs forbid internet
-# exposure. Token still gates the WebSocket.
-DEFAULT_BIND = '0.0.0.0'  # noqa: S104
+# exposure. Pairing still gates the WebSocket.
+DEFAULT_BIND = '0.0.0.0'  # noqa: S104  # nosec B104
 DEFAULT_PORT = 8787
+DASHBOARD_DIAGNOSTIC_NAME = 'nomad_dashboard: security'
+DASHBOARD_HARDWARE_ID = 'nomad/dashboard'
 
 _SCAN_QOS = QoSProfile(
     reliability=ReliabilityPolicy.BEST_EFFORT,
@@ -136,14 +138,16 @@ class DashboardNode(Node):
         super().__init__('nomad_dashboard', parameter_overrides=parameter_overrides)
         self.declare_parameter('bind', DEFAULT_BIND)
         self.declare_parameter('port', DEFAULT_PORT)
-        self.declare_parameter('token', '')
+        self.declare_parameter('origins', '')
+        self.declare_parameter('state_dir', '')
         self._bind = str(self.get_parameter('bind').value)
         self._port = int(self.get_parameter('port').value)
-        configured = str(self.get_parameter('token').value).strip()
-        self._token_generated = not configured
-        self._token = configured if configured else secrets.token_urlsafe(16)
         if not 1 <= self._port <= 65535:
             raise ValueError(f'port must be in [1, 65535], got {self._port}')
+        origins = parse_extra_origins(str(self.get_parameter('origins').value))
+        state_raw = str(self.get_parameter('state_dir').value).strip()
+        state_dir = Path(state_raw) if state_raw else default_state_dir()
+        self.gate = SessionGate(state_dir, port=self._port, extra_origins=origins)
 
         self._steady = Clock(clock_type=ClockType.STEADY_TIME)
         self._guard = TeleopGuard()
@@ -159,6 +163,9 @@ class DashboardNode(Node):
         self._loop: asyncio.AbstractEventLoop | None = None
 
         self._cmd_pub = self.create_publisher(Twist, CMD_VEL_TOPIC, _CMD_VEL_QOS)
+        self._diag_pub = self.create_publisher(
+            DiagnosticArray, DIAGNOSTICS_TOPIC, _DIAGNOSTICS_QOS
+        )
         self._estop_client = self.create_client(SetBool, ESTOP_SERVICE)
         self.create_subscription(LaserScan, SCAN_TOPIC, self._on_scan, _SCAN_QOS)
         self.create_subscription(
@@ -168,17 +175,13 @@ class DashboardNode(Node):
         self.create_subscription(TFMessage, TF_TOPIC, self._on_tf, _TF_QOS)
         self.create_subscription(TFMessage, TF_STATIC_TOPIC, self._on_tf_static, _TF_STATIC_QOS)
         self.create_timer(CMD_PUBLISH_PERIOD_SEC, self._on_cmd_timer, clock=self._steady)
+        self.create_timer(1.0, self._publish_security_diagnostics, clock=self._steady)
 
         self.get_logger().info(
             f'dashboard bind={self._bind} port={self._port} '
-            f'heartbeat_timeout_sec={HEARTBEAT_TIMEOUT_SEC:.2f}'
+            f'heartbeat_timeout_sec={HEARTBEAT_TIMEOUT_SEC:.2f} '
+            f'origins={len(self.gate.allowed_origins())}'
         )
-        if self._token_generated:
-            self.get_logger().warning(
-                f'dashboard token (generated for this launch): {self._token}'
-            )
-        else:
-            self.get_logger().info('dashboard token loaded from the token parameter')
 
     @property
     def bind(self) -> str:
@@ -189,11 +192,6 @@ class DashboardNode(Node):
     def port(self) -> int:
         """HTTP port."""
         return self._port
-
-    @property
-    def token(self) -> str:
-        """Shared token required to open the WebSocket."""
-        return self._token
 
     def attach_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """Remember the aiohttp loop so ROS callbacks can schedule broadcasts."""
@@ -430,6 +428,25 @@ class DashboardNode(Node):
         if tick.publish:
             self._publish_twist(tick.linear_x, tick.angular_z)
 
+    def _publish_security_diagnostics(self) -> None:
+        summary = self.gate.audit_summary()
+        status = DiagnosticStatus()
+        status.name = DASHBOARD_DIAGNOSTIC_NAME
+        status.hardware_id = DASHBOARD_HARDWARE_ID
+        lockouts = int(summary.get('lockout', '0') or '0')
+        status.level = DiagnosticStatus.WARN if lockouts else DiagnosticStatus.OK
+        status.message = 'lockout recorded' if lockouts else 'paired'
+        values = []
+        for key, value in summary.items():
+            item = KeyValue()
+            item.key = key
+            item.value = value
+            values.append(item)
+        status.values = values
+        array = DiagnosticArray()
+        array.status = [status]
+        self._diag_pub.publish(array)
+
     def _publish_twist(self, linear_x: float, angular_z: float) -> None:
         msg = Twist()
         msg.linear.x = float(linear_x)
@@ -441,7 +458,7 @@ class DashboardNode(Node):
         self._publish_twist(0.0, 0.0)
 
     def authorize_client_estop(self, client_id: str, engage: bool) -> tuple[bool, str]:
-        """Engage is open to every client. Release is limited to the active driver."""
+        """Engage is open to every paired client. Release is limited to the active driver."""
         with self._lock:
             driver = self._guard.driver_id
         return authorize_estop(client_id, driver, engage)
@@ -513,83 +530,10 @@ class DashboardNode(Node):
                 continue
 
 
-async def _index(_request: web.Request) -> web.FileResponse:
-    root: Path = _request.app['web_root']
-    return web.FileResponse(root / 'index.html')
-
-
-async def _websocket(request: web.Request) -> web.WebSocketResponse:
-    node: DashboardNode = request.app['node']
-    provided = request.query.get('token', '')
-    if not tokens_match(node.token, provided):
-        raise web.HTTPUnauthorized(text='dashboard token required')
-    ws = web.WebSocketResponse(heartbeat=20.0)
-    await ws.prepare(request)
-    client_id = secrets.token_hex(8)
-    hello = node.register_client(client_id, ws)
-    await ws.send_str(json.dumps(hello, separators=(',', ':')))
-    for kind, payload in node.snapshot_messages():
-        if kind == 'bytes':
-            await ws.send_bytes(payload)
-        else:
-            await ws.send_str(json.dumps(payload, separators=(',', ':')))
-    try:
-        async for msg in ws:
-            if msg.type == WSMsgType.TEXT:
-                try:
-                    payload = json.loads(msg.data)
-                except json.JSONDecodeError:
-                    await ws.send_str(json.dumps({'type': 'error', 'reason': 'invalid json'}))
-                    continue
-                if not isinstance(payload, dict):
-                    await ws.send_str(json.dumps({'type': 'error', 'reason': 'expected object'}))
-                    continue
-                reply: dict[str, Any]
-                if payload.get('type') == 'estop':
-                    engage = payload.get('engage', True)
-                    if not isinstance(engage, bool):
-                        reply = {'type': 'error', 'reason': 'engage must be a boolean'}
-                    else:
-                        allowed, reason = node.authorize_client_estop(client_id, engage)
-                        if not allowed:
-                            reply = {
-                                'type': 'estop_result',
-                                'ok': False,
-                                'reason': reason,
-                                'engage': engage,
-                            }
-                        else:
-                            if engage:
-                                node.halt_drive()
-                            reply = await node.call_estop(engage)
-                else:
-                    reply = node.handle_client_message(client_id, payload)
-                if reply.get('type') != 'ack':
-                    await ws.send_str(json.dumps(reply, separators=(',', ':')))
-                    node._broadcast_json(node._status_payload())
-            elif msg.type in (WSMsgType.CLOSE, WSMsgType.ERROR):
-                break
-    finally:
-        node.unregister_client(client_id)
-    return ws
-
-
-def build_app(node: DashboardNode, web_root: Path) -> web.Application:
-    """HTTP routes: static frontend plus the token-gated WebSocket."""
-    app = web.Application()
-    app['node'] = node
-    app['web_root'] = web_root
-    app.router.add_get('/', _index)
-    app.router.add_get('/ws', _websocket)
-    # colcon --symlink-install points share/web at the build tree.
-    app.router.add_static('/', web_root, show_index=False, follow_symlinks=True)
-    return app
-
-
 async def _run_async(node: DashboardNode) -> None:
     loop = asyncio.get_running_loop()
     node.attach_loop(loop)
-    app = build_app(node, resolve_web_root())
+    app = build_app(node, resolve_web_root(), node.gate)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, node.bind, node.port)

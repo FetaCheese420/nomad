@@ -20,7 +20,7 @@ export function decodeScan(buffer) {
   return { angleMin, angleIncrement, rangeMin, rangeMax, ranges };
 }
 
-export function wsUrl(token) {
+export function wsUrl() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${location.host}/ws?token=${encodeURIComponent(token)}`;
+  return `${proto}//${location.host}/ws`;
 }

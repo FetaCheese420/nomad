@@ -23,6 +23,8 @@ setup(
     entry_points={
         'console_scripts': [
             'nomad_dashboard = nomad_dashboard.dashboard_node:main',
+            'pair = nomad_dashboard.cli:pair_main',
+            'devices = nomad_dashboard.cli:devices_main',
         ],
     },
 )

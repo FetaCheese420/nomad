@@ -18,11 +18,11 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
-"""Allowlist, token, and E-STOP authorization checks for the dashboard bridge."""
+"""Allowlist and E-STOP authorization checks for the dashboard bridge."""
 
 from __future__ import annotations
 
-from nomad_dashboard.bridge import ALLOWED_TOPICS, authorize_estop, diag_level, tokens_match
+from nomad_dashboard.bridge import ALLOWED_TOPICS, authorize_estop, diag_level
 from nomad_dashboard.safety import TeleopGuard
 
 
@@ -89,11 +89,3 @@ def test_latch_survives_driver_disconnect_until_a_new_driver_releases() -> None:
     allowed, release_reason = authorize_estop('phone', guard.driver_id, engage=False)
     assert allowed is True
     assert release_reason == 'release allowed'
-
-
-def test_token_compare_rejects_empty_and_mismatch() -> None:
-    assert tokens_match('bench-token', 'bench-token') is True
-    assert tokens_match('bench-token', 'other') is False
-    assert tokens_match('bench-token', 'short') is False
-    assert tokens_match('', 'bench-token') is False
-    assert tokens_match('bench-token', '') is False

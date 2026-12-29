@@ -12,16 +12,21 @@
     <link rel="stylesheet" href="/app.css">
   </head>
   <body>
-    <div id="token-gate" class="token-gate">
-      <form id="token-form">
+    <div id="pair-gate" class="pair-gate">
+      <form id="pair-form">
         <h1>NOMAD</h1>
-        <p>LAN or Tailscale only. Paste the token printed by the launch log.</p>
+        <p>LAN or Tailscale only. Pair this browser with a one-time code from <code>ros2 run nomad_dashboard pair</code>.</p>
         <label>
-          Token
-          <input id="token-input" name="token" type="password" autocomplete="off" required>
+          Device name
+          <input id="device-name" name="device_name" type="text" maxlength="32" autocomplete="off" placeholder="Mac or phone">
         </label>
-        <p id="token-error" class="token-error" hidden></p>
-        <button type="submit">Open dashboard</button>
+        <label>
+          Pairing code
+          <input id="pair-input" name="code" type="text" inputmode="text" autocomplete="one-time-code" required>
+        </label>
+        <p id="pair-error" class="pair-error" hidden></p>
+        <p id="pair-note" class="pair-note" hidden></p>
+        <button type="submit">Pair this device</button>
       </form>
     </div>
 
@@ -37,6 +42,7 @@
         <div class="metric"><span>Pi</span><strong id="temp-val">—</strong></div>
         <div class="metric"><span>Wi-Fi</span><strong id="rssi-val">—</strong></div>
         <div class="metric"><span>Battery</span><strong>not measured</strong></div>
+        <button type="button" id="forget-btn">Forget this browser</button>
       </header>
 
       <main class="grid">

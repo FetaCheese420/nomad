@@ -27,7 +27,7 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | `use_dashboard` | `false` | Start the self-made dashboard on port 8787. |
 | `dashboard_port` | `8787` | Dashboard HTTP port. LAN or Tailscale only. |
 | `dashboard_bind` | `0.0.0.0` | Bind address so a Mac and a phone can connect. |
-| `dashboard_token` | empty | Shared token. Empty generates one and prints it in the launch log. |
+| `dashboard_origins` | empty | Extra WebSocket origins, comma-separated, for example `http://<tailnet-host>:8787`. |
 | `use_sim_time` | `false` | Use `/clock`. Set true only when a bag or simulator publishes `/clock`. |
 | `laser_yaw` | `0.0` | Yaw of `laser_frame` relative to `base_link`, radians, CCW positive. |
 

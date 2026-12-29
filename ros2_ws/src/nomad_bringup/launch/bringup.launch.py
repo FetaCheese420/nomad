@@ -89,7 +89,7 @@ def generate_launch_description() -> LaunchDescription:
     use_dashboard = LaunchConfiguration('use_dashboard')
     dashboard_port = LaunchConfiguration('dashboard_port')
     dashboard_bind = LaunchConfiguration('dashboard_bind')
-    dashboard_token = LaunchConfiguration('dashboard_token')
+    dashboard_origins = LaunchConfiguration('dashboard_origins')
     use_sim_time = LaunchConfiguration('use_sim_time')
     laser_yaw = LaunchConfiguration('laser_yaw')
     use_sim_time_bool = ParameterValue(use_sim_time, value_type=bool)
@@ -154,9 +154,12 @@ def generate_launch_description() -> LaunchDescription:
                 description='Dashboard bind address. 0.0.0.0 lets a Mac and a phone connect.',
             ),
             DeclareLaunchArgument(
-                'dashboard_token',
+                'dashboard_origins',
                 default_value='',
-                description='Shared dashboard token. Empty generates one and prints it.',
+                description=(
+                    'Comma-separated extra WebSocket origins, for example '
+                    'http://<tailnet-host>:8787. nomad.local and this host are already allowed.'
+                ),
             ),
             DeclareLaunchArgument(
                 'use_sim_time',
@@ -224,7 +227,7 @@ def generate_launch_description() -> LaunchDescription:
                     {
                         'bind': dashboard_bind,
                         'port': ParameterValue(dashboard_port, value_type=int),
-                        'token': dashboard_token,
+                        'origins': dashboard_origins,
                         'use_sim_time': use_sim_time_bool,
                     },
                 ],
