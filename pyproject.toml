@@ -27,6 +27,7 @@ force-sort-within-sections = true
 order-by-type = false
 known-first-party = []
 known-third-party = [
+    "aiohttp",
     "ament_copyright",
     "ament_flake8",
     "ament_index_python",
@@ -39,6 +40,7 @@ known-third-party = [
     "launch_testing",
     "lifecycle_msgs",
     "nomad_bringup",
+    "nomad_dashboard",
     "nomad_description",
     "nomad_motor_driver",
     "pytest",
@@ -47,6 +49,8 @@ known-third-party = [
     "rosbag2_py",
     "sensor_msgs",
     "std_msgs",
+    "std_srvs",
+    "tf2_msgs",
     "tf2_ros",
 ]
 
@@ -63,6 +67,7 @@ files = [
     "scripts",
     "ros2_ws/src/nomad_motor_driver/nomad_motor_driver",
     "ros2_ws/src/nomad_bringup/nomad_bringup",
+    "ros2_ws/src/nomad_dashboard/nomad_dashboard",
 ]
 ignore_missing_imports = true
 warn_unused_ignores = true

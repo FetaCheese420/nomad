@@ -86,6 +86,10 @@ def generate_launch_description() -> LaunchDescription:
     use_lidar = LaunchConfiguration('use_lidar')
     use_slam = LaunchConfiguration('use_slam')
     use_health = LaunchConfiguration('use_health')
+    use_dashboard = LaunchConfiguration('use_dashboard')
+    dashboard_port = LaunchConfiguration('dashboard_port')
+    dashboard_bind = LaunchConfiguration('dashboard_bind')
+    dashboard_token = LaunchConfiguration('dashboard_token')
     use_sim_time = LaunchConfiguration('use_sim_time')
     laser_yaw = LaunchConfiguration('laser_yaw')
     use_sim_time_bool = ParameterValue(use_sim_time, value_type=bool)
@@ -133,6 +137,26 @@ def generate_launch_description() -> LaunchDescription:
                 'use_health',
                 default_value='true',
                 description='Start nomad_health to publish /diagnostics at 1 Hz.',
+            ),
+            DeclareLaunchArgument(
+                'use_dashboard',
+                default_value='false',
+                description='Start the self-made NOMAD dashboard on HTTP and WebSocket.',
+            ),
+            DeclareLaunchArgument(
+                'dashboard_port',
+                default_value='8787',
+                description='Dashboard HTTP port. LAN or Tailscale only; do not port-forward.',
+            ),
+            DeclareLaunchArgument(
+                'dashboard_bind',
+                default_value='0.0.0.0',  # noqa: S104
+                description='Dashboard bind address. 0.0.0.0 lets a Mac and a phone connect.',
+            ),
+            DeclareLaunchArgument(
+                'dashboard_token',
+                default_value='',
+                description='Shared dashboard token. Empty generates one and prints it.',
             ),
             DeclareLaunchArgument(
                 'use_sim_time',
@@ -186,6 +210,21 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[
                     {
                         'use_slam': ParameterValue(use_slam, value_type=bool),
+                        'use_sim_time': use_sim_time_bool,
+                    },
+                ],
+            ),
+            Node(
+                package='nomad_dashboard',
+                executable='nomad_dashboard',
+                name='nomad_dashboard',
+                output='screen',
+                condition=IfCondition(use_dashboard),
+                parameters=[
+                    {
+                        'bind': dashboard_bind,
+                        'port': ParameterValue(dashboard_port, value_type=int),
+                        'token': dashboard_token,
                         'use_sim_time': use_sim_time_bool,
                     },
                 ],

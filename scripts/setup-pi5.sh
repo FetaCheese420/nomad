@@ -91,7 +91,8 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y \
   ros-dev-tools \
   device-tree-compiler \
   avahi-daemon \
-  iw
+  iw \
+  python3-aiohttp
 
 if ! getent group gpio >/dev/null; then
   sudo groupadd gpio
@@ -317,7 +318,7 @@ done
 
 cat <<EOF
 
-Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, device-tree-compiler, avahi-daemon, and iw.
+Installed ROS 2 Lyrical (ros-base, slam_toolbox, Nav2, robot_state_publisher, xacro, tf2_tools, teleop_twist_keyboard), ros-dev-tools, device-tree-compiler, avahi-daemon, iw, and python3-aiohttp.
 Installed udev rules for /dev/ld19 (99-ld19-lidar.rules) and RP1 sysfs PWM (99-nomad-pwm.rules).
 Compiled hardware/overlays/pwm-4chan-pi5.dts to the active firmware overlays directory (Ubuntu 26.04: /boot/firmware/current/overlays/ when os_prefix=current/), copied it to /boot/firmware/new/overlays/ when that slot exists, persisted it under /etc/flash-kernel/dtbs/overlays/, and enabled dtoverlay=pwm-4chan-pi5 under [pi5] in /boot/firmware/config.txt. Reboot before live PWM. Check the layout with: grep os_prefix /boot/firmware/config.txt
 Ran rosdep update as ${USER}.

@@ -87,6 +87,7 @@ nav:
       - "Stage 4 — LD19": runbook/stage-4.md
       - "Stage 5 — Motors": runbook/stage-5.md
       - "Stage 6 — First map": runbook/stage-6.md
+      - Dashboard: runbook/dashboard.md
   - Architecture:
       - Overview: architecture/index.md
       - Safety case: architecture/safety-case.md

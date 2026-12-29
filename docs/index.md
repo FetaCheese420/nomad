@@ -27,7 +27,7 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
 | Sensing | LD19 on hand since 2026-12-12. Not yet powered. CP2102 USB-UART adapter not yet confirmed with `lsusb`. Driver is native `nomad_ld19_driver`. Next gate is Stage 4 LD19 USB-UART bring-up. |
 | Actuation | MDD3A not yet powered or wired. Assigned RP1 PWM pins: GPIOs 12, 13, 18, 19. `motor_driver.yaml` channel indices stay `-1` until Stage 5 continuity checks. 2026-12-20 Stage 3: `pwm-4chan-pi5.dtbo` compiled and installed; `[pi5] dtoverlay=pwm-4chan-pi5` active; post-reboot `pwmchip0` is `1f00098000.pwm` (`npwm=4`). |
 | Power | Anker 737 boots the Pi 5 (600 mA USB peripheral cap active). 3S motor pack not yet connected. Phase 1 uses a hard 50% PWM duty cap, 0.50 duty/s slew, and 0.5 s watchdog. A motor regulator is still unselected. |
-| Software | Four packages in `ros2_ws/src` built natively on the Pi on 2026-12-20 in 17.7 s; 192/192 native tests passed. Dual-SSID Wi-Fi `key-management: "psk"` verified on Site A and Site B. |
+| Software | Four packages in `ros2_ws/src` built natively on the Pi on 2026-12-20 in 17.7 s; 192/192 native tests passed. Dual-SSID Wi-Fi `key-management: "psk"` verified on Site A and Site B. Optional self-made dashboard and latching E-STOP are in tree; they have not been bench-run yet. |
 
 ## Sections
 
