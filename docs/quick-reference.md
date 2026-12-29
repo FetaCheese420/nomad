@@ -24,6 +24,10 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | `use_lidar` | `true` | Start `nomad_ld19_driver` on `/dev/ld19`. |
 | `use_slam` | `false` | Start lifecycle `slam_toolbox`. Needs `odom` → `base_footprint`. |
 | `use_health` | `true` | Start `nomad_health` and publish `/diagnostics` at 1 Hz. |
+| `use_dashboard` | `false` | Start the self-made dashboard on port 8787. |
+| `dashboard_port` | `8787` | Dashboard HTTP port. LAN or Tailscale only. |
+| `dashboard_bind` | `0.0.0.0` | Bind address so a Mac and a phone can connect. |
+| `dashboard_token` | empty | Shared token. Empty generates one and prints it in the launch log. |
 | `use_sim_time` | `false` | Use `/clock`. Set true only when a bag or simulator publishes `/clock`. |
 | `laser_yaw` | `0.0` | Yaw of `laser_frame` relative to `base_link`, radians, CCW positive. |
 
@@ -37,6 +41,7 @@ A login shell started after `scripts/setup-pi5.sh` already sources Lyrical from 
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | teleop, later Nav2 (`enable_stamped_cmd_vel: false`) |
 | `/nomad_motor_driver/duty` | `std_msgs/msg/Float32MultiArray` | left A, left B, right A, right B |
 | `/diagnostics` | `diagnostic_msgs/msg/DiagnosticArray` | LD19, MDD3A, and Pi 5 health at 1 Hz each |
+| `/nomad_motor_driver/estop` | `std_srvs/srv/SetBool` | `true` latches outputs at zero; `false` releases. Dashboard RELEASE is driver-only. |
 | `/map` | `nav_msgs/msg/OccupancyGrid` | `slam_toolbox` when active |
 | `/tf`, `/tf_static` | TF | slam, laser odometry, `robot_state_publisher` |
 
@@ -109,6 +114,7 @@ colcon test-result --verbose
 lsusb
 ls -l /dev/ld19
 ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false
+ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false use_dashboard:=true
 ros2 topic hz /scan
 ros2 topic echo /scan --once --field header
 ros2 topic hz /diagnostics

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 FetaCheese420
+  SPDX-License-Identifier: MIT
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>NOMAD dashboard</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/app.css">
+  </head>
+  <body>
+    <div id="token-gate" class="token-gate">
+      <form id="token-form">
+        <h1>NOMAD</h1>
+        <p>LAN or Tailscale only. Paste the token printed by the launch log.</p>
+        <label>
+          Token
+          <input id="token-input" name="token" type="password" autocomplete="off" required>
+        </label>
+        <p id="token-error" class="token-error" hidden></p>
+        <button type="submit">Open dashboard</button>
+      </form>
+    </div>
+
+    <div id="app" hidden>
+      <header class="status-bar">
+        <div class="brand">NOMAD</div>
+        <div class="chip" id="conn-chip">offline</div>
+        <div class="chip" id="mode-chip">DRY RUN</div>
+        <div class="chip" id="role-chip">observer</div>
+        <button type="button" class="estop" id="estop-btn">E-STOP</button>
+        <button type="button" class="release" id="release-btn" hidden title="Only the active driver can release E-STOP">RELEASE</button>
+        <span class="release-hint" id="release-hint" hidden>Only the driver can release</span>
+        <div class="metric"><span>Pi</span><strong id="temp-val">—</strong></div>
+        <div class="metric"><span>Wi-Fi</span><strong id="rssi-val">—</strong></div>
+        <div class="metric"><span>Battery</span><strong>not measured</strong></div>
+      </header>
+
+      <main class="grid">
+        <section class="panel lidar-panel">
+          <div class="panel-head">
+            <h2>LiDAR</h2>
+            <p id="obstacle-val">closest —</p>
+          </div>
+          <canvas id="lidar-canvas" width="640" height="640"></canvas>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Diagnostics</h2>
+          </div>
+          <div id="diag-lamps" class="lamps"></div>
+          <h3>Session log</h3>
+          <ol id="event-log" class="event-log"></ol>
+        </section>
+
+        <section class="panel drive-panel">
+          <div class="panel-head">
+            <h2>Drive</h2>
+            <button type="button" id="claim-btn">Take drive</button>
+          </div>
+          <label class="cap-row">
+            Speed cap
+            <input id="speed-cap" type="range" min="0.05" max="1" step="0.05" value="0.35">
+            <span id="speed-cap-val">0.35</span>
+          </label>
+          <div id="drive-pad" class="drive-pad disabled" aria-label="Hold to drive">
+            <div id="drive-knob" class="drive-knob"></div>
+            <p>Hold to drive</p>
+          </div>
+          <div class="duty">
+            <div><span>L A</span><meter id="duty-la" min="0" max="0.5" value="0"></meter></div>
+            <div><span>L B</span><meter id="duty-lb" min="0" max="0.5" value="0"></meter></div>
+            <div><span>R A</span><meter id="duty-ra" min="0" max="0.5" value="0"></meter></div>
+            <div><span>R B</span><meter id="duty-rb" min="0" max="0.5" value="0"></meter></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Stage 4 gate</h2>
+            <p id="gate-val">waiting</p>
+          </div>
+          <ul id="gate-list" class="gate-list"></ul>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

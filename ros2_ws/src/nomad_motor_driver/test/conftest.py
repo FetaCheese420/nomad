@@ -260,6 +260,7 @@ def _install_fake_ros_modules() -> None:
             }
             self.timers: list[_FakeTimer] = []
             self.subscriptions: list[_FakeSubscription] = []
+            self.services: list[tuple[object, str, object]] = []
             self.destroyed = False
 
         def declare_parameter(
@@ -342,6 +343,10 @@ def _install_fake_ros_modules() -> None:
             self.timers.append(timer)
             return timer
 
+        def create_service(self, srv_type: object, name: str, callback: object) -> object:
+            self.services.append((srv_type, name, callback))
+            return callback
+
         def destroy_node(self) -> None:
             self.destroyed = True
 
@@ -377,6 +382,28 @@ def _install_fake_ros_modules() -> None:
 
     std_msg = _make_module('std_msgs.msg', {'Float32MultiArray': _Float32MultiArray})
     _make_module('std_msgs', {'msg': std_msg})
+
+    class _SetBoolRequest:
+        """Minimal std_srvs/SetBool request shim."""
+
+        def __init__(self) -> None:
+            self.data = False
+
+    class _SetBoolResponse:
+        """Minimal std_srvs/SetBool response shim."""
+
+        def __init__(self) -> None:
+            self.success = False
+            self.message = ''
+
+    class _SetBool:
+        """Minimal std_srvs/SetBool shim."""
+
+        Request = _SetBoolRequest
+        Response = _SetBoolResponse
+
+    std_srvs_srv = _make_module('std_srvs.srv', {'SetBool': _SetBool})
+    _make_module('std_srvs', {'srv': std_srvs_srv})
 
     diag_msg = _make_module(
         'diagnostic_msgs.msg',

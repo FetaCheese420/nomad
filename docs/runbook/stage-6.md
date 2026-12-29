@@ -15,7 +15,7 @@ Stage 5 is gated. The floor is clear. The fuse is in reach. Commands stay slow. 
 
 Phase 1 has no wheel encoders. `odom` → `base_footprint` has to come from laser scan matching on `/scan`. That publisher is not in this repo. `slam_toolbox` publishes `map` → `odom` and will not build a useful map without the other half. Do not publish an identity static transform and call it odometry. Reference: [software](../software/index.md#laser-odometry), [TF table](../software/index.md#tf-tree).
 
-RViz stays off the Pi. The image is Ubuntu Server and the Pi has 4 GB. Inspect `/map` from a laptop RViz2 on the same LAN and `ROS_DOMAIN_ID`, or from the CLI on the Pi. Foxglove needs a bridge this repo does not install.
+RViz stays off the Pi. The image is Ubuntu Server and the Pi has 4 GB. Inspect `/map` from a laptop RViz2 on the same LAN and `ROS_DOMAIN_ID`, or from the CLI on the Pi. This repo does not install rosbridge or Foxglove. The optional [dashboard](dashboard.md) is the self-made view.
 
 ### 6.1 Laser odometry TF { #step-6-odom .nomad-step data-stage="6" data-step="odom" }
 

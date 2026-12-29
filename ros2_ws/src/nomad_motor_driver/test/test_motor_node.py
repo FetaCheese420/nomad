@@ -39,6 +39,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
+from std_srvs.srv import SetBool
 
 
 def _create_preexported_rp1_sysfs(root: Path) -> Path:
@@ -471,6 +472,7 @@ class TestMotorNodeDiagnostics:
             values = _diag_map(status)
             assert values['dry_run'] == 'true'
             assert values['faulted'] == 'false'
+            assert values['estop_latched'] == 'false'
             assert values['watchdog_active'] == 'false'
             assert values['max_duty_cycle'] == '0.5'
             assert values['max_duty_delta_per_sec'] == '0.5'
@@ -547,6 +549,170 @@ class TestMotorNodeDiagnostics:
             monkeypatch.setattr(node._backend, 'write', _tracked_write)
             node._on_diagnostics()
             assert writes['count'] == 0
+        finally:
+            node.release()
+            node.destroy_node()
+
+
+def _call_estop(node: MotorNode, engage: bool) -> SetBool.Response:
+    request = SetBool.Request()
+    request.data = engage
+    response = SetBool.Response()
+    return node._on_estop(request, response)
+
+
+def _install_step_clock(
+    node: MotorNode,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    start: float = 100.0,
+) -> dict[str, float]:
+    """Drive ``MotorNode._now`` from a fake monotonic clock."""
+    clock = {'t': start}
+    monkeypatch.setattr(node, '_now', lambda: clock['t'])
+    return clock
+
+
+def _spin_control(
+    node: MotorNode,
+    clock: dict[str, float],
+    ticks: int,
+    *,
+    dt: float = 0.02,
+    twist: Twist | None = None,
+) -> None:
+    """Advance the control timer. Optionally refresh ``cmd_vel`` so the watchdog stays fed."""
+    for _ in range(ticks):
+        if twist is not None:
+            node._on_cmd(twist)
+        clock['t'] += dt
+        node._on_timer()
+
+
+class TestMotorNodeEstop:
+    """Latching E-STOP ignores cmd_vel until an explicit release."""
+
+    def test_engage_zeros_duty_and_ignores_cmd_vel(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            published: list[list[float]] = []
+            monkeypatch.setattr(
+                node._duty_pub,
+                'publish',
+                lambda msg: published.append(list(msg.data)),
+            )
+            clock = _install_step_clock(node, monkeypatch)
+            twist = Twist()
+            twist.linear.x = 1.0
+            _spin_control(node, clock, 20, twist=twist)
+            assert published
+            assert max(published[-1]) > 0.05
+
+            response = _call_estop(node, True)
+            assert response.success is True
+            assert node._estop_latched is True
+            assert published[-1] == [0.0, 0.0, 0.0, 0.0]
+
+            node._on_cmd(twist)
+            clock['t'] += 0.02
+            node._on_timer()
+            assert published[-1] == [0.0, 0.0, 0.0, 0.0]
+            snapshot = node._controller.snapshot(node._now())
+            assert snapshot.out_left == pytest.approx(0.0)
+            assert snapshot.out_right == pytest.approx(0.0)
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_release_does_not_resume_until_fresh_cmd_vel(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            published: list[list[float]] = []
+            monkeypatch.setattr(
+                node._duty_pub,
+                'publish',
+                lambda msg: published.append(list(msg.data)),
+            )
+            clock = _install_step_clock(node, monkeypatch)
+            twist = Twist()
+            twist.linear.x = 1.0
+            _spin_control(node, clock, 20, twist=twist)
+            _call_estop(node, True)
+            release = _call_estop(node, False)
+            assert release.success is True
+            assert node._estop_latched is False
+
+            clock['t'] += 0.02
+            node._on_timer()
+            assert published[-1] == [0.0, 0.0, 0.0, 0.0]
+
+            _spin_control(node, clock, 20, twist=twist)
+            assert max(published[-1]) > 0.05
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_estop_is_visible_in_drive_diagnostics(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            published: list[object] = []
+            monkeypatch.setattr(node._diagnostics_pub, 'publish', published.append)
+            _call_estop(node, True)
+            node._on_diagnostics()
+            status = published[-1].status[0]  # type: ignore[attr-defined]
+            assert status.level == DiagnosticStatus.WARN
+            assert status.message == 'E-STOP latched'
+            assert _diag_map(status)['estop_latched'] == 'true'
+
+            _call_estop(node, False)
+            node._on_diagnostics()
+            status = published[-1].status[0]  # type: ignore[attr-defined]
+            assert _diag_map(status)['estop_latched'] == 'false'
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_estop_engage_and_release_are_idempotent(self, ros_context: None) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            first = _call_estop(node, True)
+            second = _call_estop(node, True)
+            assert first.success and second.success
+            assert node._estop_latched is True
+            third = _call_estop(node, False)
+            fourth = _call_estop(node, False)
+            assert third.success and fourth.success
+            assert node._estop_latched is False
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_dry_run_estop_does_not_open_hardware(self, ros_context: None) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._dry_run is True
+            _call_estop(node, True)
+            node._on_timer()
+            assert node._estop_latched is True
+            snapshot = node._controller.snapshot(node._now())
+            assert snapshot.out_left == pytest.approx(0.0)
         finally:
             node.release()
             node.destroy_node()

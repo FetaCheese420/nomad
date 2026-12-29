@@ -28,6 +28,9 @@ Every control cycle publishes ``std_msgs/Float32MultiArray`` on ``~/duty``
 (``/nomad_motor_driver/duty``). The four values are left A, left B, right A,
 and right B, each in ``[0, max_duty_cycle]``. That is the commanded duty, not
 a measured current.
+
+``~/estop`` (``std_srvs/srv/SetBool``) latches the outputs at zero when
+``data`` is true and ignores ``cmd_vel`` until ``data`` is false.
 """
 
 from __future__ import annotations
@@ -62,6 +65,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.subscription import RCLError
 from std_msgs.msg import Float32MultiArray
+from std_srvs.srv import SetBool
 
 _MIN_CONTROL_RATE_HZ = 1.0
 _MAX_CONTROL_RATE_HZ = 200.0
@@ -141,6 +145,7 @@ class MotorNode(Node):
         self._diagnostics_pub = None
         self._backend: MotorBackend | None = None
         self._faulted = False
+        self._estop_latched = False
         self._dry_run = True
         self._steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
         try:
@@ -267,6 +272,9 @@ class MotorNode(Node):
             DiagnosticArray, '/diagnostics', _DIAGNOSTICS_QOS
         )
         self._cmd_vel_sub = self.create_subscription(Twist, 'cmd_vel', self._on_cmd, _CMD_VEL_QOS)
+        # SetBool: data=true engages the latch, data=false releases it.
+        # Trigger cannot carry the release bit, and a custom srv is unnecessary.
+        self._estop_srv = self.create_service(SetBool, '~/estop', self._on_estop)
         self.create_timer(1.0 / rate_hz, self._on_timer, clock=self._steady_clock)
         self.create_timer(1.0, self._on_diagnostics, clock=self._steady_clock)
 
@@ -288,7 +296,36 @@ class MotorNode(Node):
         return self._steady_clock.now().nanoseconds * 1e-9
 
     def _on_cmd(self, msg: Twist) -> None:
+        if self._estop_latched:
+            return
         self._controller.set_command(msg.linear.x, msg.angular.z, self._now())
+
+    def _force_zero_outputs(self) -> None:
+        """Write zeros to the backend and publish zero ~/duty immediately."""
+        self._controller.stop()
+        if self._backend is not None:
+            try:
+                self._backend.write(_ZERO_OUTPUT)
+            except Exception as exc:
+                self._faulted = True
+                self.get_logger().error(f'PWM write failed ({exc}); forcing fail-safe stop')
+                self._backend.stop()
+        self._publish_duty_best_effort(_ZERO_OUTPUT)
+
+    def _on_estop(self, request: SetBool.Request, response: SetBool.Response) -> SetBool.Response:
+        """Latch outputs at zero, or release the latch. Idempotent in both directions."""
+        if request.data:
+            self._estop_latched = True
+            self._force_zero_outputs()
+            self.get_logger().warning('E-STOP latched; cmd_vel ignored until release')
+            response.success = True
+            response.message = 'estop latched'
+            return response
+        self._estop_latched = False
+        self.get_logger().info('E-STOP released; waiting for a fresh cmd_vel')
+        response.success = True
+        response.message = 'estop released'
+        return response
 
     def _publish_duty(self, output: DriveOutput) -> None:
         if self._duty_pub is None:
@@ -316,7 +353,11 @@ class MotorNode(Node):
         if self._faulted:
             self._publish_duty_best_effort(_ZERO_OUTPUT)
             return
-        output = self._controller.step(self._now())
+        if self._estop_latched:
+            self._controller.stop()
+            output = _ZERO_OUTPUT
+        else:
+            output = self._controller.step(self._now())
         if self._backend is None:
             raise RuntimeError('motor backend is not configured')
         try:
@@ -341,6 +382,9 @@ class MotorNode(Node):
         if self._faulted:
             status.level = DiagnosticStatus.ERROR
             status.message = 'PWM write fault; fail-safe stop latched'
+        elif self._estop_latched:
+            status.level = DiagnosticStatus.WARN
+            status.message = 'E-STOP latched'
         elif snapshot.watchdog_active:
             status.level = DiagnosticStatus.WARN
             status.message = 'cmd_vel watchdog active'
@@ -360,6 +404,7 @@ class MotorNode(Node):
             _kv('duty_capped', snapshot.duty_capped),
             _kv('dry_run', self._dry_run),
             _kv('faulted', self._faulted),
+            _kv('estop_latched', self._estop_latched),
             _kv('max_duty_cycle', self._controller.max_duty_cycle),
             _kv('max_duty_delta_per_sec', self._controller.max_duty_delta_per_sec),
         ]
@@ -370,6 +415,7 @@ class MotorNode(Node):
 
     def release(self) -> None:
         """Stop hardware outputs first, then publish zero duty if ROS is still active."""
+        self._estop_latched = False
         self._controller.stop()
         if self._backend is not None:
             self._backend.stop()

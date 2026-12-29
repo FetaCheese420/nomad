@@ -1,13 +1,14 @@
 # Software
 
-Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. On 2026-12-20 the four packages built natively on the Pi in 17.7 s and 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). The image script is `scripts/setup-pi5.sh`. That Stage 3 bench run completed it on Ubuntu Server 26.04.1 LTS (kernel `7.0.0-1024-raspi aarch64`). The next gate is Stage 4 LD19 USB-UART bring-up.
+Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. On 2026-12-20 the four packages then in tree built natively on the Pi in 17.7 s and 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). The image script is `scripts/setup-pi5.sh`. That Stage 3 bench run completed it on Ubuntu Server 26.04.1 LTS (kernel `7.0.0-1024-raspi aarch64`). The next gate is Stage 4 LD19 USB-UART bring-up.
 
 | Package | Role |
 | --- | --- |
 | `nomad_description` | URDF. `base_footprint` → `base_link` → `laser_frame` (with configurable `laser_yaw`). `imu_link` is commented out. |
 | `nomad_ld19_driver` | Native ROS 2 Lyrical C++17 UART driver for the LD19 lidar. Publishes fixed-size (`450`-bin), non-overlapping `LaserScan` frames on `/scan`. |
 | `nomad_motor_driver` | `/cmd_vel` to MDD3A via 20 kHz RP1 sysfs PWM. Mixer, 50% cap, ramp, and watchdog are pure Python. |
-| `nomad_bringup` | Launch and parameter files for the description, the LD19 driver, the motor driver, lifecycle-managed `slam_toolbox`, and `nomad_health`. |
+| `nomad_dashboard` | Self-made HTTP and WebSocket dashboard. rclpy plus aiohttp. No rosbridge, Foxglove bridge, or frontend framework. |
+| `nomad_bringup` | Launch and parameter files for the description, the LD19 driver, the motor driver, lifecycle-managed `slam_toolbox`, `nomad_health`, and the optional dashboard. |
 
 The LD19 driver is `nomad_ld19_driver` in `ros2_ws/src/nomad_ld19_driver/`, built with `colcon build` alongside the rest of the workspace. There is no `ldlidar_stl_ros2` dependency. The chassis is skid-steer. Track separation and sprocket radius are **TBD**, so the mixer is a normalized arcade mix, not calibrated kinematics.
 
@@ -39,6 +40,10 @@ Live PWM uses Raspberry Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, `pwm@98000`
 | `use_lidar` | `true` | starts `ld19_node` |
 | `use_slam` | `false` | starts lifecycle `slam_toolbox` |
 | `use_health` | `true` | starts `nomad_health` (`/diagnostics` at 1 Hz) |
+| `use_dashboard` | `false` | starts `nomad_dashboard` on port 8787 |
+| `dashboard_port` | `8787` | dashboard HTTP port |
+| `dashboard_bind` | `0.0.0.0` | bind address so a Mac and a phone can connect |
+| `dashboard_token` | empty | shared token; empty generates one and prints it |
 | `use_sim_time` | `false` | description, motor, lidar, slam, health |
 | `laser_yaw` | `0.0` | xacro yaw of `laser_frame` |
 
@@ -70,6 +75,24 @@ flowchart LR
 The LD19 status is ERROR while the serial port is closed or the last scan is older than `serial_timeout_ms`. It is WARN when `scan_hz` is outside 8–12 Hz, the latest scan has no valid points, or `crc_errors` increased since the previous publish. A healthy stream is OK, including after a reconnect. `reconnect_count` and `timeout_count` stay lifetime key-values, so a disconnect, a failed reopen, or repeated flapping remains visible in the counters even after the level returns to OK.
 
 `/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `header.stamp` is the first ray of the scan, and `time_increment` is `scan_time / (scan_bins - 1)`. `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. Nav2 should keep `enable_stamped_cmd_vel: false` until this node grows a `TwistStamped` subscription. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
+
+## Latching E-STOP
+
+`nomad_motor_driver` advertises `/nomad_motor_driver/estop` as `std_srvs/srv/SetBool`. `data: true` latches every output at zero immediately and ignores `/cmd_vel` until `data: false`. Release does not resume the previous twist; a fresh command is required. The latch is visible as `estop_latched` on `nomad_motor_driver: drive`, and the drive status is WARN while it is set. `SetBool` is the standard service that can carry both engage and release. Two `Trigger` services would split one latch across two names, and a custom interface is unnecessary. Engage and release are idempotent. The 50% cap, slew, watchdog, fail-closed twists, and `dry_run` path stay in force.
+
+## Dashboard
+
+`nomad_dashboard` is off unless `use_dashboard:=true`. One port serves the static page and a WebSocket. The bridge subscribes only to `/scan`, `/diagnostics`, `/nomad_motor_driver/duty`, `/tf`, and `/tf_static`. `/scan` is packed as a compact `NSCN` binary frame. The browser cannot name a topic or a service. E-STOP is hard-wired to `/nomad_motor_driver/estop`. Any authenticated client may engage E-STOP. Only the active driver may release it. If that driver disconnects or leaves the seat while the latch is set, the latch stays engaged until a new driver takes the seat and releases. A reconnecting browser is an observer until it claims drive.
+
+The dashboard is for home Wi-Fi or Tailscale. Do not port-forward it and do not expose it to the internet. Binding `0.0.0.0` is what lets a Mac and a phone reach the Pi; a bind address alone does not stop another device on the same LAN from opening the page. The WebSocket therefore requires a shared token. Pass `dashboard_token:=<token>` or copy the generated token from the launch log. Open `http://nomad.local:8787/` or `http://<pi-ip>:8787/`.
+
+Teleop on the Pi allows one driver. Other tabs observe. Hold-to-drive sends a heartbeat every 0.10 s. If the heartbeat is silent for 0.30 s, the WebSocket drops, the tab hides, or the hold ends, the dashboard publishes one zero `/cmd_vel` and then stops publishing. 0.30 s covers two missed heartbeats and phone Wi-Fi jitter, and it is still inside the motor driver's 0.5 s watchdog, which remains the backstop. Commands are clamped to the operator speed cap, and that cap cannot exceed the driver's normalized `[-1, 1]` limit. A 4.0 /s rate limit keeps a jump from stepping straight to the cap.
+
+```bash
+ros2 launch nomad_bringup bringup.launch.py dry_run:=true use_lidar:=true use_slam:=false use_dashboard:=true
+```
+
+The runbook page is [Dashboard](../runbook/dashboard.md).
 
 ## TF tree
 
@@ -117,7 +140,7 @@ On the robot, record a bench bag from a sourced shell:
 ros2 bag record /scan /tf /tf_static /cmd_vel /nomad_motor_driver/duty -o ~/nomad_bags/bench
 ```
 
-RViz2 stays on the laptop. Same LAN, same `ROS_DOMAIN_ID`. Foxglove works only if a bridge is already running; this repo does not install one.
+RViz2 stays on the laptop. Same LAN, same `ROS_DOMAIN_ID`. This repo does not install rosbridge or Foxglove. The optional dashboard is the self-made view on port 8787.
 
 ## Nav2
 

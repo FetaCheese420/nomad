@@ -181,7 +181,7 @@ source /opt/ros/lyrical/setup.bash
 rviz2
 ```
 
-Add a LaserScan display on `/scan`, fixed frame `laser_frame`. Optional bag:
+Add a LaserScan display on `/scan`, fixed frame `laser_frame`. After this stage, the optional [dashboard](dashboard.md) can show the same scan in a browser. Optional bag:
 
 ```bash
 ros2 bag record /scan /tf /tf_static -o ~/nomad_bags/stage4
