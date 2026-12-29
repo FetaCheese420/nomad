@@ -51,7 +51,7 @@ The ROS jobs use the official `ros:lyrical` image, pinned by the multi-arch inde
 
 Non-ROS Python jobs use 3.14. That matches Ubuntu 26.04 and ROS 2 Lyrical. The hash locks install on 3.14. Ruff and mypy keep a 3.12 syntax target in `pyproject.toml` so parenthesized `except` clauses stay valid on either interpreter. ROS jobs use the interpreter inside `ros:lyrical`.
 
-Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy`, `pages`, or `links` required: `deploy` and `pages` are skipped on pull requests, and `links` runs on a nightly schedule so an external site outage cannot block a merge. Internal links stay blocking: `zensical build --strict` and `mkdocs build --strict` fail on a broken site link.
+Mark these status checks required in branch protection. On a pull request they are listed as `zensical`, `mkdocs`, `ros (x86_64)`, `ros (arm64)`, `urdf (x86_64)`, `urdf (arm64)`, `launch (x86_64)`, `launch (arm64)`, `sil (x86_64)`, `sil (arm64)`, `params`, `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, `privacy`, and `kicad`. The branch protection search may prefix the workflow, as in `ci / zensical`. Do not mark `deploy`, `pages`, or `links` required: `deploy` and `pages` are skipped on pull requests, and `links` runs on a nightly schedule so an external site outage cannot block a merge. Internal links stay blocking: `zensical build --strict` and `mkdocs build --strict` fail on a broken site link.
 
 `ros`, `urdf`, `launch`, and `sil` each run on `ubuntu-24.04` (`x86_64`) and `ubuntu-24.04-arm` (`arm64`). Both architectures are required.
 
@@ -153,6 +153,8 @@ python3 scripts/check_params.py
 python3 -m unittest -v scripts/test_check_params.py
 python3 -m unittest -v scripts/test_setup_pi5.py
 ```
+
+`kicad` runs ERC, DRC, and schematic PDF/SVG export in the official KiCad 10 image, pinned by tag and digest in [`scripts/check_supply_chain.py`](scripts/check_supply_chain.py). ERC errors and DRC errors fail the job. Warnings are uploaded. Schematic parity is not checked until the board is placed.
 
 `ruff`, `mypy`, `shellcheck`, `yamllint`, `actionlint`, and `privacy`:
 

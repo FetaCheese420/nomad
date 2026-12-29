@@ -10,6 +10,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_RE = re.compile(r'ros:lyrical@sha256:[0-9a-f]{64}')
+# Official KiCad 10 CLI image. Tag and multi-arch index digest.
+KICAD_IMAGE = (
+    'kicad/kicad:10.0.9@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10'
+)
 FROM_RE = re.compile(r'^FROM\s+(\S+)\s*$', re.MULTILINE)
 USES_RE = re.compile(r'^\s*-?\s*uses:\s*(\S+)', re.MULTILINE)
 SHA_PIN_RE = re.compile(r'^[^@\s]+@[0-9a-f]{40}$')
@@ -54,6 +58,20 @@ def check_image(root: Path = ROOT) -> int:
             '`python3 scripts/sync_ros_image_pin.py` and commit the workflow. '
             f'Set every container image to {image}. Found {drifted}.'
         )
+        return 1
+    return 0
+
+
+def check_kicad_image(root: Path = ROOT) -> int:
+    """Require the KiCad CI image to be pinned by tag and index digest."""
+    workflow = (root / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+    if KICAD_IMAGE not in workflow:
+        fail(f'ci.yml must pin the KiCad image as {KICAD_IMAGE}')
+        return 1
+    refs = re.findall(r'kicad/kicad:\S+', workflow)
+    bad = [ref.strip('\'"') for ref in refs if ref.strip('\'"') != KICAD_IMAGE]
+    if bad:
+        fail(f'ci.yml has an unpinned KiCad image: {bad}')
         return 1
     return 0
 
@@ -156,6 +174,7 @@ def main(root: Path | None = None) -> int:
     """Return 0 when image pins, locks, Action SHAs, and actionlint agree."""
     base = ROOT if root is None else root
     errors = check_image(base)
+    errors += check_kicad_image(base)
     errors += check_lock('requirements-docs', base)
     errors += check_lock('requirements-ci', base)
     errors += check_action_pins(base)
