@@ -93,6 +93,7 @@ Move that file between the laptop and the phone if both browsers should show the
 
 - [Architecture](../architecture/index.md) — BOM, power budget, mass, open items
 - [Safety case](../architecture/safety-case.md) — Phase 1 invariants, FMEA, verification matrix
+- [Dashboard security](../security.md) — pairing, Origin checks, ASVS L1 map
 - [ADRs](../adr/index.md) — settled motor, PWM, lidar, and SLAM choices
 - [Power and wiring](../hardware/power-wiring.md) — rails, 5VO, pre-power checklist
 - [Pinout and interfaces](../hardware/pinout-interfaces.md) — LD19 USB-UART, MDD3A RP1 PWM pinout

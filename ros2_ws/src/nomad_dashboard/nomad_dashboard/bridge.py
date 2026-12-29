@@ -19,11 +19,9 @@
 # THE SOFTWARE.
 
 
-"""Fixed topic allowlist, token compare, and dashboard E-STOP authorization."""
+"""Fixed topic allowlist and dashboard E-STOP authorization."""
 
 from __future__ import annotations
-
-import hmac
 
 SCAN_TOPIC = '/scan'
 DIAGNOSTICS_TOPIC = '/diagnostics'
@@ -66,14 +64,3 @@ def authorize_estop(client_id: str, driver_id: str | None, engage: bool) -> tupl
     if client_id != driver_id:
         return False, 'only the active driver may release E-STOP'
     return True, 'release allowed'
-
-
-def tokens_match(expected: str, provided: str) -> bool:
-    """Constant-time compare. Empty expected token never matches."""
-    if not expected or not provided:
-        return False
-    expected_bytes = expected.encode('utf-8')
-    provided_bytes = provided.encode('utf-8')
-    if len(expected_bytes) != len(provided_bytes):
-        return False
-    return hmac.compare_digest(expected_bytes, provided_bytes)

@@ -457,6 +457,28 @@ jobs:
           python -m pip install --require-hashes -r requirements-ci.lock
           bash scripts/gate.sh "mypy" mypy
 
+  bandit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Bandit
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes -r requirements-ci.lock
+          bash scripts/gate.sh "bandit" \
+            bandit -q -r ros2_ws/src/nomad_dashboard/nomad_dashboard
+
   shellcheck:
     runs-on: ubuntu-latest
     permissions:
@@ -624,6 +646,7 @@ jobs:
       - params
       - ruff
       - mypy
+      - bandit
       - shellcheck
       - yamllint
       - actionlint

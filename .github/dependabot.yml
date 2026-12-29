@@ -68,6 +68,10 @@ updates:
       - dependency-name: mypy
         update-types:
           - version-update:semver-major
+      # bandit is pinned <2 in requirements-ci.in.
+      - dependency-name: bandit
+        update-types:
+          - version-update:semver-major
 
   # Updates docker/Dockerfile. Workflow container: keys are not scanned
   # (dependabot-core issue 5819). scripts/check_supply_chain.py requires

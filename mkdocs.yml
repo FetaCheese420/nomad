@@ -91,6 +91,7 @@ nav:
   - Architecture:
       - Overview: architecture/index.md
       - Safety case: architecture/safety-case.md
+      - Dashboard security: security.md
       - Decisions:
           - Overview: adr/index.md
           - "ADR-001 — Motor rail": adr/001-motor-rail.md

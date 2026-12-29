@@ -25,14 +25,14 @@ html, body {
   font: 15px/1.4 "IBM Plex Sans", "Segoe UI", sans-serif;
 }
 
-.token-gate {
+.pair-gate {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 24px;
 }
 
-.token-gate form {
+.pair-gate form {
   width: min(420px, 100%);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -41,14 +41,34 @@ html, body {
   gap: 12px;
 }
 
-.token-gate input, .token-gate button, #claim-btn, .release {
+.pair-gate label {
+  display: grid;
+  gap: 6px;
+}
+
+.pair-gate input, .pair-gate button, #claim-btn, #forget-btn, .release {
   font: inherit;
   padding: 10px 12px;
 }
 
-.token-error {
+.pair-gate input, .pair-gate button {
+  width: 100%;
+}
+
+.pair-error {
   margin: 0;
   color: var(--err);
+}
+
+.pair-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+#forget-btn {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
 }
 
 .status-bar {
@@ -172,7 +192,7 @@ h2, h3 { margin: 0 0 8px; font-size: 16px; }
   max-height: 180px;
   overflow: auto;
   margin: 0;
-  padding-left: 18px;
+  padding-left: 2.2em;
   color: var(--muted);
   font-family: ui-monospace, monospace;
   font-size: 12px;

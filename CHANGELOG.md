@@ -6,6 +6,9 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Dashboard device pairing: `ros2 run nomad_dashboard pair`, hashed per-device credentials, and `devices list` / `devices revoke`.
+- WebSocket Origin allowlist, first-message auth, auth timeout, per-peer lockout, strict frame schema, security headers, and an audit log summarized on `/diagnostics`.
+- `docs/security.md` threat model and ASVS 5.0 L1 checklist. Bandit in CI.
 - KiCad 10 project for the NOMAD USB-PD power board under `hardware/power-board/`. Design only; Phase 1 wiring is unchanged.
 - Self-made `nomad_dashboard` (rclpy + aiohttp) with a static frontend, one-driver teleop, and a token-gated WebSocket. Off by default behind `use_dashboard`.
 - Latching `/nomad_motor_driver/estop` (`std_srvs/srv/SetBool`) that zeros outputs and ignores `/cmd_vel` until release.
@@ -19,6 +22,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Changed
 
+- Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.
 - Ubuntu 26.04 PWM overlay install uses `os_prefix` / `current/overlays/` and persists the `.dtbo` under `/etc/flash-kernel/dtbs/overlays/`.
 - `ros2-apt-source` is pinned to 1.3.0 and checksum-verified.
 - LD19 `LaserScan` stamps the first ray and sets `time_increment` from `scan_bins - 1`.

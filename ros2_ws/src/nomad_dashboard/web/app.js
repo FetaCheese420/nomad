@@ -5,11 +5,15 @@ import { drawLidar, laserYawFromTf } from "./lidar.js";
 import { decodeScan, wsUrl } from "./protocol.js";
 import { createTeleop } from "./teleop.js";
 
-const gate = document.getElementById("token-gate");
+const CREDENTIAL_KEY = "nomad-dashboard-credential";
+
+const gate = document.getElementById("pair-gate");
 const app = document.getElementById("app");
-const tokenForm = document.getElementById("token-form");
-const tokenInput = document.getElementById("token-input");
-const tokenError = document.getElementById("token-error");
+const pairForm = document.getElementById("pair-form");
+const pairInput = document.getElementById("pair-input");
+const deviceName = document.getElementById("device-name");
+const pairError = document.getElementById("pair-error");
+const pairNote = document.getElementById("pair-note");
 
 const connChip = document.getElementById("conn-chip");
 const modeChip = document.getElementById("mode-chip");
@@ -21,6 +25,7 @@ const estopBtn = document.getElementById("estop-btn");
 const releaseBtn = document.getElementById("release-btn");
 const releaseHint = document.getElementById("release-hint");
 const claimBtn = document.getElementById("claim-btn");
+const forgetBtn = document.getElementById("forget-btn");
 const speedCap = document.getElementById("speed-cap");
 const speedCapVal = document.getElementById("speed-cap-val");
 const canvas = document.getElementById("lidar-canvas");
@@ -33,6 +38,7 @@ const diagnostics = createDiagnostics(
 );
 
 let socket = null;
+let socketGen = 0;
 let role = "observer";
 let scan = null;
 let tf = { static: [], dynamic: [] };
@@ -177,53 +183,103 @@ function applyStatus(msg) {
   renderGate();
 }
 
-function showGate(message) {
+function showGate(message, note) {
   gate.hidden = false;
   app.hidden = true;
-  if (message) {
-    tokenError.hidden = false;
-    tokenError.textContent = message;
-  } else {
-    tokenError.hidden = true;
-    tokenError.textContent = "";
+  pairError.hidden = true;
+  pairError.textContent = "";
+  pairNote.hidden = true;
+  pairNote.textContent = "";
+  if (note) {
+    pairNote.hidden = false;
+    pairNote.textContent = note;
+  } else if (message) {
+    pairError.hidden = false;
+    pairError.textContent = message;
   }
 }
 
 function showApp() {
-  tokenError.hidden = true;
-  tokenError.textContent = "";
+  pairError.hidden = true;
+  pairError.textContent = "";
+  pairNote.hidden = true;
+  pairNote.textContent = "";
   gate.hidden = true;
   app.hidden = false;
 }
 
-function connect(token) {
+function storedCredential() {
+  try {
+    return localStorage.getItem(CREDENTIAL_KEY) || "";
+  } catch (err) {
+    return "";
+  }
+}
+
+function saveCredential(value) {
+  try {
+    localStorage.setItem(CREDENTIAL_KEY, value);
+  } catch (err) {
+    diagnostics.log("could not store device credential");
+  }
+}
+
+function clearCredential() {
+  try {
+    localStorage.removeItem(CREDENTIAL_KEY);
+  } catch (err) {
+    return;
+  }
+}
+
+function connect(firstMessage) {
+  const gen = ++socketGen;
   let opened = false;
-  socket = new WebSocket(wsUrl(token));
+  if (socket) {
+    socket.close();
+  }
+  socket = new WebSocket(wsUrl());
   socket.binaryType = "arraybuffer";
   socket.addEventListener("open", () => {
+    if (gen !== socketGen) {
+      return;
+    }
     connChip.textContent = "connected";
     diagnostics.log("websocket open");
+    send(firstMessage);
   });
   socket.addEventListener("close", () => {
+    if (gen !== socketGen) {
+      return;
+    }
     connChip.textContent = "offline";
     setRole("observer");
     stopDrive("websocket closed");
     if (!opened) {
-      sessionStorage.removeItem("nomad-dashboard-token");
-      showGate("Token rejected or dashboard unreachable.");
+      showGate(pairError.textContent || "Pairing or authentication failed.");
     }
   });
   socket.addEventListener("message", (event) => {
+    if (gen !== socketGen) {
+      return;
+    }
     if (event.data instanceof ArrayBuffer) {
       scan = decodeScan(event.data);
       renderLidar();
       renderGate();
       return;
     }
-    const msg = JSON.parse(event.data);
-    if (msg.type === "hello") {
+    let msg;
+    try {
+      msg = JSON.parse(event.data);
+    } catch (err) {
+      diagnostics.log("ignored a malformed server frame");
+      return;
+    }
+    if (msg.type === "pair_result" && msg.ok && msg.credential) {
+      saveCredential(msg.credential);
+    } else if (msg.type === "hello") {
       opened = true;
-      sessionStorage.setItem("nomad-dashboard-token", token);
       showApp();
       setRole(msg.role);
       footprint.length = msg.footprint_length_m;
@@ -253,25 +309,32 @@ function connect(token) {
       if (msg.ok) {
         applyStatus({ estop_latched: msg.engage ? "true" : "false" });
       }
+    } else if (msg.type === "error") {
+      pairError.textContent = msg.reason;
+      diagnostics.log(msg.reason);
+      if (!opened) {
+        if (msg.reason === "authentication failed" || msg.reason === "device revoked") {
+          clearCredential();
+        }
+        showGate(msg.reason);
+      }
     }
   });
 }
 
-tokenForm.addEventListener("submit", (event) => {
+pairForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const token = tokenInput.value.trim();
-  if (!token) {
+  const code = pairInput.value.trim();
+  if (!code) {
     return;
   }
   showGate("");
-  connect(token);
+  connect({
+    type: "pair",
+    code,
+    device_name: deviceName.value.trim() || "unnamed",
+  });
 });
-
-const params = new URLSearchParams(location.search);
-const preset = params.get("token") || sessionStorage.getItem("nomad-dashboard-token");
-if (preset) {
-  tokenInput.value = preset;
-}
 
 claimBtn.addEventListener("click", () => {
   if (role === "driver") {
@@ -296,6 +359,15 @@ releaseBtn.addEventListener("click", () => {
   send({ type: "estop", engage: false });
 });
 
+forgetBtn.addEventListener("click", () => {
+  clearCredential();
+  pairInput.value = "";
+  if (socket) {
+    socket.close();
+  }
+  showGate("", "This browser forgot its credential. Pair again to reconnect.");
+});
+
 speedCap.addEventListener("input", () => {
   speedCapVal.textContent = Number(speedCap.value).toFixed(2);
 });
@@ -312,3 +384,8 @@ window.addEventListener("pagehide", () => {
 
 setRole("observer");
 renderLidar();
+
+const preset = storedCredential();
+if (preset) {
+  connect({ type: "auth", credential: preset });
+}
