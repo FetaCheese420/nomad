@@ -575,6 +575,42 @@ jobs:
             python3 scripts/check_privacy.py "${args[@]}" || fail=1
           exit "$fail"
 
+  kicad:
+    runs-on: ubuntu-latest
+    # Tag plus the multi-arch index digest. The supply-chain check requires both.
+    container:
+      image: kicad/kicad:10.0.9@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10
+      options: --user root
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: ERC, DRC, and schematic renders
+        run: |
+          set -euo pipefail
+          mkdir -p kicad-artifacts/svg
+          sch=hardware/power-board/nomad-power-board.kicad_sch
+          pcb=hardware/power-board/nomad-power-board.kicad_pcb
+          kicad-cli version
+          # Full report is an artifact. Errors fail the job. Warnings do not,
+          # while the board is still unplaced.
+          kicad-cli sch erc --severity-all --output kicad-artifacts/erc.rpt "$sch"
+          kicad-cli sch erc --severity-error --exit-code-violations "$sch"
+          kicad-cli pcb drc --severity-all --output kicad-artifacts/drc.rpt "$pcb"
+          kicad-cli pcb drc --severity-error --exit-code-violations "$pcb"
+          kicad-cli sch export pdf --output kicad-artifacts/schematic.pdf "$sch"
+          kicad-cli sch export svg --output kicad-artifacts/svg "$sch"
+
+      - name: Upload KiCad reports and renders
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: kicad-power-board
+          path: kicad-artifacts
+          if-no-files-found: error
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
@@ -592,6 +628,7 @@ jobs:
       - yamllint
       - actionlint
       - privacy
+      - kicad
     runs-on: ubuntu-latest
     permissions:
       contents: read
