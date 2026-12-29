@@ -18,9 +18,12 @@ Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Co
 | Motor pack | — | 3S → fuse → VB+/VB− | Not connected |
 | 5VO | — | leave open | Do not connect |
 | Header UART | GPIO 14/15 | unused | LD19 is USB |
-| Power-board I2C | GPIO 2/3 | INA226 at 0x40. PCA9685 at 0x41 only if the turret section is fitted. | Power-board design, not Phase 1 wiring |
-| Motor-rail enable | GPIO 17, pin 11 | Power-board 6.0 V buck EN | Power-board design, not Phase 1 wiring |
+| Power-board I2C | GPIO 2/3 | INA226 at 0x40. PCA9685 at 0x41 only if the turret section is fitted. DNP motor-rail INA226 at 0x44. J11 Qwiic is on the same bus. | Power-board design, not Phase 1 wiring |
+| Motor-rail enable request | GPIO 17, pin 11 | Power-board J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and a GPIO 23 heartbeat. The amber LED lights only when the 6.0 V enable pin is high. | Power-board design, not Phase 1 wiring |
 | Turret OE | GPIO 27, pin 13 | Power-board J5, only if the turret section is fitted. Pulled high, outputs off. | Power-board design, not Phase 1 wiring |
+| USB-PD power-good | GPIO 22, pin 15 | Power-board J4 pin 7. CH224K PG, active low, pulled up to Pi 3V3. The green PD LED is driven by a FET from that same net and does not replace the pull-up. | Power-board design, not Phase 1 wiring |
+| Watchdog heartbeat | GPIO 23, pin 16 | Power-board J4 pin 8. TPS3431 WDI. Firmware toggle is a follow-up. | Power-board design, not Phase 1 wiring |
+| Input Alert | GPIO 24, pin 18 | Power-board J4 pin 6. INA226 Alert, active low. Use as a bus-undervoltage warning. | Power-board design, not Phase 1 wiring |
 
 ## Pi 5 40-pin header
 
@@ -43,14 +46,14 @@ Pin 1 is the 3V3 pin nearest the SD card end on a Pi 5. Odd pins are one row, ev
   <div class="nomad-pin"><b>8</b><span>GPIO 14 UART TX, unused</span></div>
   <div class="nomad-pin nomad-pin--gnd"><b>9</b><span>GND</span></div>
   <div class="nomad-pin"><b>10</b><span>GPIO 15 UART RX, unused</span></div>
-  <div class="nomad-pin"><b>11</b><span>GPIO 17</span></div>
+  <div class="nomad-pin"><b>11</b><span>GPIO 17 · motor-rail enable request</span></div>
   <div class="nomad-pin nomad-pin--pwm"><b>12</b><span>GPIO 18 · M2A · pwm0 ch 2</span></div>
   <div class="nomad-pin"><b>13</b><span>GPIO 27 · turret OE if fitted</span></div>
   <div class="nomad-pin nomad-pin--gnd"><b>14</b><span>GND</span></div>
-  <div class="nomad-pin"><b>15</b><span>GPIO 22</span></div>
-  <div class="nomad-pin"><b>16</b><span>GPIO 23</span></div>
+  <div class="nomad-pin"><b>15</b><span>GPIO 22 · power-board PG</span></div>
+  <div class="nomad-pin"><b>16</b><span>GPIO 23 · watchdog heartbeat</span></div>
   <div class="nomad-pin nomad-pin--pwr"><b>17</b><span>3V3</span></div>
-  <div class="nomad-pin"><b>18</b><span>GPIO 24</span></div>
+  <div class="nomad-pin"><b>18</b><span>GPIO 24 · INA226 Alert</span></div>
   <div class="nomad-pin"><b>19</b><span>GPIO 10</span></div>
   <div class="nomad-pin nomad-pin--gnd"><b>20</b><span>GND</span></div>
   <div class="nomad-pin"><b>21</b><span>GPIO 9</span></div>
@@ -75,7 +78,7 @@ Pin 1 is the 3V3 pin nearest the SD card end on a Pi 5. Odd pins are one row, ev
   <div class="nomad-pin"><b>40</b><span>GPIO 21</span></div>
 </div>
 
-Do not land 5 V on a GPIO. Pi GPIO is 3.3 V and is not 5 V tolerant. Do not power the Pi from header 5 V pins while USB-C is connected.
+Do not land 5 V on a GPIO. Pi GPIO is 3.3 V and is not 5 V tolerant. Do not power the Pi from header 5 V pins while USB-C is connected. When the power board is connected, never power the Pi from its own USB-C. J2 is the Pi supply.
 
 ## LD19
 
@@ -230,4 +233,4 @@ groups    # must include gpio
 
 ### Hardware PWM fail-safe note
 
-RP1 hardware PWM runs autonomously in silicon once enabled. Clean shutdown (`SIGINT` or `SIGTERM`) stops and disables all four channels, but an abrupt process crash (`SIGKILL`, OOM kill, or kernel hang) leaves hardware PWM driving its last duty cycle until power is removed or another process disables the channels. Fit external **10 kΩ pull-down resistors** from M1A, M1B, M2A, and M2B to GND so inputs stay low whenever pins are unmuxed or high-Z, and run **bench-tethered** (chassis raised, pack fuse in hand) until a hardware watchdog and/or a regulated 6 V motor rail is added.
+RP1 hardware PWM runs autonomously in silicon once enabled. Clean shutdown (`SIGINT` or `SIGTERM`) stops and disables all four channels, but an abrupt process crash (`SIGKILL`, OOM kill, or kernel hang) leaves hardware PWM driving its last duty cycle until power is removed or another process disables the channels. Fit external **10 kΩ pull-down resistors** from M1A, M1B, M2A, and M2B to GND so inputs stay low whenever pins are unmuxed or high-Z, and run **bench-tethered** (chassis raised, pack fuse in hand). The power-board design adds a regulated 6 V motor rail and a hardware watchdog. That board is not built, so Phase 1 still uses this tethered procedure.
