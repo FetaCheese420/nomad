@@ -7,13 +7,13 @@
 	(title_block
 		(title "NOMAD power board")
 		(date "2026-12-29")
-		(rev "0.1")
+		(rev "0.2")
 		(company "FetaCheese420")
 		(comment 1 "Author FetaCheese420")
 	)
 	(lib_symbols
 	)
-	(text "NOMAD power board. 20 V USB-PD in, 5.1 V Pi rail, 6.0 V motor rail, INA226."
+	(text "NOMAD power board. 20 V USB-PD in, 5.1 V Pi rail, 6.0 V motor rail, INA226. Optional DNP turret sheet."
 		(exclude_from_sim no)
 		(at 25.4 20.32 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
@@ -403,6 +403,77 @@
 		(at 30.479999999999997 236.22 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "ae909a60-d46a-559d-beac-3254b3e250d2")
+	)
+	(sheet
+		(at 50.8 254)
+		(size 63.5 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "e6fdf5f3-0482-51dd-b2ba-65afe5192c7a")
+		(property "Sheetname" "Turret"
+			(at 50.8 253.3 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "turret.kicad_sch"
+			(at 50.8 277.56 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "VIN_BUCK" bidirectional
+			(at 50.8 259.08 180)
+			(uuid "ebfa5bae-cd9c-59a4-844a-400bc0f56092")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SDA" bidirectional
+			(at 50.8 264.16 180)
+			(uuid "0104d898-c6b4-5f49-aaf6-8a97037950dc")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SCL" bidirectional
+			(at 50.8 269.24 180)
+			(uuid "03fd4c3b-c1d6-580a-bbfa-06e2075eaa31")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "7")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 259.08) (xy 30.48 259.08))
+		(stroke (width 0) (type default))
+		(uuid "2eae1b5f-ee5f-5fb2-99da-f99ac1d7b385")
+	)
+	(label "VIN_BUCK"
+		(at 30.48 259.08 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "9df1adb6-c226-59ee-aa48-5e92a9b87f44")
+	)
+	(wire
+		(pts (xy 50.8 264.16) (xy 30.48 264.16))
+		(stroke (width 0) (type default))
+		(uuid "30a17050-80af-5e21-bdb9-ce57d494e864")
+	)
+	(label "I2C_SDA"
+		(at 30.48 264.16 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "2e5c0006-9d2b-5224-92fb-b921b5cbbc3f")
+	)
+	(wire
+		(pts (xy 50.8 269.24) (xy 30.48 269.24))
+		(stroke (width 0) (type default))
+		(uuid "7c49be54-c7c5-5563-a3b3-60470ef1473b")
+	)
+	(label "I2C_SCL"
+		(at 30.48 269.24 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "36497944-f2b0-549b-8de5-857ef93d4c47")
 	)
 	(sheet_instances
 		(path "/"

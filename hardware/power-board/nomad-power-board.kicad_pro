@@ -27,6 +27,10 @@
     [
       "8a75028e-1e06-5145-8737-c0cf4773844f",
       "Connectors"
+    ],
+    [
+      "e6fdf5f3-0482-51dd-b2ba-65afe5192c7a",
+      "Turret"
     ]
   ],
   "text_variables": {}

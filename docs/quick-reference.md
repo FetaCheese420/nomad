@@ -71,6 +71,8 @@ Continuity-check before writing yaml. Channel indices stay `-1` until Stage 5.
 
 LD19: CP2102 USB-UART → `/dev/ld19`, 230400 8N1. Header UART GPIO 14/15 unused. Sensor PWM pin to GND before 5 V.
 
+The optional power-board turret section, when fitted, uses I2C1 with the INA226. INA226 stays at 0x40. PCA9685 is at 0x41. GPIO 27, header pin 13, enables the PCA9685 outputs when driven low. Phase 1 wiring does not use those pins.
+
 Full header map: [Pinout and interfaces](hardware/pinout-interfaces.md#pi-5-40-pin-header).
 
 ## Motor limits
