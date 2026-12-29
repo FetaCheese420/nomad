@@ -109,11 +109,26 @@ class TestHostThresholds:
         assert evaluate_host(_healthy_host(soc_temp_c=temp)).level == level
 
     def test_throttled_hex_zero_is_ok_live_bits_are_error_sticky_are_warn(self) -> None:
-        assert evaluate_host(_healthy_host(throttled_hex=0x0)).level == OK
+        zero = evaluate_host(_healthy_host(throttled_hex=0x0))
+        assert zero.level == OK
+        assert zero.message == 'pi5 host healthy'
+        assert dict(zero.values)['throttled_hex'] == '0x0'
         assert evaluate_host(_healthy_host(throttled_hex=0x1)).level == ERROR
         assert evaluate_host(_healthy_host(throttled_hex=0x4)).level == ERROR
         assert evaluate_host(_healthy_host(throttled_hex=0x10000)).level == WARN
         assert evaluate_host(_healthy_host(throttled_hex=0x40000)).level == WARN
+
+    def test_unreadable_throttle_flags_are_warn(self) -> None:
+        result = evaluate_host(_healthy_host(throttled_hex=None))
+        assert result.level == WARN
+        assert 'throttle flags unreadable' in result.message
+        assert '/dev/vcio' in result.message
+        assert 'video' in result.message
+        values = dict(result.values)
+        assert values['throttled_hex'] == 'unavailable'
+        assert values['undervoltage_now'] == 'unavailable'
+        assert values['throttled_now'] == 'unavailable'
+        assert values['undervoltage_occurred'] == 'unavailable'
 
     @pytest.mark.parametrize(
         ('disk', 'level'),
@@ -135,9 +150,11 @@ class TestHostThresholds:
 
 
 class TestHostFallbackAndPrivacy:
-    """Missing vcgencmd / wireless stay non-ERROR, and diagnostics stay numeric."""
+    """Unreadable throttle flags WARN. Missing wireless stays non-ERROR."""
 
-    def test_absent_vcgencmd_and_wireless_are_not_errors(self, tmp_path: Path) -> None:
+    def test_absent_vcgencmd_and_wireless_warn_on_unreadable_throttle(
+        self, tmp_path: Path
+    ) -> None:
         reader = HostReader(
             thermal_path=tmp_path / 'missing-temp',
             hwmon_root=tmp_path / 'missing-hwmon',
@@ -159,7 +176,8 @@ class TestHostFallbackAndPrivacy:
                 wifi_rssi_dbm=sample.wifi_rssi_dbm,
             )
         )
-        assert result.level != ERROR
+        assert result.level == WARN
+        assert 'throttle flags unreadable' in result.message
         keys = {key for key, _value in result.values}
         assert 'wifi_rssi_dbm' in keys
         assert dict(result.values)['throttled_hex'] == 'unavailable'
@@ -168,6 +186,41 @@ class TestHostFallbackAndPrivacy:
     def test_vcgencmd_runner_decodes_without_hardware(self) -> None:
         value = read_throttled_hex(lambda _argv: 'throttled=0x50000\n')
         assert value == 0x50000
+
+    def test_missing_vcgencmd_binary_is_unreadable(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr('nomad_bringup.health_eval.shutil.which', lambda _name: None)
+        assert read_throttled_hex() is None
+        result = evaluate_host(_healthy_host(throttled_hex=read_throttled_hex()))
+        assert result.level == WARN
+        assert dict(result.values)['throttled_hex'] == 'unavailable'
+
+    def test_vcgencmd_nonzero_exit_is_unreadable(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            'nomad_bringup.health_eval.shutil.which', lambda _name: '/usr/bin/vcgencmd'
+        )
+
+        class _Failed:
+            returncode = 1
+            stdout = ''
+            stderr = "Can't open device file: /dev/vcio\n"
+
+        monkeypatch.setattr(
+            'nomad_bringup.health_eval.subprocess.run',
+            lambda *_args, **_kwargs: _Failed(),
+        )
+        value = read_throttled_hex()
+        assert value is None
+        result = evaluate_host(_healthy_host(throttled_hex=value))
+        assert result.level == WARN
+        assert 'throttle flags unreadable' in result.message
+        assert dict(result.values)['throttled_hex'] == 'unavailable'
+
+    def test_vcgencmd_permission_error_output_is_unreadable(self) -> None:
+        value = read_throttled_hex(lambda _argv: "Can't open device file: /dev/vcio\n")
+        assert value is None
+        result = evaluate_host(_healthy_host(throttled_hex=value))
+        assert result.level == WARN
+        assert dict(result.values)['throttled_hex'] == 'unavailable'
 
     def test_wireless_reader_returns_numeric_rssi_only(self, tmp_path: Path) -> None:
         path = tmp_path / 'wireless'

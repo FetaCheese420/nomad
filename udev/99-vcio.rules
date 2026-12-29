@@ -1,0 +1,3 @@
+# Ubuntu 26.04 leaves /dev/vcio as root:root 0600. vcgencmd and the
+# unprivileged nomad_health node need group video, mode 0660.
+KERNEL=="vcio", GROUP="video", MODE="0660"

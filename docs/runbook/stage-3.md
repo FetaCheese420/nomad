@@ -9,11 +9,11 @@ Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and 
   </section>
   <section>
     <h2>Leave when</h2>
-    <p>A fresh login prints <code>ROS_DISTRO=lyrical</code>, the four packages are built, and <code>view_frames</code> shows <code>base_footprint</code> → <code>base_link</code> → <code>laser_frame</code>.</p>
+    <p>A fresh login prints <code>ROS_DISTRO=lyrical</code>, the five packages are built, and <code>view_frames</code> shows <code>base_footprint</code> → <code>base_link</code> → <code>laser_frame</code>.</p>
   </section>
 </div>
 
-`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `device-tree-compiler`, `avahi-daemon`, and `iw`. Pass `--upgrade` to also run `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when the default list is missing, then runs `rosdep update` as the login user, and adds the user to `dialout` and `gpio`. It compiles `hardware/overlays/pwm-4chan-pi5.dts` to `pwm-4chan-pi5.dtbo`, installs it into the active firmware overlays directory (`/boot/firmware/current/overlays/` on Ubuntu 26.04 when `os_prefix=current/`), persists it under `/etc/flash-kernel/dtbs/overlays/`, and enables `dtoverlay=pwm-4chan-pi5` under `[pi5]`. Confirm the layout with `grep os_prefix /boot/firmware/config.txt`. Stage 5 still verifies the overlay after reboot and continuity-checks the header. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again. Motor output on this tree is RP1 sysfs PWM.
+`scripts/setup-pi5.sh` refuses any codename other than `resolute`. It installs `ros-lyrical-ros-base`, slam_toolbox, Nav2, `robot_state_publisher`, `xacro`, `tf2_tools`, `teleop_twist_keyboard`, `ros-dev-tools`, `device-tree-compiler`, `avahi-daemon`, and `iw`. Pass `--upgrade` to also run `apt-get upgrade`. Default is no upgrade. It installs `udev/99-ld19-lidar.rules`, `udev/99-nomad-pwm.rules`, `udev/99-vcio.rules`, and `systemd/nomad-wifi-powersave-off.service`, runs `rosdep init` when the default list is missing, then runs `rosdep update` as the login user, and adds the user to `dialout`, `gpio`, and `video`. It compiles `hardware/overlays/pwm-4chan-pi5.dts` to `pwm-4chan-pi5.dtbo`, installs it into the active firmware overlays directory (`/boot/firmware/current/overlays/` on Ubuntu 26.04 when `os_prefix=current/`), persists it under `/etc/flash-kernel/dtbs/overlays/`, and enables `dtoverlay=pwm-4chan-pi5` under `[pi5]`. Confirm the layout with `grep os_prefix /boot/firmware/config.txt`. Stage 5 still verifies the overlay after reboot and continuity-checks the header. Stage 0 already installed `avahi-daemon`, `iw`, and that unit. The script applies them again. Motor output on this tree is RP1 sysfs PWM.
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
@@ -43,17 +43,17 @@ whoami
 
 ### 3.2 Clone the repo { #step-3-clone .nomad-step data-stage="3" data-step="clone" }
 
-The setup script finds `udev/99-ld19-lidar.rules` and `systemd/nomad-wifi-powersave-off.service` relative to itself. Clone onto the Pi. If `scripts/setup-pi5.sh` is missing, the revision is older than this runbook.
+The setup script finds `udev/99-ld19-lidar.rules`, `udev/99-vcio.rules`, and `systemd/nomad-wifi-powersave-off.service` relative to itself. Clone onto the Pi. If `scripts/setup-pi5.sh` is missing, the revision is older than this runbook.
 
 ```bash
 git clone https://github.com/FetaCheese420/nomad.git ~/nomad
 cd ~/nomad
-test -f scripts/setup-pi5.sh && test -f systemd/nomad-wifi-powersave-off.service && echo "setup script present"
+test -f scripts/setup-pi5.sh && test -f udev/99-vcio.rules && test -f systemd/nomad-wifi-powersave-off.service && echo "setup script present"
 ```
 
 !!! success "Expected result"
 
-    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `systemd/nomad-wifi-powersave-off.service` is next to it. `ros2_ws/src` contains `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`.
+    `~/nomad/scripts/setup-pi5.sh` exists and is executable. `udev/99-vcio.rules` and `systemd/nomad-wifi-powersave-off.service` are next to it. `ros2_ws/src` contains `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`.
 
 ??? failure "If this fails…"
 
@@ -65,7 +65,7 @@ test -f scripts/setup-pi5.sh && test -f systemd/nomad-wifi-powersave-off.service
 
 ### 3.3 Run the setup script { #step-3-setup .nomad-step data-stage="3" data-step="setup" }
 
-Run it as `nomad`, not as root. It calls sudo. It is idempotent. When it finishes, log out and back in, or reboot, so `dialout` and `gpio` apply. The script also appends `source /opt/ros/lyrical/setup.bash` to `~/.bashrc`. Use `--upgrade` only when you intend a full package upgrade.
+Run it as `nomad`, not as root. It calls sudo. It is idempotent. When it finishes, log out and back in, or reboot, so `dialout`, `gpio`, and `video` apply. The script also appends `source /opt/ros/lyrical/setup.bash` to `~/.bashrc`. Use `--upgrade` only when you intend a full package upgrade.
 
 ```bash
 cd ~/nomad
@@ -78,13 +78,14 @@ New login, then:
 ```bash
 echo "$ROS_DISTRO"
 groups
+ls -l /dev/vcio
 vcgencmd get_throttled
 iw dev wlan0 get power_save
 ```
 
 !!! success "Expected result"
 
-    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout` and `gpio`. `vcgencmd get_throttled` prints `throttled=0x0`, the same pass as Stage 0 step 0.11. `iw dev wlan0 get power_save` prints `Power save: off`.
+    The script exits 0. After a new login, `ROS_DISTRO` is `lyrical`. `groups` includes `dialout`, `gpio`, and `video`. `ls -l /dev/vcio` shows `crw-rw---- root video`. `vcgencmd get_throttled` prints `throttled=0x0`, the same pass as Stage 0 step 0.11. `iw dev wlan0 get power_save` prints `Power save: off`.
 
 ??? failure "If this fails…"
 
@@ -97,6 +98,9 @@ iw dev wlan0 get power_save
     - **Symptom.** `vcgencmd` is missing, or `get_throttled` is not `throttled=0x0`.
     - **Cause.** `raspi-utils-core` is not installed, or the 5 V rail sagged after Stage 0.
     - **Fix.** `sudo apt install -y raspi-utils-core`. Read `vcgencmd get_throttled` again. A missing binary is not a pass. A non-zero flag goes back to Stage 0 step 0.11.
+    - **Symptom.** `vcgencmd get_throttled` says permission denied, or `Can't open device file: /dev/vcio`.
+    - **Cause.** `udev/99-vcio.rules` is not installed, this login is not in `video`, or the session started before `usermod`.
+    - **Fix.** Re-run `scripts/setup-pi5.sh`, then log out and SSH in again. Confirm `ls -l /dev/vcio` is group `video` mode `0660` and `groups` includes `video`. A one-off `sudo vcgencmd get_throttled` is only a manual check. `nomad_health` runs unprivileged.
     - **Symptom.** Apt cannot find `ros-lyrical-ros-base`.
     - **Cause.** The Resolute ROS source deb did not install, or the mirror has not published that package.
     - **Fix.** Read the "ROS apt source" lines the script prints. Compare with the [Lyrical documentation](https://docs.ros.org/en/lyrical/). Do not point apt at a Jazzy noble list.
@@ -105,7 +109,7 @@ iw dev wlan0 get power_save
 
 ### 3.4 colcon build { #step-3-build .nomad-step data-stage="3" data-step="build" }
 
-Build the four NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate. Source the underlay before `rosdep` and `colcon`.
+Build the five NOMAD packages (`nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`). The motor tests do not need ROS and can run on the laptop. On the Pi, the colcon build is the gate. Source the underlay before `rosdep` and `colcon`.
 
 ```bash
 cd ~/nomad/ros2_ws
@@ -121,7 +125,7 @@ colcon test-result --verbose
 
 !!! success "Expected result"
 
-    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, and `nomad_bringup`. The build exits 0. `colcon test-result --verbose` reports 0 failures. A skipped ament linter on a Pi that lacks those packages is recorded; it is not a substitute for a failed test.
+    `colcon list` shows `nomad_description`, `nomad_ld19_driver`, `nomad_motor_driver`, `nomad_dashboard`, and `nomad_bringup`. The build exits 0. `colcon test-result --verbose` reports 0 failures. A skipped ament linter on a Pi that lacks those packages is recorded; it is not a substitute for a failed test.
 
 ??? failure "If this fails…"
 
@@ -179,7 +183,7 @@ ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started
 
 !!! success "Expected result"
 
-    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the four packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
+    A fresh SSH session prints `lyrical` for `ROS_DISTRO`, the five packages are built, and `view_frames` shows the three static frames. The pack has not turned a motor.
 
 ??? failure "If this fails…"
 
@@ -194,7 +198,8 @@ ROS is on the Pi. GPIO has not been claimed. The lidar node has not been started
 | Symptom | Likely cause | Action |
 | --- | --- | --- |
 | `ROS_DISTRO` empty | New login skipped, or bashrc line missing | `source /opt/ros/lyrical/setup.bash`. Confirm the bashrc line exists once. |
-| `groups` lacks `dialout` or `gpio` | Session started before `usermod` | Log out and SSH in again. |
+| `groups` lacks `dialout`, `gpio`, or `video` | Session started before `usermod` | Log out and SSH in again. |
+| `vcgencmd` cannot open `/dev/vcio` | udev rule missing, or not in `video` | Re-run setup, new login. One-off `sudo vcgencmd` is a manual check only. |
 | `view_frames` empty | Description launch not running, or workspace not sourced | `ros2 node list` must show `robot_state_publisher`. |
 | Setup script exits on codename | Image is not Resolute | Reflash Stage 0. Do not bypass the check. |
 

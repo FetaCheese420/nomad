@@ -443,20 +443,33 @@ Ubuntu cloud images ship `/etc/ssh/sshd_config.d/60-cloudimg-settings.conf` with
 
 `vcgencmd get_throttled` reads the firmware undervoltage and throttle flags. On Ubuntu 26.04 the binary is `/usr/bin/vcgencmd` from `raspi-utils-core`. The 26.04.1 raspi server image already installs `raspi-utils-core` and the `raspi-utils` metapackage. `libraspberrypi-bin` in Resolute is a transitional package that depends on `raspi-utils`. It does not contain the binary. Install it only if you are following an older note. Prefer the package that ships the tool.
 
+Ubuntu leaves `/dev/vcio` as `crw------- root root`, so an unprivileged `vcgencmd` fails with `Can't open device file: /dev/vcio`. The repo is not on the Pi yet, so write the same rule Stage 3 later installs from `udev/99-vcio.rules`, add this login to `video`, then open a new session.
+
 ```bash
 command -v vcgencmd || sudo apt install -y raspi-utils-core
+echo 'KERNEL=="vcio", GROUP="video", MODE="0660"' | sudo tee /etc/udev/rules.d/99-vcio.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --name-match=vcio
+sudo usermod -aG video "$USER"
+```
+
+Log out and SSH in again so `video` applies, then:
+
+```bash
+ls -l /dev/vcio
+groups
 vcgencmd get_throttled
 ```
 
 !!! success "Expected result"
 
-    `vcgencmd get_throttled` prints `throttled=0x0`. Any other hex value means the firmware has seen undervoltage, a frequency cap, or throttling since boot. Record that value. It is not a pass.
+    `ls -l /dev/vcio` shows `crw-rw---- root video`. `groups` includes `video`. `vcgencmd get_throttled` prints `throttled=0x0`. Any other hex value means the firmware has seen undervoltage, a frequency cap, or throttling since boot. Record that value. It is not a pass.
 
 ??? failure "If this fails…"
 
-    - **Symptom.** `vcgencmd get_throttled` says permission denied.
-    - **Cause.** This login cannot open the VideoCore mailbox device.
-    - **Fix.** `sudo vcgencmd get_throttled`. The pass text is still `throttled=0x0`.
+    - **Symptom.** `vcgencmd get_throttled` says permission denied, or `Can't open device file: /dev/vcio`.
+    - **Cause.** `/dev/vcio` is still `root:root` mode `0600`, this login is not in `video`, or the session started before `usermod`.
+    - **Fix.** Reinstall the udev rule above, confirm `ls -l /dev/vcio` is group `video` mode `0660`, and log out and SSH in again. A one-off `sudo vcgencmd get_throttled` is only a manual check. The health node later runs unprivileged and cannot use sudo. The pass text is still `throttled=0x0`.
     - **Symptom.** `command -v vcgencmd` prints nothing, and apt cannot find `raspi-utils-core`.
     - **Cause.** The card is not the raspi image, or the arm64 archive is not reachable.
     - **Fix.** `lsb_release -cs` is `resolute` and `dpkg --print-architecture` is `arm64`. `apt-cache policy raspi-utils-core` shows a candidate. Do not install a generic `libraspberrypi-bin` note from an older release and call it done. A missing command is not a pass.
@@ -611,7 +624,7 @@ Tick this only when 0.1 through 0.15 are passed. The next stage is mechanical. P
 
 !!! success "Expected result"
 
-    You can open a new terminal and `ssh nomad@nomad.local` without a password prompt on Site A, both `SSID_A` and `SSID_B` appear in `/run/netplan/wpa-wlan0.conf` (verify Site B live on your first visit to Site B), `lsb_release -cs` is `resolute`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `sudo rpi-eeprom-update` prints `BOOTLOADER: up to date`. No motor rail exists yet.
+    You can open a new terminal and `ssh nomad@nomad.local` without a password prompt on Site A, both `SSID_A` and `SSID_B` appear in `/run/netplan/wpa-wlan0.conf` (verify Site B live on your first visit to Site B), `lsb_release -cs` is `resolute`, `/dev/vcio` is group `video`, `vcgencmd get_throttled` is `throttled=0x0`, Wi-Fi power save is off, and `sudo rpi-eeprom-update` prints `BOOTLOADER: up to date`. No motor rail exists yet.
 
 ??? failure "If this fails…"
 
@@ -628,6 +641,7 @@ Tick this only when 0.1 through 0.15 are passed. The next stage is mechanical. P
 | `nomad.local` does not resolve on first boot | `avahi-daemon` is not on the image | Find `<pi-ip>`, SSH, then install `avahi-daemon` in step 0.8. |
 | Login banner says the supply cannot provide 5 A | Anker 737 USB cap | Expected. Do not set `usb_max_current_enable=1`. |
 | `vcgencmd get_throttled` is not `0x0` | 5 V sag or clock cap | Reseat USB-C. Do not ignore a non-zero flag. |
+| `vcgencmd` cannot open `/dev/vcio` | Device is `root:root` `0600`, or this login is not in `video` | Install `99-vcio.rules`, add `video`, new login. One-off `sudo vcgencmd` is a manual check only. |
 | Wi-Fi associates, then EAPOL retries about once a second and DHCP drops | Netplan omitted `key-management: "psk"`; Ubuntu 26.04/`brcmfmac` defaulted to WPA3-SAE + `ieee80211w=1` on a WPA2-PSK AP | Add `auth.key-management: "psk"` on every access point (step 0.7) and confirm `key_mgmt=WPA-PSK`. |
 | `iw dev wlan0 get power_save` is `on` after reboot | Unit did not run | `systemctl status nomad-wifi-powersave-off.service`. |
 | Codename is not `resolute` | Wrong image | Reflash Ubuntu Server 26.04. Do not continue. |

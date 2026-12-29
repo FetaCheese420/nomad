@@ -1,6 +1,6 @@
 # Software
 
-Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. On 2026-12-20 the four packages then in tree built natively on the Pi in 17.7 s and 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). The image script is `scripts/setup-pi5.sh`. That Stage 3 bench run completed it on Ubuntu Server 26.04.1 LTS (kernel `7.0.0-1024-raspi aarch64`). The next gate is Stage 4 LD19 USB-UART bring-up.
+Target stack: Ubuntu 26.04 LTS Server (Resolute), ROS 2 Lyrical Luth (LTS until May 2031), `slam_toolbox`, Nav2. Packages live under `ros2_ws/src/`. CI builds and tests them. On 2026-12-29 the five packages in tree built natively on the Pi in 47 s, and `colcon test --python-testing pytest` reported 311 tests and 0 failures. On 2026-12-20 the four packages then in tree built natively on the Pi in 17.7 s and 192/192 native tests passed (38 C++17 `nomad_ld19_driver`, 154 Python 3.14.4 `nomad_motor_driver`). The image script is `scripts/setup-pi5.sh`. That Stage 3 bench run completed it on Ubuntu Server 26.04.1 LTS (kernel `7.0.0-1024-raspi aarch64`). The next gate is Stage 4 LD19 USB-UART bring-up.
 
 | Package | Role |
 | --- | --- |
@@ -70,11 +70,11 @@ flowchart LR
   pwm --> mdd["MDD3A"]
 ```
 
-`/diagnostics` is `diagnostic_msgs/msg/DiagnosticArray` at 1 Hz from the LD19 driver, the motor driver, and `nomad_health`. Hardware IDs are `nomad/ld19`, `nomad/mdd3a`, and `nomad/pi5`. Host diagnostics publish numeric Wi-Fi RSSI in dBm and never SSID, BSSID, MAC, or IP.
+`/diagnostics` is `diagnostic_msgs/msg/DiagnosticArray` at 1 Hz from the LD19 driver, the motor driver, and `nomad_health`. Hardware IDs are `nomad/ld19`, `nomad/mdd3a`, and `nomad/pi5`. Host diagnostics publish numeric Wi-Fi RSSI in dBm and never SSID, BSSID, MAC, or IP. `nomad_health: pi5_host` is WARN when throttle flags cannot be read (`throttled_hex=unavailable`); a missing `vcgencmd` or a `/dev/vcio` permission error is not a pass.
 
-The LD19 status is ERROR while the serial port is closed or the last scan is older than `serial_timeout_ms`. It is WARN when `scan_hz` is outside 8–12 Hz, the latest scan has no valid points, or `crc_errors` increased since the previous publish. A healthy stream is OK, including after a reconnect. `reconnect_count` and `timeout_count` stay lifetime key-values, so a disconnect, a failed reopen, or repeated flapping remains visible in the counters even after the level returns to OK.
+The LD19 status is ERROR while the serial port is closed or the last scan age is greater than or equal to `serial_timeout_ms`. It is WARN when `scan_hz` is outside 8–12 Hz, the latest scan has no valid points, or `crc_errors` increased since the previous publish. A healthy stream is OK, including after a reconnect. `reconnect_count` and `timeout_count` stay lifetime key-values, so a disconnect, a failed reopen, or repeated flapping remains visible in the counters even after the level returns to OK.
 
-`/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `header.stamp` is the first ray of the scan, and `time_increment` is `scan_time / (scan_bins - 1)`. `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. Nav2 should keep `enable_stamped_cmd_vel: false` until this node grows a `TwistStamped` subscription. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
+`/scan` is the LaserScan from `ld19.yaml` (`topic_name: scan`, `frame_id: laser_frame`, `scan_bins: 450`, `port_name: /dev/ld19`, `baudrate: 230400`). `header.stamp` is the first ray of the scan, and `time_increment` is `scan_time / (scan_bins - 1)`. `/cmd_vel` is the topic `nomad_motor_driver` subscribes to. The subscription is `geometry_msgs/msg/Twist` with reliable QoS and depth 1, so a stalled executor keeps only the newest command. `~/duty` stays `std_msgs/msg/Float32MultiArray` at depth 10 for SIL and the motor tests. ROS 2 Lyrical Nav2 defaults `enable_stamped_cmd_vel` to `true` (`TwistStamped`). This stack consumes unstamped `Twist`, so Nav2 must set `enable_stamped_cmd_vel: false`. The laser-odometry node in the diagram is not in this repo. Nav2 is installed by the setup script and is not launched by `bringup.launch.py`.
 
 ## Latching E-STOP
 
@@ -146,7 +146,7 @@ RViz2 stays on the laptop. Same LAN, same `ROS_DOMAIN_ID`. This repo does not in
 
 `scripts/setup-pi5.sh` installs `ros-lyrical-navigation2` and `ros-lyrical-nav2-bringup`. Bring-up does not launch Nav2. The global costmap uses the slam map. The local costmap uses the laser. The controller is a differential-drive controller for a tracked chassis, after track separation and sprocket radius are measured. No velocity limits, no footprint, and no inflation radius are in this repo.
 
-Do not send Nav2 goals until `/cmd_vel` has been shown, on a raised chassis, to match the direction map from the [motor smoke test](../bringup/index.md). Recovery behaviors that command motion stay off until that test exists. Keep Nav2 `enable_stamped_cmd_vel` false. Phase 1 consumes unstamped `Twist` on `/cmd_vel`. A later `TwistStamped` subscription can land without changing the `~/duty` layout.
+Do not send Nav2 goals until `/cmd_vel` has been shown, on a raised chassis, to match the direction map from the [motor smoke test](../bringup/index.md). Recovery behaviors that command motion stay off until that test exists. Phase 1 consumes unstamped `Twist` on `/cmd_vel`. ROS 2 Lyrical Nav2 defaults `enable_stamped_cmd_vel` to `true`, so set it to `false` or Nav2 publishes `TwistStamped` that `nomad_motor_driver` does not subscribe to. A later `TwistStamped` subscription can land without changing the `~/duty` layout.
 
 ## Phase 2 IMU
 
