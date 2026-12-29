@@ -13,9 +13,8 @@ flowchart LR
   bank["Anker 737 USB-C 20 V"] --> j1["J1 USB-C sink"]
   j1 --> pd["CH224K requests 20 V"]
   j1 --> fuse1["F1 5 A"]
-  fuse1 --> tvs["SMAJ22A"]
-  tvs --> fet["Reverse P-FET"]
-  fet --> shunt["10 mOhm shunt"]
+  fuse1 --> tvs["TVS2200DRV"]
+  tvs --> shunt["10 mOhm shunt"]
   shunt --> ina["INA226 0x40"]
   ina --> pi["Pi 5 I2C1 GPIO2/3"]
   shunt --> buck5["TPS56637 5.1 V"]
@@ -25,8 +24,14 @@ flowchart LR
   j2 --> cable["Short USB-C cable"]
   cable --> pi5v["Pi 5 USB-C"]
   buck6 --> fuse3["F3"]
-  fuse3 --> mdd["MDD3A"]
-  gpio["Pi GPIO17"] --> buck6
+  fuse3 --> mshu["R37 10 mOhm, fitted"]
+  mshu --> j3["J3 17.5 A terminal"]
+  j3 --> mdd["MDD3A"]
+  gpio["Pi GPIO17"] --> andg["74LVC1G11 AND"]
+  estop["NC E-STOP J10"] --> andg
+  wdt["TPS3431 watchdog"] --> andg
+  hb["Pi GPIO23 heartbeat"] --> wdt
+  andg --> buck6
   pi3v3["Pi 3V3"] --> ina
   shunt --> buckS["TPS56637 servo 6.0 V, DNP"]
   buckS --> fuse4["F4, DNP"]
@@ -67,7 +72,9 @@ The representative servo is the MG996R. The sheet hosted by Digi-Key for that pa
 | 20 V / 3 A | 60 W | About the unpopulated estimate, with no spare capacity. | Above this envelope. |
 | 20 V / 5 A | 100 W | Inside this envelope. | Inside this envelope, with about 8 W left on the 90% estimate. |
 
-The Anker 737 port and a 5 A e-marked cable are specified here as 20 V / 5 A, so the input fuse is 5 A. The motor driver is rated 3 A continuous per channel. Simultaneous stall is a short peak, not a continuous rating. Four MG996R servos stalled together would be 10 A at 6.0 V, 60 W, which is outside the 6 A servo buck and would put the combined input estimate above 100 W. Do not treat four simultaneous stalls as a supported peak. Measure the rails before treating the budget as a limit.
+The Anker 737 port and a 5 A e-marked cable are specified here as 20 V / 5 A, so the input fuse is 5 A. The owner confirmed that a 5 A e-marked cable is available. The motor driver is rated 3 A continuous per channel. Simultaneous stall is a short peak, not a continuous rating. Four MG996R servos stalled together would be 10 A at 6.0 V, 60 W, which is outside the 6 A servo buck and would put the combined input estimate above 100 W. Treat four simultaneous stalls as outside the supported peak. Measure the rails before treating the budget as a limit.
+
+The watchdog, the AND gate, the Qwiic IMU breakout, and both INA226 devices run from Pi 3V3. Their current is small next to the Pi 5 A budget and is already inside the 5.1 V rail figure. The fitted motor-rail shunt R37 adds 10 mΩ in the 6.0 V path. At the published 4.6 A motor stall that is about 46 mV and 0.2 W, which stays inside the 6.0 V budget above. J3 is a Phoenix Contact MKDS 1,5/ 2-5,08 rated 17.5 A, above the 10 A motor-output requirement.
 
 ## 5.1 V delivery
 
@@ -76,6 +83,8 @@ The Pi is fed through **J2, a USB-C receptacle, plus a short USB-C cable**.
 A captive USB-C plug lead is harder to replace, puts cable strain on the board, and is awkward to place on a JLCPCB assembly. A receptacle is a normal SMD part, the cable can be swapped, and the Pi still sees a USB-C source.
 
 J2 advertises 3 A with 10 kΩ Rp on CC1 and on CC2. Those resistors are not tied together. A plain Rp cannot advertise 5 A. The Pi 5 asks only for 5 V and, without a 5 A advertisement, caps USB peripherals at 600 mA. Bring-up needs either a PD source on this port or the Pi firmware override `usb_max_current_enable=1`. That override is a TODO, not a measured result.
+
+Never power the Pi from its own USB-C while this board is connected. J2 is the Pi supply. A second supply on the Pi USB-C port can back-feed J2 or fight the 5.1 V rail. This design does not add back-feed protection.
 
 ## Protection choice
 
@@ -90,20 +99,22 @@ Values come from the datasheets named in the table. Anything not checked against
 | Item | Value | Source |
 | --- | --- | --- |
 | CH224K 20 V request | CFG1 = GND, CFG2 = VDD, CFG3 = GND | WCH CH224DS1 V2.1, section 6.2, figure "I/O level config 20 V". CH224K table is 0 1 0 = 20 V. Do not use the CH224A/Q table, where 0 1 1 = 20 V. |
-| CH224K VDD | 1 kΩ from VBUS, 1 µF to GND | CH224DS1 section 6.2 and table 4-2. The 1 kΩ sees most of the 20 V drop. Use a 1206 resistor. Dissipation at 20 V is TODO to confirm against the resistor rating. |
+| CH224K VDD | 1 kΩ from VBUS, C1 1 µF 16 V, 0603, to GND | CH224DS1 section 6.2 and table 4-2. C1 had no footprint; 0603 is the same passive size used elsewhere on this sheet. 16 V is above the CH224K VDD pin voltage in section 8.1.3. The 1 kΩ sees most of the 20 V drop. Use a 1206 resistor. Dissipation at 20 V is TODO to confirm against the resistor rating. |
 | CH224K VBUS pin | 10 kΩ series from connector VBUS | CH224DS1 table 4-2: VBUS pin needs a series resistor. Absolute maximum on that pin is 13.5 V, section 8.1.3. |
-| CH224K CC, DP, DM | Direct to J1 | CH224DS1 section 6.2. |
+| CH224K CC, DP, DM | CC1 and CC2 go to J1 and to U10. DP and DM stay direct to J1. | CH224DS1 section 6.2. U10 is a TPD2EUSB30, 0.7 pF typical, TI TPD2EUSB30 datasheet. |
 | CH224K CFG2/CFG3 | No internal pull-up on CH224K | CH224DS1 section 7.1. CFG2 is tied to VDD. CFG3 and CFG1 are tied to GND. |
-| Input TVS | SMAJ22A from the fused VBUS to GND | 20 V operating rail. SMAJ22A stand-off is 22 V. Clamp voltage versus the TPS56637 32 V VIN absolute maximum is TODO. A lower-clamp TVS may be required before fab. |
-| Reverse protection | P-FET, drain to the input, source to the load, gate pulled to GND, 12 V gate-source zener | High-side reverse block. FET and zener MPNs, and the 30 V rating, are TODO. |
+| CH224K PG | Pin 10, open-drain, active low. R41 10 kΩ pull-up to Pi 3V3. J4 pin 7 to Pi GPIO22, header pin 15. | CH224DS1 pin table: PG is open-drain and active low. The pull-up is Pi 3V3, which is the GPIO voltage. |
+| Input TVS | U7 TVS2200DRV from fused VIN_20 to GND | TI SLVSED5C, revised August 2023. VRWM is 22 V, above the USB-PD 20 V ±5% maximum of 21 V. VCLAMP is 27.7 V typical at 24 A and 28.35 V maximum at 35 A, 125 °C, both below the TPS56637 VIN absolute maximum of 32 V, SLVSEG1A section 6.1. The part also carries IEC 61000-4-2 ESD ratings, so a separate 5.5 V ESD diode is not placed on the 20 V VBUS. SMAJ22A was rejected because its 35.5 V clamp is above 32 V. TVS1800 was rejected because its 18 V standoff is below 21 V. TVS2700 was rejected because its clamp is higher than TVS2200. |
+| Reverse protection | Removed | A USB-C plug cannot be inserted reversed. The P-FET, its gate resistor, and the gate zener only added drop and heat at 5 A. VIN_20 is the fused rail. |
+| CC and J2 ESD | U10 on J1 CC1/CC2, U11 on J2 CC1/CC2, U13 on J2 VBUS | TPD2EUSB30, VRWM 5.5 V, 0.7 pF typical, IEC 61000-4-2. J1 VBUS is the 20 V rail and uses TVS2200DRV. J2 VBUS is 5.1 V, so the 5.5 V array is appropriate there. |
 | Inrush | 100 µF bulk plus ceramics. No NTC. | An NTC sized for 5 A drops too much in steady state. Inrush into the bulk capacitor is TODO to measure. |
 | Input fuse | 5 A | Matches the specified 20 V / 5 A port and cable. MPN TODO. |
-| Shunt | 10 mΩ, high side, after the reverse FET | INA226 SBOS547C. Full-scale shunt voltage is ±81.92 mV, so 10 mΩ is about 8.2 A. Kelvin connection: section 8.4.1. |
+| Shunt | 10 mΩ, high side, on VIN_20 | INA226 SBOS547C. Full-scale shunt voltage is ±81.92 mV, so 10 mΩ is about 8.2 A. Kelvin connection: section 8.4.1. |
 | INA226 address | A1 = GND, A0 = GND, address 0x40 | SBOS547C table 6-2. |
 | INA226 supply | Pi 3V3, 0.1 µF bypass | SBOS547C recommended operating conditions, VS 2.7 V to 5.5 V. Bypass shown in the block diagram. |
 | INA226 input filter | 10 Ω series, 0.1 µF differential | SBOS547C section 6, figure 6-3. The datasheet says the filter is only needed for specific sampling-rate harmonics. It is fitted anyway. |
 | INA226 I2C | SDA/SCL to Pi GPIO2/GPIO3. No extra pull-ups. | Pi 5 I2C1 already has pull-ups. Confirm the fitted value on the Pi before adding more. |
-| INA226 Alert | 10 kΩ pull-up to 3V3, brought to J4 pin 6 | SBOS547C: Alert is open-drain and may float if unused. It is pulled up so the Pi can read it later. |
+| INA226 Alert | 10 kΩ pull-up to 3V3, J4 pin 6, wired to Pi GPIO24, header pin 18 | SBOS547C: Alert is open-drain. Mask/Enable can select Bus Voltage Under-Limit. Firmware can treat a falling edge on GPIO24 as a power-loss warning. That firmware is a follow-up. The header pin stays so a meter or a second input can still see Alert. |
 | TPS56637 input range | 4.5 V to 28 V recommended, VIN absolute maximum 32 V | TI SLVSEG1A sections 1 and 6. |
 | 5.1 V feedback | R8 75.0 kΩ, R9 10.0 kΩ | SLVSEG1A equation 5, VOUT = 0.6 × (1 + R6/R7). 0.6 × 8.5 = 5.1 V. Table 4 lists 5 V as 73.2 kΩ / 10.0 kΩ, which is 4.99 V. 5.1 V is the unlisted-rail case, set by the equation with 1% resistors. |
 | 6.0 V feedback | R14 90.0 kΩ, R15 10.0 kΩ | Same equation. 0.6 × 10 = 6.0 V. Table 4 note 1: unlisted rails use the inductor and capacitor row of the higher closest listed rail, which is 12 V. |
@@ -117,9 +128,13 @@ Values come from the datasheets named in the table. Anything not checked against
 | Soft-start | Internal 2 ms. No external capacitor. | SLVSEG1A section 7.3.3. |
 | Current limit | Internal valley limit, 6.3 A / 7.5 A / 8.6 A. No resistor. | SLVSEG1A section 6.5 and section 7.3.5. |
 | 5.1 V enable | 294 kΩ from VIN to EN, 23.2 kΩ from EN to GND | SLVSEG1A section 7.3.4, equations 2 to 4. Target start about 16 V and stop about 14 V, so the rail stays off during the 5 V PD default. With these E96 values the same equations give start about 15.8 V and stop about 13.8 V. EN at 28 V is about 2.2 V, below the 5.5 V recommended maximum. Bench-check the thresholds. |
-| 6.0 V enable | GPIO17 through 1 kΩ, 10 kΩ pull-down on EN | EN has an internal pull-up of about 1 µA, section 6.5. 10 kΩ holds EN near 0 V when the GPIO is low or floating, so the motor rail defaults off. GPIO17 is header pin 11 and is unused by the PWM and I2C assignments. |
+| 6.0 V enable | MOTOR_EN from the safe-state AND, through 1 kΩ, with a 10 kΩ pull-down on EN | EN has an internal pull-up of about 1 µA, section 6.5. 10 kΩ holds EN near 0 V when MOTOR_EN is low or floating, so the motor rail defaults off. GPIO17 is only one input of the AND. |
+| Motor safe-state | MOTOR_EN is high only when GPIO17, the normally closed E-STOP, and the watchdog output are all high | See the motor safe-state section. A fault or a missing heartbeat leaves the motor rail off. |
+| Motor terminal | J3 Phoenix Contact MKDS 1,5/ 2-5,08, item 1715721 | Nominal current 17.5 A on the Phoenix Contact product data. CSA lists 10 A. The 17.5 A figure meets the 10 A requirement. Footprint `TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal`. |
+| Motor-rail monitor | R37 10 mΩ fitted. U12 INA226 and its filter, bypass, and alert pull-up are DNP. Address 0x44. | SBOS547C table 6-2: A1 = VS, A0 = GND is 1000100, address 0x44. 0x40, 0x41, and 0x70 stay reserved. The shunt stays fitted so the motor path stays continuous when U12 is not placed. |
+| Qwiic | J11 JST-SH 4-pin, 3.3 V, on I2C1 | Pin 1 GND, pin 2 3V3, pin 3 SDA, pin 4 SCL. Footprint `Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal`. The IMU address must avoid 0x40, 0x41, 0x44, and 0x70. |
 | Power-good LED | PG pulled to 3V3 through 2.2 kΩ. LED from the PG node to GND through 1 kΩ. | PG is open-drain and low when the rail is not good, pin table. The LED is on when PG is released. PG must not be pulled to the 6.0 V rail: EN, FB, and PG recommended maximum is 5.5 V, section 6.3. PG sink current is TODO. |
-| Pi 3V3 | J4 pin 1 | INA226 and the PG LEDs run from the Pi, so telemetry stays off until the Pi is powered. |
+| Pi 3V3 | J4 pin 1 | INA226, the PG LEDs, the watchdog, the AND gate, and the Qwiic connector run from the Pi, so those circuits stay off until the Pi is powered. |
 | Servo rail | Third TPS56637, 6.0 V, from VIN_BUCK | A fused branch of the motor rail would lose servo power whenever GPIO17 holds the motor rail off, and motor stall current would share the servo copper. A dedicated buck keeps servo spikes off the Pi 5.1 V rail and keeps motor noise off the servos. The same TPS56637 symbol, footprint, and 6.0 V passive set are reused. A smaller buck was not chosen: two published 2.5 A stalls are already 5.0 A. |
 | Servo rail voltage | 6.0 V, R25 90.0 kΩ, R26 10.0 kΩ | Same feedback equation as the motor rail. 6.0 V is inside the MG996R 4.8 V to 7.2 V range, and the cited stall current is the 6 V figure. |
 | Servo rail enable | Same UVLO divider as the 5.1 V rail, R28 294 kΩ and R29 23.2 kΩ | The rail stays off during the 5 V PD default. It is not gated by GPIO17, so the turret can be powered while the motor rail is off. PWM stays off until GPIO27 pulls OE low. |
@@ -131,23 +146,24 @@ Values come from the datasheets named in the table. Anything not checked against
 | Addresses not used | 0x70, 0x00 | Section 7.1.2: LED All Call defaults to E0h, which is 0x70, and must not be the regular slave address. Section 7.1.1: software reset is 0000 0110. |
 | PCA9685 I2C | SDA/SCL on the same Pi I2C1 bus as the INA226. No extra pull-ups. | Section 6.2. Pi 5 I2C1 already has pull-ups, same note as the INA226. |
 | EXTCLK | Tied to GND | Section 6.2 note 2: ground this pin when the external clock is unused. |
-| OE | 10 kΩ pull-up to 3V3, R32. J5 brings GPIO27 to OE. | Section 7.4: OE is active low. High turns the outputs off. Section 7.3.2: power-up OUTNE is 00, so OE high drives the outputs low. Section 10 note 2 shows the 10 kΩ pull-up. GPIO27 is header pin 13. It is not GPIO12/13/18/19, GPIO17, GPIO2/3, or the unnamed INA226 Alert pin. |
+| OE | 10 kΩ pull-up to 3V3, R32. J5 brings GPIO27 to OE. | Section 7.4: OE is active low. High turns the outputs off. Section 7.3.2: power-up OUTNE is 00, so OE high drives the outputs low. Section 10 note 2 shows the 10 kΩ pull-up. GPIO27 is header pin 13. It is separate from GPIO12/13/18/19, GPIO17, GPIO2/3, GPIO22, GPIO23, and GPIO24. |
 | Servo PWM | LED0 pan, LED1 tilt, LED2 and LED3 spare. 220 Ω series on each. LED4–LED15 no-connect. | Section 1 and section 7.7: outputs swing to VDD and are rated 25 mA. VDD is 3.3 V, so the PWM high level is 3.3 V. The MG996R sheet used for stall current does not specify the PWM high threshold. Bench-check the fitted servo. |
 | Servo PWM rate | Firmware must set PRE_SCALE. Hardware does not. | Section 7.3.5: default PRE_SCALE 0x1E is 200 Hz. Equation 1 at 50 Hz and a 25 MHz oscillator gives PRE_SCALE 121. PRE_SCALE is writable only while SLEEP is set. |
 | Servo headers | J6–J9, pin 1 GND, pin 2 servo 6 V, pin 3 PWM | Matches the usual hobby lead order: ground, supply, signal. Confirm against the fitted connector before the first plug. |
-| DNP | Every physical part on the Turret sheet has the DNP attribute | KiCad 10 `kicad-cli sch export bom` leaves those parts out of the default BOM. With the section unpopulated, VIN_BUCK, I2C, and Pi 3V3 stay on the existing nets. The servo rail, OE header, and PCA9685 are absent, so the unpopulated rail does not feed the Pi rail or the motor rail. J4 stays the existing 1×06 header. |
+| DNP | Every physical part on the Turret sheet has the DNP attribute | KiCad 10 `kicad-cli sch export bom` leaves those parts out of the default BOM. With the section unpopulated, VIN_BUCK, I2C, and Pi 3V3 stay on the existing nets. The servo rail, OE header, and PCA9685 are absent, so the unpopulated rail does not feed the Pi rail or the motor rail. J4 is the 1×08 Pi header. Pins 1 to 6 keep the earlier 3V3, GND, SDA, SCL, GPIO17, and Alert assignment. |
 
 ## Sheets
 
 | Sheet | File | Contents |
 | --- | --- | --- |
 | Top | `nomad-power-board.kicad_sch` | Hierarchy |
-| USB-PD input | `usb-pd.kicad_sch` | J1, CH224K, fuse, TVS, reverse FET, bulk |
+| USB-PD input | `usb-pd.kicad_sch` | J1, CH224K, fuse, TVS2200DRV, CC ESD, PG pull-up, bulk |
 | Input monitor | `monitor.kicad_sch` | Shunt and INA226 |
 | Rail 5V1 | `rail-5v1.kicad_sch` | 5.1 V buck, fuse, LED |
-| Rail 6V0 | `rail-6v0.kicad_sch` | 6.0 V buck, GPIO enable, fuse, LED |
-| Connectors | `connectors.kicad_sch` | J2, motor terminal, Pi header, mounting holes |
+| Rail 6V0 | `rail-6v0.kicad_sch` | 6.0 V buck, safe-state enable, fuse, LED, fitted motor shunt, DNP INA226 at 0x44 |
+| Connectors | `connectors.kicad_sch` | J2, J2 ESD, motor terminal, Pi header, E-STOP header, Qwiic, mounting holes |
 | Turret | `turret.kicad_sch` | Optional DNP servo buck, PCA9685, OE header, four servo headers |
+| Motor safe-state | `safety.kicad_sch` | TPS3431 watchdog and 74LVC1G11 AND for the motor-rail enable |
 
 The schematic is label-connected so it stays readable in a text diff. Rearrange it in KiCad before placement if the labels are hard to follow.
 
@@ -160,7 +176,11 @@ The schematic is label-connected so it stays readable in a text diff. Rearrange 
 | TPS56637 | `nomad_power:TPS56637` | `nomad_power:Texas_RPA0010A` | Drawn for this project. KiCad 10 has no TPS56637 symbol and no RPA0010A footprint. Pinout from SLVSEG1A section 5. Land pattern traced from TI drawing 4224047/A. Verify the footprint against that drawing before fabrication. The turret rail uses a third instance, U5, marked DNP. |
 | PCA9685PW | `Driver_LED:PCA9685PW` | `Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm` | KiCad 10 standard library. Marked DNP. |
 | USB-C | `Connector:USB_C_Receptacle_USB2.0_16P` | `Connector_USB:USB_C_Receptacle_GCT_USB4085` | KiCad 10. The receptacle MPN is a placeholder. |
-| Other passives, LED, fuse, TVS, test points, mounting holes | KiCad `Device`, `Connector`, `Mechanical` | KiCad footprints named on each symbol | Standard library. Several MPNs are still TODO. |
+| TVS2200DRV | `Power_Protection:TVS2200DRV` | `Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm` | KiCad 10 standard library. Pins 1–3 and the exposed pad are GND. Pins 4–6 are IN. |
+| TPS3431 | `nomad_power:TPS3431` | `Package_DFN_QFN:Texas_DRB0008A` | Drawn for this project from TI SNVSB66A pin functions. |
+| 74LVC1G11 | `74xGxx:74LVC1G11` | `Package_TO_SOT_SMD:SOT-23-6` | KiCad 10 standard library. DBV package. |
+| TPD2EUSB30 | `Power_Protection:TPD2EUSB30` | `Package_TO_SOT_SMD:Texas_DRT-3` | KiCad 10 standard library. |
+| Other passives, LED, fuse, test points, mounting holes | KiCad `Device`, `Connector`, `Mechanical` | KiCad footprints named on each symbol | Standard library. Several MPNs are still TODO. |
 
 `sym-lib-table` and `fp-lib-table` point at the KiCad 10 libraries and at `lib/`.
 
@@ -227,15 +247,56 @@ From TPS56637 SLVSEG1A section 10.1, applied to both rails:
 8. Join AGND and PGND at one point, as the pin table requires.
 9. Give the output-capacitor ground a wide path back to PGND.
 
-Place the shunt Kelvin traces as a pair, away from SW. Place the CH224K close to J1, with the CC traces short.
+Place the shunt Kelvin traces as a pair, away from SW. Place the CH224K close to J1, with the CC traces short. Place TVS2200DRV close to the fused input, with a short path to the ground plane.
+
+## GPIO map
+
+These assignments are for the power-board design. Phase 1 wiring does not use them yet.
+
+| Function | Pi GPIO | Header pin | Board connection |
+| --- | --- | --- | --- |
+| I2C1 SDA / SCL | GPIO2 / GPIO3 | 3 / 5 | J4 pins 3 and 4, and J11 |
+| Motor PWM | GPIO12, GPIO13, GPIO18, GPIO19 | 32, 33, 12, 35 | MDD3A, unchanged |
+| Motor-rail enable request | GPIO17 | 11 | J4 pin 5. High is necessary, and the AND gate still has to agree. |
+| Turret OE, if fitted | GPIO27 | 13 | J5 |
+| CH224K PG, active low | GPIO22 | 15 | J4 pin 7 |
+| Watchdog heartbeat | GPIO23 | 16 | J4 pin 8 |
+| INA226 Alert, active low | GPIO24 | 18 | J4 pin 6 |
+
+GPIO0 and GPIO1 stay free for the HAT ID EEPROM. GPIO14 and GPIO15 stay free for UART. GPIO4, GPIO5, GPIO6, GPIO16, GPIO20, GPIO21, GPIO25, and GPIO26 stay unused.
+
+## Motor safe-state
+
+The 6.0 V enable is high only when all three of these are high:
+
+1. Pi GPIO17, brought in on J4 pin 5, with R42 10 kΩ to GND.
+2. A normally closed E-STOP between J10 pin 1 (Pi 3V3) and J10 pin 2 (ESTOP_OK). R43 10 kΩ holds ESTOP_OK low if the switch opens or J10 is unplugged.
+3. TPS3431 WDO, pulled up by R45 10 kΩ. WDO is open-drain and active low. A healthy watchdog leaves WDO released, so the pull-up makes this input high.
+
+U9 is a 74LVC1G11, a single 3-input AND in SOT-23-6. TI SCES487J: VCC 1.65 V to 5.5 V, and VIH is 2.0 V at VCC 3.0 V to 3.6 V, so 3.3 V logic is valid. One gate is fewer parts than two 2-input AND gates, and it has defined thresholds. A diode AND would drop the high level. Discrete MOSFETs would add parts without a tighter guarantee. If Pi 3V3 is absent, U9 is unpowered and R17 still holds the buck enable low.
+
+U8 is a TPS3431, TI SNVSB66A, revised October 2021. VDD is 1.8 V to 6.5 V, so Pi 3V3 is in range. EN and SET1 are tied to 3V3. CWD is left open. Section 6.6: with SET1 = 1 and CWD open, tWD is 1.36 s minimum, 1.60 s typical, and 1.84 s maximum. tRST is 170 ms to 230 ms. WDI needs a falling edge before tWD expires. The 200 ms factory option, CWD through 10 kΩ to VDD, is shorter than the 0.5 s software `cmd_vel` watchdog and was not selected. A capacitor-programmed timeout was not selected because the factory 1.6 s window already leaves margin above that software watchdog.
+
+After power-up, WDO goes high after tRST even before the first heartbeat. The first falling edge must then arrive before tWD. If the heartbeat stops, figure 8-5 shows WDO staying asserted until valid falling edges resume. GPIO17 still defaults low, so the rail stays off until software asks for it.
+
+Software that toggles GPIO23 is a follow-up. It is not in this change. Until that firmware runs, the watchdog drops MOTOR_EN after the timeout and the motor rail stays off. The heartbeat period must stay below 1.36 s. A 200 ms toggle is a reasonable starting period.
+
+## Power-loss warning
+
+Program the input INA226 Mask/Enable register for Bus Voltage Under-Limit and set the Alert Limit below the normal 20 V bus, with margin above the buck UVLO. Alert is already pulled up. Wire J4 pin 6 to GPIO24 and treat a falling edge as a warning that input power is collapsing. That firmware is a follow-up. The limit value needs a bench measurement of the droop before the Pi browns out.
+
+## Left off this board
+
+This revision does not add a 3.3 V LDO, CAN, a 12 V rail, supercapacitor hold-up, or back-feed protection. Pi 3V3 already powers the logic on this board. Never power the Pi from its own USB-C while the board is connected.
 
 ## TODO
 
 - Verify `Texas_RPA0010A` against TI drawing 4224047/A.
-- Choose fuse, inductor, P-FET, zener, TVS, USB-C receptacle, and electrolytic MPNs. Check JLCPCB stock. CH224K, TPS56637, and INA226 are Extended parts; stock was not checked.
+- Choose fuse, inductor, USB-C receptacle, TVS2200DRV, TPS3431, and electrolytic MPNs. Check JLCPCB stock. CH224K, TPS56637, INA226, TVS2200, and TPS3431 stock was not checked.
 - Confirm output-capacitor effective capacitance at 5.1 V and 6.0 V.
-- Confirm SMAJ22A clamp voltage against the 32 V VIN absolute maximum.
-- Measure inrush, UVLO thresholds, rail voltages, and motor current.
+- Measure inrush, UVLO thresholds, rail voltages, motor current, and the TPS3431 timeout.
+- Add firmware that toggles GPIO23 as the watchdog heartbeat.
+- Add firmware that programs the INA226 bus undervoltage alert and handles GPIO24.
 - Decide the Pi 5 A USB current path: PD source on J2, or the firmware override.
 - Set the JLCPCB stack-up code and confirm the 4-layer impedance is not required for this board.
 - Place, route, and then enable schematic-parity DRC.

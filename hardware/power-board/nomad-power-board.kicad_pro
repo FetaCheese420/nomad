@@ -31,6 +31,10 @@
     [
       "e6fdf5f3-0482-51dd-b2ba-65afe5192c7a",
       "Turret"
+    ],
+    [
+      "b7e2c1a0-4d55-5a11-9c3e-7f0a12b34c56",
+      "Motor safe-state"
     ]
   ],
   "text_variables": {}

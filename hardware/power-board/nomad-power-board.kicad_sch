@@ -7,13 +7,13 @@
 	(title_block
 		(title "NOMAD power board")
 		(date "2026-12-29")
-		(rev "0.2")
+		(rev "0.3")
 		(company "FetaCheese420")
 		(comment 1 "Author FetaCheese420")
 	)
 	(lib_symbols
 	)
-	(text "NOMAD power board. 20 V USB-PD in, 5.1 V Pi rail, 6.0 V motor rail, INA226. Optional DNP turret sheet."
+	(text "NOMAD power board. 20 V USB-PD in, 5.1 V Pi rail, 6.0 V motor rail, INA226. Optional DNP turret sheet. Motor rail enable is a hardware AND."
 		(exclude_from_sim no)
 		(at 25.4 20.32 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
@@ -21,7 +21,7 @@
 	)
 	(sheet
 		(at 50.8 30.48)
-		(size 63.5 17.78)
+		(size 63.5 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -42,6 +42,11 @@
 			(uuid "0c819ed7-6ee4-56f6-b42c-b29c834ba96e")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
+		(pin "PD_PG" bidirectional
+			(at 50.8 43.18 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556601")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
 		(instances
 			(project "nomad-power-board"
 				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
@@ -59,6 +64,16 @@
 		(at 30.479999999999997 38.1 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "96afde47-ca17-5052-8198-d4abe0ee10c9")
+	)
+	(wire
+		(pts (xy 50.8 43.18) (xy 30.48 43.18))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556602")
+	)
+	(label "PD_PG"
+		(at 30.48 43.18 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556603")
 	)
 	(sheet
 		(at 50.8 71.12)
@@ -250,6 +265,16 @@
 			(uuid "32effe97-8a7f-50b2-ae03-d297ddc91daf")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
+		(pin "I2C_SDA" bidirectional
+			(at 50.8 185.42 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556611")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SCL" bidirectional
+			(at 50.8 190.5 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556612")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
 		(instances
 			(project "nomad-power-board"
 				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
@@ -288,9 +313,29 @@
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "37337d4a-6e89-5d1d-ad1e-9e0b681f358d")
 	)
+	(wire
+		(pts (xy 50.8 185.42) (xy 30.48 185.42))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556613")
+	)
+	(label "I2C_SDA"
+		(at 30.48 185.42 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556614")
+	)
+	(wire
+		(pts (xy 50.8 190.5) (xy 30.48 190.5))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556615")
+	)
+	(label "I2C_SCL"
+		(at 30.48 190.5 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556616")
+	)
 	(sheet
 		(at 50.8 203.2)
-		(size 63.5 43.18)
+		(size 63.5 55.88)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -316,7 +361,7 @@
 			(uuid "c0300c9d-c2b7-51d9-a2d9-06a558217901")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
-		(pin "MOTOR_EN" bidirectional
+		(pin "MOTOR_EN_GPIO" bidirectional
 			(at 50.8 220.98 180)
 			(uuid "b7855bc7-365a-5fe2-9dbe-681699292f95")
 			(effects (font (size 1.27 1.27)) (justify right))
@@ -334,6 +379,21 @@
 		(pin "ALERT" bidirectional
 			(at 50.8 236.22 180)
 			(uuid "b569c798-5a76-5aa6-b351-357beb9fc78e")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "PD_PG" bidirectional
+			(at 50.8 241.3 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556621")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "WDT_WDI" bidirectional
+			(at 50.8 246.38 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556622")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "ESTOP_OK" bidirectional
+			(at 50.8 251.46 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556623")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(instances
@@ -369,7 +429,7 @@
 		(stroke (width 0) (type default))
 		(uuid "81cb06f9-5bc4-5f75-8482-6fc5d3e0503e")
 	)
-	(label "MOTOR_EN"
+	(label "MOTOR_EN_GPIO"
 		(at 30.479999999999997 220.98 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "aea1493e-de66-5719-a69f-23bc7dd6d311")
@@ -405,7 +465,7 @@
 		(uuid "ae909a60-d46a-559d-beac-3254b3e250d2")
 	)
 	(sheet
-		(at 50.8 254)
+		(at 50.8 266.7)
 		(size 63.5 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -415,25 +475,25 @@
 		(fill (color 0 0 0 0))
 		(uuid "e6fdf5f3-0482-51dd-b2ba-65afe5192c7a")
 		(property "Sheetname" "Turret"
-			(at 50.8 253.3 0)
+			(at 50.8 265.7 0)
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "turret.kicad_sch"
-			(at 50.8 277.56 0)
+			(at 50.8 290.26 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
 		(pin "VIN_BUCK" bidirectional
-			(at 50.8 259.08 180)
+			(at 50.8 271.78 180)
 			(uuid "ebfa5bae-cd9c-59a4-844a-400bc0f56092")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(pin "I2C_SDA" bidirectional
-			(at 50.8 264.16 180)
+			(at 50.8 276.86 180)
 			(uuid "0104d898-c6b4-5f49-aaf6-8a97037950dc")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(pin "I2C_SCL" bidirectional
-			(at 50.8 269.24 180)
+			(at 50.8 281.94 180)
 			(uuid "03fd4c3b-c1d6-580a-bbfa-06e2075eaa31")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
@@ -446,34 +506,151 @@
 		)
 	)
 	(wire
-		(pts (xy 50.8 259.08) (xy 30.48 259.08))
+		(pts (xy 50.8 271.78) (xy 30.48 271.78))
 		(stroke (width 0) (type default))
 		(uuid "2eae1b5f-ee5f-5fb2-99da-f99ac1d7b385")
 	)
 	(label "VIN_BUCK"
-		(at 30.48 259.08 180)
+		(at 30.48 271.78 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "9df1adb6-c226-59ee-aa48-5e92a9b87f44")
 	)
 	(wire
-		(pts (xy 50.8 264.16) (xy 30.48 264.16))
+		(pts (xy 50.8 276.86) (xy 30.48 276.86))
 		(stroke (width 0) (type default))
 		(uuid "30a17050-80af-5e21-bdb9-ce57d494e864")
 	)
 	(label "I2C_SDA"
-		(at 30.48 264.16 180)
+		(at 30.48 276.86 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "2e5c0006-9d2b-5224-92fb-b921b5cbbc3f")
 	)
 	(wire
-		(pts (xy 50.8 269.24) (xy 30.48 269.24))
+		(pts (xy 50.8 281.94) (xy 30.48 281.94))
 		(stroke (width 0) (type default))
 		(uuid "7c49be54-c7c5-5563-a3b3-60470ef1473b")
 	)
 	(label "I2C_SCL"
-		(at 30.48 269.24 180)
+		(at 30.48 281.94 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "36497944-f2b0-549b-8de5-857ef93d4c47")
+	)
+
+	(wire
+		(pts (xy 50.8 241.3) (xy 30.48 241.3))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556624")
+	)
+	(label "PD_PG"
+		(at 30.48 241.3 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556625")
+	)
+	(wire
+		(pts (xy 50.8 246.38) (xy 30.48 246.38))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556626")
+	)
+	(label "WDT_WDI"
+		(at 30.48 246.38 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556627")
+	)
+	(wire
+		(pts (xy 50.8 251.46) (xy 30.48 251.46))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556628")
+	)
+	(label "ESTOP_OK"
+		(at 30.48 251.46 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556629")
+	)
+	(sheet
+		(at 160.02 30.48)
+		(size 63.5 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "b7e2c1a0-4d55-5a11-9c3e-7f0a12b34c56")
+		(property "Sheetname" "Motor safe-state"
+			(at 160.02 29.78 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "safety.kicad_sch"
+			(at 160.02 64.2 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "MOTOR_EN_GPIO" bidirectional
+			(at 160.02 38.1 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556631")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "ESTOP_OK" bidirectional
+			(at 160.02 43.18 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556632")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "WDT_WDI" bidirectional
+			(at 160.02 48.26 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556633")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "MOTOR_EN" bidirectional
+			(at 160.02 53.34 180)
+			(uuid "a1b2c3d4-1111-5222-8333-444455556634")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "8")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 160.02 38.1) (xy 139.7 38.1))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556635")
+	)
+	(label "MOTOR_EN_GPIO"
+		(at 139.7 38.1 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556636")
+	)
+	(wire
+		(pts (xy 160.02 43.18) (xy 139.7 43.18))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556637")
+	)
+	(label "ESTOP_OK"
+		(at 139.7 43.18 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556638")
+	)
+	(wire
+		(pts (xy 160.02 48.26) (xy 139.7 48.26))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556639")
+	)
+	(label "WDT_WDI"
+		(at 139.7 48.26 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556640")
+	)
+	(wire
+		(pts (xy 160.02 53.34) (xy 139.7 53.34))
+		(stroke (width 0) (type default))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556641")
+	)
+	(label "MOTOR_EN"
+		(at 139.7 53.34 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a1b2c3d4-1111-5222-8333-444455556642")
 	)
 	(sheet_instances
 		(path "/"

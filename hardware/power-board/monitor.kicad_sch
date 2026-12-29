@@ -7,7 +7,7 @@
 	(title_block
 		(title "Input monitor")
 		(date "2026-12-29")
-		(rev "0.1")
+		(rev "0.3")
 		(company "FetaCheese420")
 		(comment 1 "NOMAD power board")
 	)
