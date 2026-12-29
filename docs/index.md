@@ -37,7 +37,7 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
   <a class="nomad-card" href="architecture/"><strong>Architecture</strong><span>Block diagram, BOM, power budget, mass, open items.</span></a>
   <a class="nomad-card" href="architecture/safety-case/"><strong>Safety case</strong><span>Phase 1 invariants, FMEA, and the verification matrix.</span></a>
   <a class="nomad-card" href="hardware/power-wiring/"><strong>Power and wiring</strong><span>Phase 1 vs Phase 2, common ground, LiPo safety, power order.</span></a>
-  <a class="nomad-card" href="hardware/power-board/"><strong>Power board</strong><span>KiCad 10 USB-PD design, with a hardware motor safe-state and an optional DNP turret sheet. Not fabricated. Phase 1 wiring stays in force.</span></a>
+  <a class="nomad-card" href="hardware/power-board/"><strong>Power board</strong><span>KiCad 10 USB-PD design, with a hardware motor safe-state, status LEDs, and an optional DNP turret sheet. Not fabricated. Phase 1 wiring stays in force.</span></a>
   <a class="nomad-card" href="hardware/pinout-interfaces/"><strong>Pinout and interfaces</strong><span>LD19 USB-UART, MDD3A RP1 PWM, overlay and udev.</span></a>
   <a class="nomad-card" href="hardware/mounts-cad/"><strong>Mounts and CAD</strong><span>Fan-case clearance, scan plane, 0° lidar arrow, glTF preview.</span></a>
   <a class="nomad-card" href="bringup/"><strong>Bring-up</strong><span>Ubuntu 26.04, Lyrical, lidar bench check, motor smoke test.</span></a>

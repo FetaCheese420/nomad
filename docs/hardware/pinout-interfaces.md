@@ -19,9 +19,9 @@ Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Co
 | 5VO | — | leave open | Do not connect |
 | Header UART | GPIO 14/15 | unused | LD19 is USB |
 | Power-board I2C | GPIO 2/3 | INA226 at 0x40. PCA9685 at 0x41 only if the turret section is fitted. DNP motor-rail INA226 at 0x44. J11 Qwiic is on the same bus. | Power-board design, not Phase 1 wiring |
-| Motor-rail enable request | GPIO 17, pin 11 | Power-board J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and a GPIO 23 heartbeat. | Power-board design, not Phase 1 wiring |
+| Motor-rail enable request | GPIO 17, pin 11 | Power-board J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and a GPIO 23 heartbeat. The amber LED lights only when the 6.0 V enable pin is high. | Power-board design, not Phase 1 wiring |
 | Turret OE | GPIO 27, pin 13 | Power-board J5, only if the turret section is fitted. Pulled high, outputs off. | Power-board design, not Phase 1 wiring |
-| USB-PD power-good | GPIO 22, pin 15 | Power-board J4 pin 7. CH224K PG, active low, pulled up to Pi 3V3. | Power-board design, not Phase 1 wiring |
+| USB-PD power-good | GPIO 22, pin 15 | Power-board J4 pin 7. CH224K PG, active low, pulled up to Pi 3V3. The green PD LED is driven by a FET from that same net and does not replace the pull-up. | Power-board design, not Phase 1 wiring |
 | Watchdog heartbeat | GPIO 23, pin 16 | Power-board J4 pin 8. TPS3431 WDI. Firmware toggle is a follow-up. | Power-board design, not Phase 1 wiring |
 | Input Alert | GPIO 24, pin 18 | Power-board J4 pin 6. INA226 Alert, active low. Use as a bus-undervoltage warning. | Power-board design, not Phase 1 wiring |
 

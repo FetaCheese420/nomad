@@ -7,7 +7,7 @@
 	(title_block
 		(title "Rail 6V0")
 		(date "2026-12-29")
-		(rev "0.3")
+		(rev "0.4")
 		(company "FetaCheese420")
 		(comment 1 "NOMAD power board")
 	)
@@ -1872,6 +1872,321 @@
 								(size 1.27 1.27)
 							)
 						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	(symbol "Transistor_FET:BSS138"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "BSS138"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.com/pub/Collateral/BSS138-D.PDF"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "50V Vds, 0.22A Id, N-Channel MOSFET, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "N-Channel MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "BSS138_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.921 0.381) (xy 3.683 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "BSS138_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
 					)
 				)
 			)
@@ -4076,6 +4391,260 @@
 				)
 			)
 		)
+	)
+	(label "EN_6V0"
+		(at 259.08 58.42 90)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "257f7b40-3081-5a4c-8dcd-e8025f6f588a")
+	)
+	(wire
+		(pts (xy 259.08 58.42) (xy 259.08 62.23))
+		(stroke (width 0) (type default))
+		(uuid "fb185c9a-7fdc-54ae-82d1-c739b4c40ac4")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 259.08 66.04 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a3aa3f4d-b76c-5b81-a40e-dc098b409f06")
+		(property "Reference" "R50"
+			(at 266.7 63.50000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k"
+			(at 266.7 68.58000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 259.08 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 259.08 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 259.08 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "6040eff8-ac27-57bd-905d-e33a34e7a621")
+		)
+		(pin "2"
+			(uuid "dcaf0346-7797-5835-af1f-c13321cf8068")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "R50")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 259.08 69.85) (xy 259.08 76.2))
+		(stroke (width 0) (type default))
+		(uuid "112e7b2d-1545-5732-9e0f-7bcc943725dc")
+	)
+	(wire
+		(pts (xy 259.08 76.2) (xy 271.78 76.2))
+		(stroke (width 0) (type default))
+		(uuid "b51303c9-98f6-5bc5-b973-1f08a8605a60")
+	)
+	(symbol
+		(lib_id "Transistor_FET:BSS138")
+		(at 276.86 76.2 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "70b309b3-8db8-52c6-aacf-c30ca6f11d62")
+		(property "Reference" "Q2"
+			(at 284.48 73.66 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "BSS138"
+			(at 284.48 78.74000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 276.86 76.2 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 276.86 76.2 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 276.86 76.2 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "e457034c-6ca6-50b2-9c67-4a067b1b1d3c")
+		)
+		(pin "2"
+			(uuid "05e80ef9-a46b-5665-adb3-061ada6ef0c9")
+		)
+		(pin "3"
+			(uuid "5681dfb7-cd8f-5929-87a4-884b942c181e")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 279.4 81.28) (xy 279.4 86.36))
+		(stroke (width 0) (type default))
+		(uuid "79f0bea9-c5d6-58c7-887a-3d4e96a7636b")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 279.4 86.36 90)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "f1ae4fc7-595f-5778-9349-4c9f7226f455")
+	)
+	(wire
+		(pts (xy 279.4 71.12) (xy 279.4 66.04))
+		(stroke (width 0) (type default))
+		(uuid "a0553292-e043-56f9-a4b6-2ba1cc9565a0")
+	)
+	(wire
+		(pts (xy 279.4 66.04) (xy 288.29 66.04))
+		(stroke (width 0) (type default))
+		(uuid "269fb8fc-ad69-55fa-aa7b-8b2e2fff0dae")
+	)
+	(symbol
+		(lib_id "Device:LED")
+		(at 292.1 66.04 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "28038fd1-d8af-5779-bbea-51e94a6907cf")
+		(property "Reference" "D7"
+			(at 299.72 63.50000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "Amber"
+			(at 299.72 68.58000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 292.1 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 292.1 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 292.1 66.04 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "8197aeb7-0036-566c-bcae-1cc469ca25a4")
+		)
+		(pin "2"
+			(uuid "c22ead3c-2eac-57ef-89c6-2b7c7ef93ede")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "D7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 295.91 66.04) (xy 295.91 60.96))
+		(stroke (width 0) (type default))
+		(uuid "e330a10b-4629-5c79-a53b-70945749fc74")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 295.91 57.15 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a534b069-84a2-578d-9293-66cdb9824119")
+		(property "Reference" "R48"
+			(at 303.53000000000003 54.61 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "680"
+			(at 303.53000000000003 59.69 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 295.91 57.15 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 295.91 57.15 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 295.91 57.15 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "7d3e108b-28f3-57b0-a960-169cccf93073")
+		)
+		(pin "2"
+			(uuid "26947a2f-bd68-5cd5-9592-d7f7694549f6")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "R48")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 295.91 53.34) (xy 295.91 48.26))
+		(stroke (width 0) (type default))
+		(uuid "9583ca57-7cf6-5bb5-b48b-f744ccf8d96a")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 295.91 48.26 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "98d69efe-7e9d-54f8-934b-50aa1b027621")
+	)
+	(text "D7 amber, motor enable. Q2 BSS138 is on only while EN_6V0 is high. R50 100k keeps the LED off the EN divider."
+		(exclude_from_sim no)
+		(at 248.0 94.0 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "2695228a-52a7-54ab-b312-42ee9b1429b8")
 	)
 	(embedded_fonts no)
 )
