@@ -1,0 +1,413 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "5613760f-6159-5e1a-a2da-89c60c674280")
+	(paper "A3")
+	(title_block
+		(title "NOMAD power board")
+		(date "2026-12-29")
+		(rev "0.1")
+		(company "FetaCheese420")
+		(comment 1 "Author FetaCheese420")
+	)
+	(lib_symbols
+	)
+	(text "NOMAD power board. 20 V USB-PD in, 5.1 V Pi rail, 6.0 V motor rail, INA226."
+		(exclude_from_sim no)
+		(at 25.4 20.32 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "f46e47f5-b683-5363-8d29-7d185447f336")
+	)
+	(sheet
+		(at 50.8 30.48)
+		(size 63.5 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "f0399d03-0540-5717-be42-98ca4b91cf30")
+		(property "Sheetname" "USB-PD input"
+			(at 50.8 29.78 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "usb-pd.kicad_sch"
+			(at 50.8 48.96 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "VIN_20" bidirectional
+			(at 50.8 38.1 180)
+			(uuid "0c819ed7-6ee4-56f6-b42c-b29c834ba96e")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "2")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 38.1) (xy 30.479999999999997 38.1))
+		(stroke (width 0) (type default))
+		(uuid "f006a112-b557-5731-bebd-9807b31b290d")
+	)
+	(label "VIN_20"
+		(at 30.479999999999997 38.1 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "96afde47-ca17-5052-8198-d4abe0ee10c9")
+	)
+	(sheet
+		(at 50.8 71.12)
+		(size 63.5 38.099999999999994)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "5fca4389-adf6-52c2-827b-4ed896d247c7")
+		(property "Sheetname" "Input monitor"
+			(at 50.8 70.42 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "monitor.kicad_sch"
+			(at 50.8 109.92 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "VIN_20" bidirectional
+			(at 50.8 78.74000000000001 180)
+			(uuid "c93e4499-f58c-57ce-b23c-2b0b7fe3a581")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "VIN_BUCK" bidirectional
+			(at 50.8 83.82000000000001 180)
+			(uuid "f55253ab-22ff-5a78-a973-089f4cbdc522")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SDA" bidirectional
+			(at 50.8 88.9 180)
+			(uuid "4462a9d6-ad7b-5efe-a6d4-f9fc42b8bb4c")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SCL" bidirectional
+			(at 50.8 93.98 180)
+			(uuid "43d54e08-3b42-5d38-8ab5-799a0fdeabf3")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "ALERT" bidirectional
+			(at 50.8 99.06 180)
+			(uuid "f833d9d3-994e-5db4-af34-4d977a8dd95b")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "3")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 78.74000000000001) (xy 30.479999999999997 78.74000000000001))
+		(stroke (width 0) (type default))
+		(uuid "280ead84-863b-5b74-98ed-ac094b1853c9")
+	)
+	(label "VIN_20"
+		(at 30.479999999999997 78.74000000000001 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "94c29004-cb6d-5f50-92de-c57206aa147c")
+	)
+	(wire
+		(pts (xy 50.8 83.82000000000001) (xy 30.479999999999997 83.82000000000001))
+		(stroke (width 0) (type default))
+		(uuid "7af2adea-c0b8-5363-8f5d-53f2606baa96")
+	)
+	(label "VIN_BUCK"
+		(at 30.479999999999997 83.82000000000001 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "ec9e9e68-301a-5a22-8f19-294230ee175d")
+	)
+	(wire
+		(pts (xy 50.8 88.9) (xy 30.479999999999997 88.9))
+		(stroke (width 0) (type default))
+		(uuid "723f0e30-7874-5e77-8838-fb440e585843")
+	)
+	(label "I2C_SDA"
+		(at 30.479999999999997 88.9 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "61bb137d-05e8-58b0-a631-2946d99a15c3")
+	)
+	(wire
+		(pts (xy 50.8 93.98) (xy 30.479999999999997 93.98))
+		(stroke (width 0) (type default))
+		(uuid "bbc41082-1842-5d48-ac65-a2478121422b")
+	)
+	(label "I2C_SCL"
+		(at 30.479999999999997 93.98 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "2311ef4c-955d-5b06-919d-6d5b0e849ec1")
+	)
+	(wire
+		(pts (xy 50.8 99.06) (xy 30.479999999999997 99.06))
+		(stroke (width 0) (type default))
+		(uuid "3f2db1fb-a8f3-50c5-a014-e978b087ffa2")
+	)
+	(label "ALERT"
+		(at 30.479999999999997 99.06 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "be504f9c-3a38-59ad-8648-2e9ff235fd93")
+	)
+	(sheet
+		(at 50.8 121.92)
+		(size 63.5 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "f1d28e86-7aae-563c-9119-94fead38c839")
+		(property "Sheetname" "Rail 5V1"
+			(at 50.8 121.22 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "rail-5v1.kicad_sch"
+			(at 50.8 145.48 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "VIN_BUCK" bidirectional
+			(at 50.8 129.54 180)
+			(uuid "27e52ee8-47d7-55a0-a0ac-d0096ff9912f")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "+5V1" bidirectional
+			(at 50.8 134.62 180)
+			(uuid "32262cc2-8192-5ef6-b71d-c8aa117dd473")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "4")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 129.54) (xy 30.479999999999997 129.54))
+		(stroke (width 0) (type default))
+		(uuid "c40327ea-528b-5ae9-9c95-e99bd3549aee")
+	)
+	(label "VIN_BUCK"
+		(at 30.479999999999997 129.54 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "b33311b4-8d7b-58c0-9138-0e469cb7c550")
+	)
+	(wire
+		(pts (xy 50.8 134.62) (xy 30.479999999999997 134.62))
+		(stroke (width 0) (type default))
+		(uuid "d9741d7c-1d4d-5f24-851f-f5ea198256d7")
+	)
+	(label "+5V1"
+		(at 30.479999999999997 134.62 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "5f20a4ef-2ca7-5bfa-935a-3514fab1ae5b")
+	)
+	(sheet
+		(at 50.8 162.56)
+		(size 63.5 27.939999999999998)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "1a14ca01-0640-5072-a3e8-b39062957195")
+		(property "Sheetname" "Rail 6V0"
+			(at 50.8 161.86 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "rail-6v0.kicad_sch"
+			(at 50.8 191.2 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "VIN_BUCK" bidirectional
+			(at 50.8 170.18 180)
+			(uuid "cf256500-235c-55cd-82c9-dae8c1e49023")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "+6V0" bidirectional
+			(at 50.8 175.26000000000002 180)
+			(uuid "66abf2ca-27f5-56fd-8815-4cd06d66e955")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "MOTOR_EN" bidirectional
+			(at 50.8 180.34 180)
+			(uuid "32effe97-8a7f-50b2-ae03-d297ddc91daf")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "5")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 170.18) (xy 30.479999999999997 170.18))
+		(stroke (width 0) (type default))
+		(uuid "05d38079-eb65-52ea-a768-8c9abbfec0f7")
+	)
+	(label "VIN_BUCK"
+		(at 30.479999999999997 170.18 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "d17bab35-fc11-5479-80c2-2a1542a0ac25")
+	)
+	(wire
+		(pts (xy 50.8 175.26000000000002) (xy 30.479999999999997 175.26000000000002))
+		(stroke (width 0) (type default))
+		(uuid "fafd94fd-7962-5207-94f6-0e4971d869cd")
+	)
+	(label "+6V0"
+		(at 30.479999999999997 175.26000000000002 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "777fe2b0-24c7-5c7a-a961-566e8e440278")
+	)
+	(wire
+		(pts (xy 50.8 180.34) (xy 30.479999999999997 180.34))
+		(stroke (width 0) (type default))
+		(uuid "12e3702e-f34f-5123-a72f-707699804907")
+	)
+	(label "MOTOR_EN"
+		(at 30.479999999999997 180.34 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "37337d4a-6e89-5d1d-ad1e-9e0b681f358d")
+	)
+	(sheet
+		(at 50.8 203.2)
+		(size 63.5 43.18)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0))
+		(uuid "8a75028e-1e06-5145-8737-c0cf4773844f")
+		(property "Sheetname" "Connectors"
+			(at 50.8 202.5 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "connectors.kicad_sch"
+			(at 50.8 247.08 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "+5V1" bidirectional
+			(at 50.8 210.82 180)
+			(uuid "287d146f-2ef0-564c-a31d-da314b8036fe")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "+6V0" bidirectional
+			(at 50.8 215.9 180)
+			(uuid "c0300c9d-c2b7-51d9-a2d9-06a558217901")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "MOTOR_EN" bidirectional
+			(at 50.8 220.98 180)
+			(uuid "b7855bc7-365a-5fe2-9dbe-681699292f95")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SDA" bidirectional
+			(at 50.8 226.06 180)
+			(uuid "9b697410-d57b-5f8c-a54e-bb07b865ce25")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "I2C_SCL" bidirectional
+			(at 50.8 231.14 180)
+			(uuid "39f4cb4b-06cc-5503-9e0d-3faaba6473ca")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "ALERT" bidirectional
+			(at 50.8 236.22 180)
+			(uuid "b569c798-5a76-5aa6-b351-357beb9fc78e")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280"
+					(page "6")
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 50.8 210.82) (xy 30.479999999999997 210.82))
+		(stroke (width 0) (type default))
+		(uuid "1cd29cac-4c88-5f9a-bbc7-9d99b59b6f68")
+	)
+	(label "+5V1"
+		(at 30.479999999999997 210.82 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "13ad39f0-7744-5483-a19e-49b97454e65c")
+	)
+	(wire
+		(pts (xy 50.8 215.9) (xy 30.479999999999997 215.9))
+		(stroke (width 0) (type default))
+		(uuid "a132505c-8a8f-5d5f-8b2c-dc542870d86b")
+	)
+	(label "+6V0"
+		(at 30.479999999999997 215.9 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "d7157bbe-4426-5059-80e9-13877232f21e")
+	)
+	(wire
+		(pts (xy 50.8 220.98) (xy 30.479999999999997 220.98))
+		(stroke (width 0) (type default))
+		(uuid "81cb06f9-5bc4-5f75-8482-6fc5d3e0503e")
+	)
+	(label "MOTOR_EN"
+		(at 30.479999999999997 220.98 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "aea1493e-de66-5719-a69f-23bc7dd6d311")
+	)
+	(wire
+		(pts (xy 50.8 226.06) (xy 30.479999999999997 226.06))
+		(stroke (width 0) (type default))
+		(uuid "306fa085-1286-548a-9648-af804f30fd9e")
+	)
+	(label "I2C_SDA"
+		(at 30.479999999999997 226.06 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "a758874d-ad34-59a9-a29b-3105ddcb69f6")
+	)
+	(wire
+		(pts (xy 50.8 231.14) (xy 30.479999999999997 231.14))
+		(stroke (width 0) (type default))
+		(uuid "9e3b362e-a047-5903-9637-f57d6902ac9e")
+	)
+	(label "I2C_SCL"
+		(at 30.479999999999997 231.14 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "5724e061-74fb-5e2c-995a-8e1192b2b539")
+	)
+	(wire
+		(pts (xy 50.8 236.22) (xy 30.479999999999997 236.22))
+		(stroke (width 0) (type default))
+		(uuid "1c73e701-2894-5c4b-b66a-919ea38caa54")
+	)
+	(label "ALERT"
+		(at 30.479999999999997 236.22 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "ae909a60-d46a-559d-beac-3254b3e250d2")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

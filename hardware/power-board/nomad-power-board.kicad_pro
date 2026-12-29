@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "filename": "nomad-power-board.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "5613760f-6159-5e1a-a2da-89c60c674280",
+      "nomad-power-board"
+    ],
+    [
+      "f0399d03-0540-5717-be42-98ca4b91cf30",
+      "USB-PD input"
+    ],
+    [
+      "5fca4389-adf6-52c2-827b-4ed896d247c7",
+      "Input monitor"
+    ],
+    [
+      "f1d28e86-7aae-563c-9119-94fead38c839",
+      "Rail 5V1"
+    ],
+    [
+      "1a14ca01-0640-5072-a3e8-b39062957195",
+      "Rail 6V0"
+    ],
+    [
+      "8a75028e-1e06-5145-8737-c0cf4773844f",
+      "Connectors"
+    ]
+  ],
+  "text_variables": {}
+}

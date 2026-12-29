@@ -9,6 +9,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 - Dashboard device pairing: `ros2 run nomad_dashboard pair`, hashed per-device credentials, and `devices list` / `devices revoke`.
 - WebSocket Origin allowlist, first-message auth, auth timeout, per-peer lockout, strict frame schema, security headers, and an audit log summarized on `/diagnostics`.
 - `docs/security.md` threat model and ASVS 5.0 L1 checklist. Bandit in CI.
+- KiCad 10 project for the NOMAD USB-PD power board under `hardware/power-board/`. Design only; Phase 1 wiring is unchanged.
 - Self-made `nomad_dashboard` (rclpy + aiohttp) with a static frontend, one-driver teleop, and a token-gated WebSocket. Off by default behind `use_dashboard`.
 - Latching `/nomad_motor_driver/estop` (`std_srvs/srv/SetBool`) that zeros outputs and ignores `/cmd_vel` until release.
 - Dashboard E-STOP release is limited to the active driver. Engage stays available to every authenticated client. A driver disconnect leaves the latch engaged.

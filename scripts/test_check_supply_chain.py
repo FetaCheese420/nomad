@@ -62,6 +62,17 @@ class TestCheckSupplyChain(unittest.TestCase):
         self.assertEqual(sync_ros_image_pin.main(ROOT), 0)
         self.assertEqual(check_supply_chain.check_image(ROOT), 0)
 
+    def test_unpinned_kicad_image_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            workflows = root / '.github' / 'workflows'
+            workflows.mkdir(parents=True)
+            (workflows / 'ci.yml').write_text(
+                'container: kicad/kicad:10.0.9\n',
+                encoding='utf-8',
+            )
+            self.assertGreater(check_supply_chain.check_kicad_image(root), 0)
+
     def test_deprecated_localhost_env_fails(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)

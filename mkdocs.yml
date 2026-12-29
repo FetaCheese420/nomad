@@ -100,6 +100,7 @@ nav:
           - "ADR-004 — Scan matching": adr/004-scan-matching-slam.md
   - Hardware:
       - Power and wiring: hardware/power-wiring.md
+      - Power board: hardware/power-board.md
       - Pinout and interfaces: hardware/pinout-interfaces.md
       - Mounts and CAD: hardware/mounts-cad.md
   - Bring-up: bringup/index.md

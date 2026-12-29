@@ -36,6 +36,8 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
 
 ## 3S LiPo handling
 
+A later USB-PD power-board design is described in [Power board](power-board.md). It is not the Phase 1 wiring.
+
 The pack's own empty cutoff, capacity, C-rating, and connector are TBD until measured. Until then, treat these as bench rules, not as a substitute for the pack label:
 
 - Inspect the pack before every session. A puffed, torn, or hot pack stays disconnected and goes to a fire-safe container.
