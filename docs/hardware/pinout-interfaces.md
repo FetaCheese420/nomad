@@ -18,6 +18,9 @@ Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Co
 | Motor pack | — | 3S → fuse → VB+/VB− | Not connected |
 | 5VO | — | leave open | Do not connect |
 | Header UART | GPIO 14/15 | unused | LD19 is USB |
+| Power-board I2C | GPIO 2/3 | INA226 at 0x40. PCA9685 at 0x41 only if the turret section is fitted. | Power-board design, not Phase 1 wiring |
+| Motor-rail enable | GPIO 17, pin 11 | Power-board 6.0 V buck EN | Power-board design, not Phase 1 wiring |
+| Turret OE | GPIO 27, pin 13 | Power-board J5, only if the turret section is fitted. Pulled high, outputs off. | Power-board design, not Phase 1 wiring |
 
 ## Pi 5 40-pin header
 
@@ -42,7 +45,7 @@ Pin 1 is the 3V3 pin nearest the SD card end on a Pi 5. Odd pins are one row, ev
   <div class="nomad-pin"><b>10</b><span>GPIO 15 UART RX, unused</span></div>
   <div class="nomad-pin"><b>11</b><span>GPIO 17</span></div>
   <div class="nomad-pin nomad-pin--pwm"><b>12</b><span>GPIO 18 · M2A · pwm0 ch 2</span></div>
-  <div class="nomad-pin"><b>13</b><span>GPIO 27</span></div>
+  <div class="nomad-pin"><b>13</b><span>GPIO 27 · turret OE if fitted</span></div>
   <div class="nomad-pin nomad-pin--gnd"><b>14</b><span>GND</span></div>
   <div class="nomad-pin"><b>15</b><span>GPIO 22</span></div>
   <div class="nomad-pin"><b>16</b><span>GPIO 23</span></div>
