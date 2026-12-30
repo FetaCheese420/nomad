@@ -622,6 +622,9 @@ jobs:
           kicad-cli sch erc --severity-error --exit-code-violations "$sch"
           kicad-cli pcb drc --severity-all --output kicad-artifacts/drc.rpt "$pcb"
           kicad-cli pcb drc --severity-error --exit-code-violations "$pcb"
+          # ERC does not compare symbol pins with footprint pads. The PCB is
+          # still unplaced, so --schematic-parity is not meaningful yet.
+          python3 scripts/check_kicad_footprints.py
           kicad-cli sch export pdf --output kicad-artifacts/schematic.pdf "$sch"
           kicad-cli sch export svg --output kicad-artifacts/svg "$sch"
 

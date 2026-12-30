@@ -6,6 +6,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Power-board cross-review fixes: CH224A 20 V sink, PD_PG-gated TPS26631 eFuse, Kelvin shunts, Eco-mode motor buck with a 6 V TVS, latched watchdog re-arm on GPIO25, debounced E-STOP, and a symbol-to-footprint pin check in the KiCad CI job.
 - udev rule `99-vcio.rules` so `/dev/vcio` is group `video` mode `0660`. Stage 3 installs it and adds the login user to `video`.
 - Dashboard device pairing: `ros2 run nomad_dashboard pair`, hashed per-device credentials, and `devices list` / `devices revoke`.
 - WebSocket Origin allowlist, first-message auth, auth timeout, per-peer lockout, strict frame schema, security headers, and an audit log summarized on `/diagnostics`.

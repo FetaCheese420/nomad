@@ -7,7 +7,7 @@
 	(title_block
 		(title "Rail 6V0")
 		(date "2026-12-29")
-		(rev "0.4")
+		(rev "0.5")
 		(company "FetaCheese420")
 		(comment 1 "NOMAD power board")
 	)
@@ -2192,8 +2192,502 @@
 			)
 			(embedded_fonts no)
 		)
+			(symbol "Device:R_Shunt"
+				(pin_names
+					(offset 0)
+					(hide yes)
+				)
+				(exclude_from_sim no)
+				(in_bom yes)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "R"
+					(at -2.032 0 90)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Value" "R_Shunt"
+					(at 0 0 90)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Footprint" ""
+					(at -1.778 0 90)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "Shunt resistor with Kelvin connections"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "R res shunt resistor"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "R_*Shunt*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "R_Shunt_0_1"
+					(rectangle
+						(start -1.016 -2.54)
+						(end 1.016 2.54)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 -2.54) (xy 1.27 -2.54)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 1.27 2.54) (xy 0 2.54)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+				)
+				(symbol "R_Shunt_1_1"
+					(pin passive line
+						(at 0 5.08 270)
+						(length 2.54)
+						(name ""
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 2.54 2.54 180)
+						(length 1.27)
+						(name ""
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 2.54 -2.54 180)
+						(length 1.27)
+						(name ""
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "3"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 -5.08 90)
+						(length 2.54)
+						(name ""
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "4"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+				)
+				(embedded_fonts no)
+			)
+			(symbol "Diode:SMAJ7.0A"
+				(pin_numbers
+					(hide yes)
+				)
+				(pin_names
+					(offset 1.016)
+					(hide yes)
+				)
+				(exclude_from_sim no)
+				(in_bom yes)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "D"
+					(at 0 2.54 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Value" "SMAJ7.0A"
+					(at 0 -2.54 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Footprint" "Diode_SMD:D_SMA"
+					(at 0 -5.08 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet"
+					(at -1.27 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "400W unidirectional Transient Voltage Suppressor, 7.0Vr, SMA(DO-214AC)"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "unidirectional diode TVS voltage suppressor"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "D*SMA*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "SMAJ7.0A_0_1"
+					(polyline
+						(pts
+							(xy -0.762 1.27) (xy -1.27 1.27) (xy -1.27 -1.27)
+						)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+						)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+				)
+				(symbol "SMAJ7.0A_1_1"
+					(pin passive line
+						(at -3.81 0 0)
+						(length 2.54)
+						(name "A1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 3.81 0 180)
+						(length 2.54)
+						(name "A2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+				)
+				(embedded_fonts no)
+			)
+			(symbol "Device:NetTie_2"
+				(pin_numbers
+					(hide yes)
+				)
+				(pin_names
+					(offset 0)
+					(hide yes)
+				)
+				(exclude_from_sim no)
+				(in_bom no)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "NT"
+					(at 0 1.27 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Value" "NetTie_2"
+					(at 0 -1.27 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Footprint" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "Net tie, 2 pins"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "net tie short"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "Net*Tie*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "NetTie_2_0_1"
+					(polyline
+						(pts
+							(xy -1.27 0) (xy 1.27 0)
+						)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+				)
+				(symbol "NetTie_2_1_1"
+					(pin passive line
+						(at -2.54 0 0)
+						(length 2.54)
+						(name "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 2.54 0 180)
+						(length 2.54)
+						(name "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+				)
+				(embedded_fonts no)
+			)
 	)
-	(text "TPS56637 6.0 V motor rail. EN defaults off through 10k. GPIO17 enables it."
+	(text "TPS56637 6.0 V motor rail. MODE is grounded for Eco-mode. EN follows MOTOR_EN."
 		(exclude_from_sim no)
 		(at 20 15 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
@@ -2224,8 +2718,7 @@
 		(stroke (width 0) (type default))
 		(uuid "e6f1ccc5-77aa-5336-b85b-aa2d0ad758f9")
 	)
-	(global_label "GND"
-		(shape bidirectional)
+	(label "AGND_6V0"
 		(at 76.2 71.12 0)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "9cf45003-d17f-526e-9bbe-d7609675ad38")
@@ -2286,9 +2779,16 @@
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "615c076b-9e44-5424-be66-c150c896f416")
 	)
-	(no_connect
-		(at 91.44 73.66)
-		(uuid "87b11e18-daed-5d25-8f86-f2c1fc22b146")
+	(wire
+		(pts (xy 91.44 73.66) (xy 86.36 73.66))
+		(stroke (width 0) (type default))
+		(uuid "92ad5a09-2945-472b-98ef-f790961fadff")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 86.36 73.66 0)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "162cfff5-5556-4157-9419-58d9b3b80206")
 	)
 	(symbol
 		(lib_id "nomad_power:TPS56637")
@@ -2396,7 +2896,7 @@
 			(at 53.339999999999996 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10uF 35V"
+		(property "Value" "10uF 50V X7R"
 			(at 53.339999999999996 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2465,7 +2965,7 @@
 			(at 73.66000000000001 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10uF 35V"
+		(property "Value" "10uF 50V X7R"
 			(at 73.66000000000001 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2534,7 +3034,7 @@
 			(at 93.98 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "100nF 50V X7R"
 			(at 93.98 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2601,7 +3101,7 @@
 			(at 144.78 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "100nF 50V X7R"
 			(at 144.78 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2668,7 +3168,7 @@
 			(at 165.1 53.34 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "5.6uH"
+		(property "Value" "5.6uH IHLP3232DZER5R6M01"
 			(at 165.1 58.42 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2736,7 +3236,7 @@
 			(at 190.5 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "22uF 25V"
+		(property "Value" "22uF 25V X7R"
 			(at 190.5 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2804,7 +3304,7 @@
 			(at 210.82 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "22uF 25V"
+		(property "Value" "22uF 25V X7R"
 			(at 210.82 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2872,7 +3372,7 @@
 			(at 231.14000000000001 38.1 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "22uF 25V"
+		(property "Value" "22uF 25V X7R"
 			(at 231.14000000000001 43.18 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2939,7 +3439,7 @@
 			(at 144.78 88.89999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "90.0k"
+		(property "Value" "90.9k 1%"
 			(at 144.78 93.98 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2988,11 +3488,10 @@
 		(stroke (width 0) (type default))
 		(uuid "1d249b63-821a-5c9c-904a-64bbeff56c54")
 	)
-	(global_label "GND"
-		(shape bidirectional)
+	(label "AGND_6V0"
 		(at 157.48 100.33 90)
 		(effects (font (size 1.27 1.27)) (justify right))
-		(uuid "3ed398d8-6635-5e16-93a6-410c61969282")
+		(uuid "4734e9ea-dc6a-431d-8844-2595a83098c9")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3007,7 +3506,7 @@
 			(at 165.1 88.89999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10.0k"
+		(property "Value" "10.0k 1%"
 			(at 165.1 93.98 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3074,7 +3573,7 @@
 			(at 185.42000000000002 88.89999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "20.0k"
+		(property "Value" "20.0k 1%"
 			(at 185.42000000000002 93.98 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3141,7 +3640,7 @@
 			(at 205.74 88.89999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100pF"
+		(property "Value" "100pF 50V C0G"
 			(at 205.74 93.98 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3258,11 +3757,10 @@
 		(stroke (width 0) (type default))
 		(uuid "784edb8f-507b-5fa8-a2e3-022e21bd68a6")
 	)
-	(global_label "GND"
-		(shape bidirectional)
+	(label "AGND_6V0"
 		(at 66.04 100.33 90)
 		(effects (font (size 1.27 1.27)) (justify right))
-		(uuid "de96ad20-3c80-5657-84b2-e6adc5cec9b3")
+		(uuid "83142ea4-0950-4b64-b0fc-19a809cc4b4b")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3277,7 +3775,7 @@
 			(at 73.66000000000001 88.89999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10k"
+		(property "Value" "20k"
 			(at 73.66000000000001 93.98 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3345,7 +3843,7 @@
 			(at 53.339999999999996 114.3 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "2.2k"
+		(property "Value" "100k 1%"
 			(at 53.339999999999996 119.38000000000001 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3379,208 +3877,9 @@
 			)
 		)
 	)
-	(wire
-		(pts (xy 67.31 116.84) (xy 62.23 116.84))
-		(stroke (width 0) (type default))
-		(uuid "356448f4-8cc6-5dd1-b945-6f5272dd5b7d")
-	)
-	(global_label "GND"
-		(shape bidirectional)
-		(at 62.23 116.84 0)
-		(effects (font (size 1.27 1.27)) (justify right))
-		(uuid "b2118076-bb57-523c-8037-005e912a144e")
-	)
-	(wire
-		(pts (xy 74.93 116.84) (xy 80.01 116.84))
-		(stroke (width 0) (type default))
-		(uuid "5ff0c9c8-8965-5a0f-867a-ce87b10fb81f")
-	)
-	(label "PGLED_6V0"
-		(at 80.01 116.84 0)
-		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "26126230-e55e-51c5-bc50-f85521d0ed1d")
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 71.12 116.84 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "251712ba-506c-53ad-9dd5-a8be09cab01f")
-		(property "Reference" "D4"
-			(at 78.74000000000001 114.3 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Value" "PG"
-			(at 78.74000000000001 119.38000000000001 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 71.12 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Datasheet" "~"
-			(at 71.12 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Description" ""
-			(at 71.12 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(pin "1"
-			(uuid "d5a278f3-697a-567e-98dc-5795281c02f9")
-		)
-		(pin "2"
-			(uuid "cbcfefc6-02e5-5022-a605-4158ec14a278")
-		)
-		(instances
-			(project "nomad-power-board"
-				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
-					(reference "D4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts (xy 96.52 113.03) (xy 96.52 107.95))
-		(stroke (width 0) (type default))
-		(uuid "5a11041f-7e14-52c7-9607-80e22a8d3825")
-	)
-	(label "PG_6V0"
-		(at 96.52 107.95 90)
-		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "dee0377f-7052-5b78-a3eb-340c1f3648c6")
-	)
-	(wire
-		(pts (xy 96.52 120.65) (xy 96.52 125.73))
-		(stroke (width 0) (type default))
-		(uuid "885e8465-f740-59dd-8d73-a41777615d8e")
-	)
-	(label "PGLED_6V0"
-		(at 96.52 125.73 90)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "bb71162f-5adc-51a8-b401-5974fccfac39")
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 96.52 116.84 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "e1073d9e-97c6-5fd4-ba8d-31cf378c2f8d")
-		(property "Reference" "R24"
-			(at 104.14 114.3 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Value" "1k"
-			(at 104.14 119.38000000000001 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 96.52 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Datasheet" "~"
-			(at 96.52 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Description" ""
-			(at 96.52 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(pin "1"
-			(uuid "de1838d9-31b4-5f4e-9fc4-bba9ee432b79")
-		)
-		(pin "2"
-			(uuid "c7e082cc-c2d5-5fa8-a546-647ab250ad5f")
-		)
-		(instances
-			(project "nomad-power-board"
-				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
-					(reference "R24")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts (xy 137.16 113.03) (xy 137.16 107.95))
-		(stroke (width 0) (type default))
-		(uuid "0c229cfe-3d68-5cba-85f1-bd7953d3f240")
-	)
-	(label "6V0_RAW"
-		(at 137.16 107.95 90)
-		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "36e31863-33d7-5dd6-bcdc-a2102bc38980")
-	)
-	(wire
-		(pts (xy 137.16 120.65) (xy 137.16 125.73))
-		(stroke (width 0) (type default))
-		(uuid "a718b782-49eb-5ed7-ab60-73bfa1a6ba1e")
-	)
-	(label "6V0_PRE"
-		(at 137.16 125.73 90)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "965d2a14-e360-5918-820c-51cf3e905dab")
-	)
-	(symbol
-		(lib_id "Device:Fuse")
-		(at 137.16 116.84 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "1f203edf-10ec-5fcf-afbe-a0b5dd0f9407")
-		(property "Reference" "F3"
-			(at 144.78 114.3 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Value" "6A slow"
-			(at 144.78 119.38000000000001 0)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Footprint" "Fuse:Fuse_1812_4532Metric"
-			(at 137.16 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Datasheet" "~"
-			(at 137.16 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(property "Description" ""
-			(at 137.16 116.84 0)
-			(hide yes)
-			(effects (font (size 1.27 1.27)))
-		)
-		(pin "1"
-			(uuid "43b6262a-2937-5825-8e20-f00a2d048c80")
-		)
-		(pin "2"
-			(uuid "8a60cdd2-50e8-54c5-893b-0f4869ae94db")
-		)
-		(instances
-			(project "nomad-power-board"
-				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
-					(reference "F3")
-					(unit 1)
-				)
-			)
-		)
-	)
+
+
+
 	(wire
 		(pts (xy 167.64 116.84) (xy 167.64 121.92))
 		(stroke (width 0) (type default))
@@ -3812,7 +4111,7 @@
 		(stroke (width 0) (type default))
 		(uuid "0a20a802-8c2e-5bd2-b7cb-066be2364158")
 	)
-	(label "6V0_PRE"
+	(label "6V0_RAW"
 		(at 210.82 133.35000000000002 90)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "fef54e96-c06c-5ad5-a4fe-9c60905e9f30")
@@ -3829,7 +4128,7 @@
 		(uuid "b98c96e6-390c-5d2d-b5b5-954acb6ef651")
 	)
 	(symbol
-		(lib_id "Device:R")
+		(lib_id "Device:R_Shunt")
 		(at 210.82 142.24 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -3841,7 +4140,7 @@
 			(at 218.44 139.70000000000002 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10m"
+		(property "Value" "10m WSK2512"
 			(at 218.44 144.78 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -3864,6 +4163,12 @@
 			(uuid "dec9ee18-a655-5e71-b06b-a88ec6f847f6")
 		)
 		(pin "2"
+			(uuid "360446b4-46a4-4bf1-879f-6f9c038f661d")
+		)
+		(pin "3"
+			(uuid "de114052-b47f-4660-a12f-add6e67173fc")
+		)
+		(pin "4"
 			(uuid "cd687df6-871b-52ae-8c17-736515e63135")
 		)
 		(instances
@@ -3880,7 +4185,7 @@
 		(stroke (width 0) (type default))
 		(uuid "10f34d1f-a6f7-576a-8848-50147679334c")
 	)
-	(label "6V0_PRE"
+	(label "KELVIN_MP"
 		(at 231.14 123.19000000000001 90)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "b7a8791b-3ea2-5f9b-9581-85b8f77284dc")
@@ -3947,8 +4252,7 @@
 		(stroke (width 0) (type default))
 		(uuid "3f9a7eca-9241-5e90-9b9a-e9a0dae382b6")
 	)
-	(hierarchical_label "+6V0"
-		(shape bidirectional)
+	(label "KELVIN_MN"
 		(at 246.38 123.19000000000001 90)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "e61fd70b-b4fc-539c-869a-198a91c2b331")
@@ -4043,7 +4347,7 @@
 			(at 269.24 139.70000000000002 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "100nF 50V X7R"
 			(at 269.24 144.78 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -4197,11 +4501,11 @@
 			(at 299.72 144.78 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "INA226"
+		(property "Value" "INA226AIDGSR"
 			(at 299.72 149.85999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Package_SO:TSSOP-10_3x3mm_P0.5mm"
+		(property "Footprint" "nomad_power:VSSOP-10_3x3mm_P0.5mm"
 			(at 292.1 147.32 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -4290,7 +4594,7 @@
 			(at 330.2 129.54000000000002 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "100nF 50V X7R"
 			(at 330.2 134.62 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -4647,4 +4951,654 @@
 		(uuid "2695228a-52a7-54ab-b312-42ee9b1429b8")
 	)
 	(embedded_fonts no)
+	(wire (pts (xy 210.82 137.16) (xy 210.82 138.43)) (stroke (width 0) (type default)) (uuid "82483cfd-d038-4595-82ed-3e7147a98510"))
+	(wire (pts (xy 210.82 146.05) (xy 210.82 147.32)) (stroke (width 0) (type default)) (uuid "854f73e3-7ffc-49fd-82af-9d337c064bdc"))
+	(wire (pts (xy 213.36 139.7) (xy 218.44 139.7)) (stroke (width 0) (type default)) (uuid "5309a3cb-9463-43c5-b047-e24396575779"))
+	(label "KELVIN_MP" (at 218.44 139.7 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4acc981c-fc60-43bb-9e8c-8c24ae39c3ca"))
+	(wire (pts (xy 213.36 144.78) (xy 218.44 144.78)) (stroke (width 0) (type default)) (uuid "d711f665-9e99-4b6c-8831-175db208b18d"))
+	(label "KELVIN_MN" (at 218.44 144.78 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f0ba5178-476b-4913-8f6a-c6885f61fa60"))
+	(symbol
+		(lib_id "Diode:SMAJ7.0A")
+		(at 250.19 160.02 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "266a5b13-f1ed-4002-acd5-fe74b8c03eee")
+		(property "Reference" "D8"
+			(at 257.81 157.48000000000002 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "SMAJ7.0A"
+			(at 257.81 162.56 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Diode_SMD:D_SMA"
+			(at 250.19 160.02 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 250.19 160.02 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 250.19 160.02 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "e11dd09f-f632-4709-ac0b-ea45f656b4b5")
+		)
+		(pin "2"
+			(uuid "be0944bb-b100-4534-826c-e097910c86e2")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "D8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 246.38 160.02) (xy 241.29999999999998 160.02))
+		(stroke (width 0) (type default))
+		(uuid "0815f556-2068-471e-b0f8-ccc89ca2b11a")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 241.29999999999998 160.02 0)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "8575944c-6edb-477e-abae-1a1c4824c08b")
+	)
+	(wire
+		(pts (xy 254.0 160.02) (xy 259.08 160.02))
+		(stroke (width 0) (type default))
+		(uuid "a0d57076-86ab-4326-a24c-85325eac1c7b")
+	)
+	(label "+6V0"
+		(at 259.08 160.02 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "af90c35c-992c-4d73-99b8-d37c9778d6b3")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 39.37 170.18 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "be9d1e13-d100-4c73-a354-d3df042a23d7")
+		(property "Reference" "TP14"
+			(at 46.989999999999995 167.64000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MOTOR_EN"
+			(at 46.989999999999995 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 39.37 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 39.37 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 39.37 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "0bcacab5-059a-461a-bd93-a03fe2999a22")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "TP14")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 39.37 170.18) (xy 39.37 175.26000000000002))
+		(stroke (width 0) (type default))
+		(uuid "d97bbf9f-68c1-44cd-bfc7-340dd3bd6387")
+	)
+	(label "MOTOR_EN"
+		(at 39.37 175.26000000000002 90)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "8dff0d8a-16d7-4451-a457-b2c53660d3cc")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 69.85 170.18 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(uuid "91088d62-659f-4f6c-9589-9993e8a9308b")
+		(property "Reference" "TP15"
+			(at 77.47 167.64000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MOTOR_ALERT"
+			(at 77.47 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 69.85 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 69.85 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 69.85 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "a2c10c19-c040-4cf2-a4ff-01d305ddf1a2")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "TP15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 69.85 170.18) (xy 69.85 175.26000000000002))
+		(stroke (width 0) (type default))
+		(uuid "e2e8feb7-bd9a-4c54-8e72-4701fdacd911")
+	)
+	(label "MOTOR_ALERT"
+		(at 69.85 175.26000000000002 90)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "ba619b64-b496-4bad-b450-6928deeb20b4")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 100.33 170.18 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a7ba71ba-c38a-4d0b-a383-278264cb1fb3")
+		(property "Reference" "R54"
+			(at 107.95 167.64000000000001 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "20k"
+			(at 107.95 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 100.33 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 100.33 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 100.33 170.18 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "c713a7fb-4400-4422-8cbc-a3e79e8a0c0c")
+		)
+		(pin "2"
+			(uuid "acfbe9df-fcd8-41d7-8c83-032a49412683")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "R54")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 100.33 166.37) (xy 100.33 161.29))
+		(stroke (width 0) (type default))
+		(uuid "40cc0881-1028-4a88-98ba-9e41cc25c201")
+	)
+	(label "EN_6V0"
+		(at 100.33 161.29 90)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "ac961c0e-7362-4788-95fa-3931f48e0c62")
+	)
+	(wire
+		(pts (xy 100.33 173.99) (xy 100.33 179.07000000000002))
+		(stroke (width 0) (type default))
+		(uuid "a59b4065-6b53-4acb-8237-7e34bd5ca779")
+	)
+	(label "AGND_6V0"
+		(at 100.33 179.07000000000002 90)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "9b540924-681f-4ef6-97a2-1341280a4a46")
+	)
+	(symbol
+		(lib_id "Transistor_FET:BSS138")
+		(at 199.39 175.26 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "56d49f50-64b5-40e4-bfa6-2e416898f084")
+		(property "Reference" "Q4"
+			(at 207.01 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "BSS138"
+			(at 207.01 177.79999999999998 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 199.39 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 199.39 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 199.39 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "1489ce96-d9cd-47e3-9fbf-2878d95dead7")
+		)
+		(pin "2"
+			(uuid "051e5dee-f799-4c0a-a960-3cc57f6b385f")
+		)
+		(pin "3"
+			(uuid "8dccbc89-bed3-4837-af0e-e3c3d42c9454")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "Q4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 194.31 175.26) (xy 189.23 175.26))
+		(stroke (width 0) (type default))
+		(uuid "646034d0-17f1-469b-ad20-ffc1be62e84b")
+	)
+	(label "PG_6V0_G"
+		(at 189.23 175.26 0)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "1be372fe-1c96-41e4-ba12-c8721052820c")
+	)
+	(wire
+		(pts (xy 201.93 180.34) (xy 207.01000000000002 180.34))
+		(stroke (width 0) (type default))
+		(uuid "ecc0f6a9-6a65-47d2-9b55-4cd9c9ee926d")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 207.01000000000002 180.34 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "4e8c7685-b830-40ca-94cb-f243492a0e84")
+	)
+	(wire
+		(pts (xy 201.93 170.18) (xy 207.01000000000002 170.18))
+		(stroke (width 0) (type default))
+		(uuid "6bf0c5ae-2239-4b1e-a06d-13b931d56057")
+	)
+	(label "PG_6V0_LED"
+		(at 207.01000000000002 170.18 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "b65d23cb-4f73-4823-bbaf-25ff8bdc1d08")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 175.26 175.26 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "f5efe404-5ee2-40dd-a13e-c2b04d400000")
+		(property "Reference" "R56"
+			(at 182.88 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k"
+			(at 182.88 177.79999999999998 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 175.26 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 175.26 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 175.26 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "6b057775-7d75-44a6-9da6-5e7c61fc1304")
+		)
+		(pin "2"
+			(uuid "53069026-f87a-44e2-8fb8-b7ee1e2e2610")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "R56")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 175.26 171.45) (xy 175.26 166.36999999999998))
+		(stroke (width 0) (type default))
+		(uuid "ee60f7a4-974d-4966-bea0-9b7e049fe62f")
+	)
+	(label "PG_6V0"
+		(at 175.26 166.36999999999998 90)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "b11721f2-f7ca-4625-93c8-6e143997edb3")
+	)
+	(wire
+		(pts (xy 175.26 179.07) (xy 175.26 184.15))
+		(stroke (width 0) (type default))
+		(uuid "37a65555-8c9f-451f-8c09-03506c43d6c7")
+	)
+	(label "PG_6V0_G"
+		(at 175.26 184.15 90)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "8303b277-ba57-484b-9ae8-b2ceed67a771")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 229.87 175.26 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ecc3f115-5dee-4197-a19b-92f8bd86588f")
+		(property "Reference" "R59"
+			(at 237.49 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "680"
+			(at 237.49 177.79999999999998 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 229.87 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 229.87 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 229.87 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "2bce4a4c-fb71-4d84-81ea-46de668c5ab6")
+		)
+		(pin "2"
+			(uuid "8b1f454f-89ce-46b0-907d-f59932015d32")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "R59")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 229.87 171.45) (xy 229.87 166.36999999999998))
+		(stroke (width 0) (type default))
+		(uuid "d73b18a4-4029-420a-acab-2fcea65f67d0")
+	)
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 229.87 166.36999999999998 90)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "df6204b2-cf87-4fbf-abfa-21bd8f465dac")
+	)
+	(wire
+		(pts (xy 229.87 179.07) (xy 229.87 184.15))
+		(stroke (width 0) (type default))
+		(uuid "055cc876-072f-447f-a9c1-4462e3dbb8cb")
+	)
+	(label "PG_6V0_A"
+		(at 229.87 184.15 90)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "aa9c1957-dc9c-4126-bf59-a4bb1d757649")
+	)
+	(symbol
+		(lib_id "Device:LED")
+		(at 255.27 175.26 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "1945ebbe-44ed-4b48-9c7f-d710a1befc2e")
+		(property "Reference" "D4"
+			(at 262.89 172.72 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "Green Vf 2.0V"
+			(at 262.89 177.79999999999998 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+			(at 255.27 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 255.27 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 255.27 175.26 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "39f77757-3322-4617-8bf4-b17ce8048c1b")
+		)
+		(pin "2"
+			(uuid "48f1528f-7a92-4265-9574-b8d971919833")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "D4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 251.46 175.26) (xy 246.38 175.26))
+		(stroke (width 0) (type default))
+		(uuid "4dda37a5-309d-4d8f-b777-6db7f5ae1fa0")
+	)
+	(label "PG_6V0_LED"
+		(at 246.38 175.26 0)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "e1ebf5c9-643c-4c22-bb54-517eff688c87")
+	)
+	(wire
+		(pts (xy 259.08 175.26) (xy 264.15999999999997 175.26))
+		(stroke (width 0) (type default))
+		(uuid "5ffda5b8-d03b-452b-a990-f13346f57cc5")
+	)
+	(label "PG_6V0_A"
+		(at 264.15999999999997 175.26 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "07bfd80e-ad97-4b46-a172-0892029f312d")
+	)
+	(symbol
+		(lib_id "Device:NetTie_2")
+		(at 39.37 190.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "aee40fef-c5e5-4adf-a670-4108db2e0761")
+		(property "Reference" "NT2"
+			(at 46.989999999999995 187.96 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "NetTie_2"
+			(at 46.989999999999995 193.04 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "NetTie:NetTie-2_SMD_Pad0.5mm"
+			(at 39.37 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 39.37 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 39.37 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "f5308832-7a26-4731-ab52-0fe134968f5f")
+		)
+		(pin "2"
+			(uuid "b45ad0ec-7bb5-4a6f-b713-0713db80c516")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "NT2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 36.83 190.5) (xy 31.75 190.5))
+		(stroke (width 0) (type default))
+		(uuid "c73c10f5-dde5-4323-b254-80602b7fe990")
+	)
+	(label "AGND_6V0"
+		(at 31.75 190.5 0)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "7dac8c25-de94-4174-b29c-0985a039bd3b")
+	)
+	(wire
+		(pts (xy 41.91 190.5) (xy 46.989999999999995 190.5))
+		(stroke (width 0) (type default))
+		(uuid "8ed056cb-cb56-41df-af27-ea1cf6b6552e")
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 46.989999999999995 190.5 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "1d3ebed4-0ac7-47e4-a12e-a4a4758aed94")
+	)
+	(text "AGND net AGND_6V0 joins GND only at NT2, beside the buck AGND and PGND pins."
+		(exclude_from_sim no)
+		(at 20 200 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "24d8902f-0657-4fd7-97cf-1f7fc31b4610")
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 31.75 190.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "b15e0a11-5a11-4c01-9e01-000000000061")
+		(property "Reference" "#FLG14"
+			(at 31.75 186.69 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "PWR_FLAG"
+			(at 31.75 184.15 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" ""
+			(at 31.75 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 31.75 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 31.75 190.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1"
+			(uuid "b15e0a11-5a11-4c01-9e01-000000000062")
+		)
+		(instances
+			(project "nomad-power-board"
+				(path "/5613760f-6159-5e1a-a2da-89c60c674280/1a14ca01-0640-5072-a3e8-b39062957195"
+					(reference "#FLG14")
+					(unit 1)
+				)
+			)
+		)
+	)
 )
