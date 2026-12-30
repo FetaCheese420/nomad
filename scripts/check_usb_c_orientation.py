@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PCB = ROOT / "hardware" / "power-board-v3" / "nomad-power-board-v3.kicad_pcb"
+PCB = ROOT / 'hardware' / 'power-board-v3' / 'nomad-power-board-v3.kicad_pcb'
 
 # Board outline, mm. Matches the placed v3 PCB.
 LEFT = 20.0
@@ -25,38 +25,38 @@ MATING_Y = 3.675
 
 
 def blocks(text: str, token: str) -> list[str]:
-    found = []
+    found: list[str] = []
     start = 0
-    key = f"({token}"
+    key = f'({token}'
     while True:
         idx = text.find(key, start)
         if idx < 0:
             return found
         depth = 0
         for i, ch in enumerate(text[idx:], idx):
-            if ch == "(":
+            if ch == '(':
                 depth += 1
-            elif ch == ")":
+            elif ch == ')':
                 depth -= 1
                 if depth == 0:
                     found.append(text[idx : i + 1])
                     start = i + 1
                     break
         else:
-            raise SystemExit(f"unbalanced {token}")
+            raise SystemExit(f'unbalanced {token}')
 
 
 def footprint(text: str, ref: str) -> str:
-    for block in blocks(text, "footprint"):
+    for block in blocks(text, 'footprint'):
         if re.search(rf'\(property "Reference" "{ref}"', block):
             return block
-    raise SystemExit(f"{ref} not found")
+    raise SystemExit(f'{ref} not found')
 
 
 def pose(block: str) -> tuple[float, float, float]:
-    match = re.search(r"\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", block)
+    match = re.search(r'\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)', block)
     if not match:
-        raise SystemExit("footprint pose missing")
+        raise SystemExit('footprint pose missing')
     rot = float(match.group(3) or 0.0)
     return float(match.group(1)), float(match.group(2)), rot
 
@@ -74,46 +74,48 @@ def mating_x(block: str) -> float:
     ox, oy, rot = pose(block)
     samples = [to_board(x, MATING_Y, ox, oy, rot)[0] for x in (-4.0, 0.0, 4.0)]
     if max(samples) - min(samples) > 0.05:
-        raise SystemExit("mating face is not parallel to a vertical board edge")
+        raise SystemExit('mating face is not parallel to a vertical board edge')
     return sum(samples) / len(samples)
 
 
 def pad_x(block: str, number: str) -> float:
     ox, oy, rot = pose(block)
-    for pad in blocks(block, "pad"):
+    for pad in blocks(block, 'pad'):
         if pad.startswith(f'(pad "{number}"'):
-            match = re.search(r"\(at ([-\d.]+) ([-\d.]+)", pad)
+            match = re.search(r'\(at ([-\d.]+) ([-\d.]+)', pad)
             if not match:
                 break
             return to_board(float(match.group(1)), float(match.group(2)), ox, oy, rot)[0]
-    raise SystemExit(f"pad {number} missing")
+    raise SystemExit(f'pad {number} missing')
 
 
 def main() -> int:
     text = PCB.read_text()
-    errors = []
+    errors: list[str] = []
     checks = (
-        ("J1", LEFT, -1.0),
-        ("J2", RIGHT, 1.0),
+        ('J1', LEFT, -1.0),
+        ('J2', RIGHT, 1.0),
     )
     for ref, edge, outward in checks:
         block = footprint(text, ref)
         face = mating_x(block)
-        pad = pad_x(block, "A6")
+        pad = pad_x(block, 'A6')
         if abs(face - edge) > EDGE_TOL:
-            errors.append(f"{ref} mating face is at X={face:.3f} mm, not on the board edge X={edge:.1f} mm")
+            errors.append(
+                f'{ref} mating face is at X={face:.3f} mm, not on the board edge X={edge:.1f} mm'
+            )
         if (pad - face) * outward > -0.5:
-            errors.append(f"{ref} pads are not inboard of the mating face")
-        side = "left" if outward < 0 else "right"
-        print(f"{ref}: mating face X={face:.3f} mm, pad A6 X={pad:.3f} mm, expected {side} edge")
+            errors.append(f'{ref} pads are not inboard of the mating face')
+        side = 'left' if outward < 0 else 'right'
+        print(f'{ref}: mating face X={face:.3f} mm, pad A6 X={pad:.3f} mm, expected {side} edge')
     if errors:
-        print("USB-C orientation check failed:")
+        print('USB-C orientation check failed:')
         for error in errors:
-            print(f"  {error}")
+            print(f'  {error}')
         return 1
-    print("USB-C receptacles face outward at the board edges")
+    print('USB-C receptacles face outward at the board edges')
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())
