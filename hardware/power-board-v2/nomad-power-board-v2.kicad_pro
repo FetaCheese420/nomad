@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "filename": "nomad-power-board-v2.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "2c2032b7-ba78-54ed-b242-c1693bd81d4f",
+      "nomad-power-board-v2"
+    ]
+  ],
+  "text_variables": {}
+}

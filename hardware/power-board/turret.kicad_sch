@@ -9,7 +9,7 @@
 		(date "2026-12-29")
 		(rev "0.5")
 		(company "FetaCheese420")
-		(comment 1 "NOMAD power board. Optional DNP turret section.")
+		(comment 1 "NOMAD power board v1. Optional DNP turret section.")
 	)
 	(lib_symbols
 		(symbol "nomad_power:TPS56637"

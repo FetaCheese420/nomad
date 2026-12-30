@@ -612,21 +612,30 @@ jobs:
       - name: ERC, DRC, and schematic renders
         run: |
           set -euo pipefail
-          mkdir -p kicad-artifacts/svg
-          sch=hardware/power-board/nomad-power-board.kicad_sch
-          pcb=hardware/power-board/nomad-power-board.kicad_pcb
+          mkdir -p kicad-artifacts/svg-v1 kicad-artifacts/svg-v2
           kicad-cli version
           # Full report is an artifact. Errors fail the job. Warnings do not,
-          # while the board is still unplaced.
-          kicad-cli sch erc --severity-all --output kicad-artifacts/erc.rpt "$sch"
-          kicad-cli sch erc --severity-error --exit-code-violations "$sch"
-          kicad-cli pcb drc --severity-all --output kicad-artifacts/drc.rpt "$pcb"
-          kicad-cli pcb drc --severity-error --exit-code-violations "$pcb"
-          # ERC does not compare symbol pins with footprint pads. The PCB is
+          # while the boards are still unplaced.
+          check_board() {
+            local tag="$1"
+            local sch="$2"
+            local pcb="$3"
+            kicad-cli sch erc --severity-all --output "kicad-artifacts/${tag}-erc.rpt" "$sch"
+            kicad-cli sch erc --severity-error --exit-code-violations "$sch"
+            kicad-cli pcb drc --severity-all --output "kicad-artifacts/${tag}-drc.rpt" "$pcb"
+            kicad-cli pcb drc --severity-error --exit-code-violations "$pcb"
+            kicad-cli sch export pdf --output "kicad-artifacts/${tag}-schematic.pdf" "$sch"
+            kicad-cli sch export svg --output "kicad-artifacts/svg-${tag}" "$sch"
+          }
+          check_board v1 \
+            hardware/power-board/nomad-power-board.kicad_sch \
+            hardware/power-board/nomad-power-board.kicad_pcb
+          check_board v2 \
+            hardware/power-board-v2/nomad-power-board-v2.kicad_sch \
+            hardware/power-board-v2/nomad-power-board-v2.kicad_pcb
+          # ERC does not compare symbol pins with footprint pads. The PCBs are
           # still unplaced, so --schematic-parity is not meaningful yet.
           python3 scripts/check_kicad_footprints.py
-          kicad-cli sch export pdf --output kicad-artifacts/schematic.pdf "$sch"
-          kicad-cli sch export svg --output kicad-artifacts/svg "$sch"
 
       - name: Upload KiCad reports and renders
         if: always()

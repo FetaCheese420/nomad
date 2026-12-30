@@ -2,7 +2,7 @@
 """Fail when a schematic symbol's pin numbers do not match its footprint pads.
 
 KiCad ERC does not compare pin numbers with footprint pads, and the power-board
-PCB is still unplaced, so a 2-pin symbol on a 4-pad shunt or a 4-pin connector
+PCBs are still unplaced, so a 2-pin symbol on a 4-pad shunt or a 4-pin connector
 on a 6-pad Qwiic footprint would otherwise pass CI.
 """
 
@@ -13,8 +13,10 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SCH_DIR = ROOT / 'hardware' / 'power-board'
-PROJECT_PRETTY = SCH_DIR / 'lib'
+SCH_DIRS = (
+    ROOT / 'hardware' / 'power-board',
+    ROOT / 'hardware' / 'power-board-v2',
+)
 SYSTEM_PRETTY = Path('/usr/share/kicad/footprints')
 
 PIN_RE = re.compile(r'\(number "([^"]+)"')
@@ -82,12 +84,12 @@ def placed_symbols(schematic: str) -> list[tuple[str, str, str]]:
     return placed
 
 
-def footprint_path(footprint: str) -> Path | None:
+def footprint_path(footprint: str, project_pretty: Path) -> Path | None:
     if ':' not in footprint:
         return None
     library, name = footprint.split(':', 1)
     candidates = [
-        PROJECT_PRETTY / f'{library}.pretty' / f'{name}.kicad_mod',
+        project_pretty / f'{library}.pretty' / f'{name}.kicad_mod',
         SYSTEM_PRETTY / f'{library}.pretty' / f'{name}.kicad_mod',
     ]
     for candidate in candidates:
@@ -105,6 +107,7 @@ def check_schematic(path: Path) -> list[str]:
     text = path.read_text(encoding='utf-8')
     pins_by_lib = library_pins(text)
     errors: list[str] = []
+    project_pretty = path.parent / 'lib'
     for reference, lib_id, footprint in placed_symbols(text):
         if not footprint:
             continue
@@ -112,7 +115,7 @@ def check_schematic(path: Path) -> list[str]:
         if pins is None:
             errors.append(f'{path.name}: {reference} lib_id {lib_id} is not in lib_symbols')
             continue
-        resolved = footprint_path(footprint)
+        resolved = footprint_path(footprint, project_pretty)
         if resolved is None:
             errors.append(f'{path.name}: {reference} footprint {footprint} was not found')
             continue
@@ -129,10 +132,13 @@ def check_schematic(path: Path) -> list[str]:
 
 
 def main() -> int:
-    sheets = sorted(SCH_DIR.glob('*.kicad_sch'))
-    if not sheets:
-        print('no power-board schematics found', file=sys.stderr)
-        return 1
+    sheets: list[Path] = []
+    for directory in SCH_DIRS:
+        found = sorted(directory.glob('*.kicad_sch'))
+        if not found:
+            print(f'no schematics found in {directory}', file=sys.stderr)
+            return 1
+        sheets.extend(found)
     errors: list[str] = []
     checked = 0
     for sheet in sheets:
