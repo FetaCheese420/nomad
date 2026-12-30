@@ -7,6 +7,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 ### Added
 
 - Low-cost power-board v3 under `hardware/power-board-v3/`: on-board USB-C PD sink at 20 V, a 5.32 V Pi buck rail, and a current-limited 6 V motor rail enabled by GPIO17. v1 and v2 are unchanged.
+- Power-board v3 review fixes: RPW0010A land pattern, outward USB-C placement, Pi-rail TVS and OUT Schottky, OVLO recovery above the rail, back-to-back load switch with a 33.0 kΩ gate-source resistor, and locked LED parts.
 - Power-board v3 load switch: C2 is gate-to-drain and C4 is a 220 nF gate-to-source capacitor, so an attach ramp stays below the Q1 threshold and a re-enable keeps the inrush limit.
 - Simple power-board v2 carrier under `hardware/power-board-v2/`: 20 V trigger wired to J1, Pololu 5 V and 6 V modules, one INA226 input monitor, and a mechanical motor E-STOP. The existing integrated board is labeled v1 and stays at `hardware/power-board/`.
 - Power-board v2 review fixes: corrected Pololu socket pin map, R5 hold-off on the Pi rail, 5 A fuse and matching clips, INA226 shunt wiring, and motor-side TVS and LED.

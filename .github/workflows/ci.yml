@@ -641,6 +641,7 @@ jobs:
           # ERC does not compare symbol pins with footprint pads. The PCBs are
           # still unplaced, so --schematic-parity is not meaningful yet.
           python3 scripts/check_kicad_footprints.py
+          python3 scripts/check_usb_c_orientation.py
 
       - name: Upload KiCad reports and renders
         if: always()
