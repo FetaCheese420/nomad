@@ -1,4 +1,11 @@
 {
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_hole_clearance": 0.15
+      }
+    }
+  },
   "meta": {
     "filename": "nomad-power-board-v2.kicad_pro",
     "version": 3

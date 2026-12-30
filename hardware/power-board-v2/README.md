@@ -2,13 +2,15 @@
 
 KiCad 10 project for a simple carrier board. It is a design, not a fabricated or commissioned board. Phase 1 wiring stays in force until a board is built and measured.
 
-v1 is the complex integrated board in [`hardware/power-board/`](../power-board/). v2 is this carrier. Both stay in the repository. The owner places and routes v2 in KiCad 10. Circuit footprints are assigned on the schematic and left unplaced.
+v1 is the complex integrated board in [`hardware/power-board/`](../power-board/). v2 is this carrier. Both stay in the repository. The footprints are placed. The copper is not routed. Route it in KiCad 10.
+
+![Top view of the placed v2 board, 100 mm by 66 mm](placement.png)
 
 ## What this board does
 
-An Anker 737 power bank feeds a 5 A e-marked USB-C cable. A Lonely Binary CH224K trigger board, set to 20 V, wires into J1. The carrier fuses and clamps that input, measures it with one INA226 module, and powers two Pololu buck modules:
+An Anker 737 power bank feeds a 5 A e-marked USB-C cable. A Lonely Binary CH224K trigger board, set to 20 V, wires into J1. The carrier fuses and clamps that input, measures it with an INA226 on this board, and powers two Pololu buck modules:
 
-- D36V50F5 makes 5 V for the Raspberry Pi 5.
+- D36V50F5 makes 5 V for the Raspberry Pi 5. J5 is a USB-C receptacle. A short USB-C cable carries that 5 V to the Pi USB-C port.
 - D36V50F6 makes 6 V for a Cytron MDD3A and two DFRobot Devastator motors.
 
 R5 holds the Pi buck off while the input is still at the USB default of 5 V. Pi GPIO17 enables the motor buck. The motor buck defaults off. A normally closed E-STOP physically opens the motor supply. There is no logic in that path.
@@ -24,10 +26,12 @@ flowchart LR
   trig --> j1["J1"]
   j1 --> fuse["F1 5 A, 125 V DC"]
   fuse --> tvs["D1 1.5KE27A"]
-  tvs --> ina["INA226 R010 module"]
-  ina --> f5["D36V50F5"]
-  ina --> f6["D36V50F6"]
-  f5 --> pi["J5 Pi 5 V"]
+  tvs --> shunt["R6 10 mOhm"]
+  shunt --> ina["U3 INA226"]
+  shunt --> f5["D36V50F5"]
+  shunt --> f6["D36V50F6"]
+  f5 --> usb["J5 USB-C"]
+  usb --> pi["Pi 5 USB-C"]
   f6 --> estop["NC E-STOP on J6"]
   estop --> mot["J7 MDD3A"]
   gpio["Pi GPIO17"] --> en["R1 and R2"]
@@ -37,32 +41,31 @@ flowchart LR
 
 ## Carrier parts
 
-The schematic has 19 circuit references. J3 is gone. R5 is new. The INA226 module, the fuse, and the two clips are separate BOM lines. Mounting holes are not parts. Power flags are virtual.
+The schematic has 22 circuit references. Mounting holes are not parts. Power flags are virtual.
 
 | Ref | Part | Footprint | Notes |
 | --- | --- | --- | --- |
-| J1 | Phoenix MKDS 1,5/2-5,08, 1715721 | `TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal` | Pin 1 = 20 V from the trigger. Pin 2 = GND. The trigger wires to this terminal. |
-| F1 | Littelfuse 0314005.VXP, 5 A, 125 V DC | `Fuse:Fuseholder_Clip-6.3x32mm_Littelfuse_102_122_Inline_P34.21x7.62mm_D1.98mm_Horizontal` | 314 cartridge. Interrupt 10 kA at 125 V DC. Melting I²t 26 A²s. `.VXP` is the 5-pack. `.MXP` is a bulk pack. |
-| F1 clips | Two Littelfuse 01020071Z | same fuse footprint | 102 series, 15 A, 250 V. Straight leads, 1.98 mm holes, 7.62 mm pitch, 34.21 mm outer span. |
-| D1 | 1.5KE27A | `Diode_THT:D_DO-201AD_P15.24mm_Horizontal` | Cathode, the banded end, toward the fused 20 V rail. Pad 1 is the cathode. |
-| J2 | Phoenix MKDS 1,5/2-5,08 | same 2-pin terminal | Pin 1 = VIN_FUSED to the INA226 IN+ terminal. Pin 2 = VIN_20 from the INA226 IN- terminal. |
-| J4 | Phoenix MKDS 1,5/4-5,08 | `TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal` | 1 = 3V3, 2 = GND, 3 = SDA, 4 = SCL. |
-| A1 | INA226 module, shunt marked R010 | none | Screw terminals carry the load current. Bridge VBS, or V+, to IN- unless the module already ties them. Confirm V- continuity to logic GND. |
+| J1 | Phoenix PT 1,5/ 2-3,5-H, 1984617 | `TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal` | Pin 1 = 20 V from the trigger. Pin 2 = GND. On this placement, pin 1 is the lower pad and pin 2 is the upper pad. The wire opening faces the left edge. |
+| F1 | Littelfuse 0454005.NR, 5 A, 125 V DC | `Fuse:Fuse_Littelfuse-NANO2-451_453` | NANO2 454 Slo-Blo. Body 6.10 mm × 2.69 mm. Melting I²t 53.72 A²s. Cold resistance 0.0136 Ω. Interrupt 50 A at 125 V DC and 300 A at 32 V DC. |
+| D1 | 1.5KE27A | `Diode_THT:D_DO-201AD_P15.24mm_Horizontal` | Cathode, the banded end, toward the fused 20 V rail. Pad 1 is the cathode. On this placement the cathode is the upper pad. |
+| R6 | Vishay WSK2512R0100FEA, 10 mΩ, 1% | `Resistor_SMD:R_Shunt_Vishay_WSK2512_6332Metric_T1.19mm` | Kelvin shunt. Pad 1 is the fused input. Pad 4 is the output to the bucks. Pads 2 and 3 are the sense pads. |
+| U3 | INA226AIDGSR | `Package_SO:TSSOP-10_3x3mm_P0.5mm` | Address 0x40. A0 and A1 tied to GND. Powered from Pi 3V3. Alert is left open. |
+| C1 | 100 nF, 16 V, X7R, 0805 | `Capacitor_SMD:C_0805_2012Metric` | U3 supply bypass, close to pin 6. |
 | U1 | 2x6 socket, at least 3 A per pin | `Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Vertical` | D36V50F5 plugs in here. Samtec SSW-106-01-T-D is one suitable socket. |
 | U2 | 2x6 socket, at least 3 A per pin | same socket | D36V50F6 plugs in here. |
-| R5 | 12.0 kΩ, 1%, 0.25 W axial | `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | U1 EN pull-down. Keeps the Pi rail off at 5 V. |
-| J5 | Phoenix MKDS 1,5/4-5,08 | 4-pin terminal | 1 and 2 = 5 V. 3 and 4 = GND. |
-| J6 | Phoenix MKDS 1,5/2-5,08 | 2-pin terminal | Normally closed E-STOP connects across pin 1 and pin 2. |
-| J7 | Phoenix MKDS 1,5/2-5,08 | 2-pin terminal | Pin 1 = switched 6 V to MDD3A VB+. Pin 2 = GND to VB-. |
-| J8 | JST B6B-XH-A | `Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical` | Keyed Pi signal connector. |
-| R1 | 1.00 kΩ, 1%, 0.25 W axial | resistor footprint | GPIO17 to motor-buck EN. |
-| R2 | 1.50 kΩ, 1%, 0.25 W axial | same resistor footprint | EN pull-down. This resistor holds the motor buck off. |
-| D2 | 5 mm green LED | `LED_THT:LED_D5.0mm` | Lights when the 5 V rail is up. Pad 1 is the square pad and the cathode. |
-| R3 | 1.50 kΩ | resistor footprint | 5 V LED resistor. |
-| D3 | 5 mm yellow LED | `LED_THT:LED_D5.0mm` | Lights only when MOTOR_6V is live, downstream of the E-STOP. Pad 1 is the cathode. |
-| R4 | 1.50 kΩ | resistor footprint | 6 V LED resistor. |
-| D4 | 1.5KE7.5A | `Diode_THT:D_DO-201AD_P15.24mm_Horizontal` | Cathode to MOTOR_6V, close to J7. Pulse clamp only. |
-| H1-H4 | M3 holes | `MountingHole:MountingHole_3.2mm_M3` | Already placed on the outline. Symbols are on the schematic so a PCB update keeps them. |
+| R5 | 12.0 kΩ, 1%, 0805 | `Resistor_SMD:R_0805_2012Metric` | U1 EN pull-down. Keeps the Pi rail off at 5 V. |
+| J5 | GCT USB4110-GF-A | `Connector_USB:USB_C_Receptacle_GCT_USB4110` | Pi 5 V source. VBUS pins together are rated 5.00 A. GND pins together are rated 6.25 A. The opening faces the bottom edge. |
+| R7 | 10.0 kΩ, 1%, 0805 | resistor footprint | CC1 pull-up to +5 V. Not shared with CC2. |
+| R8 | 10.0 kΩ, 1%, 0805 | resistor footprint | CC2 pull-up to +5 V. |
+| R3 | 1.50 kΩ, 0805 | resistor footprint | 5 V LED resistor. |
+| D2 | green 0805 LED | `LED_SMD:LED_0805_2012Metric` | Lights when the 5 V rail is up. Pad 1 is the cathode. |
+| J6 | Phoenix PT 1,5/ 2-3,5-H, 1984617 | same 2-pin terminal | Normally closed E-STOP connects across pin 1 and pin 2. Pin 1 is the upper pad. The wire opening faces the right edge. |
+| J7 | Phoenix PT 1,5/ 2-3,5-H, 1984617 | same 2-pin terminal | Pin 1 = switched 6 V to MDD3A VB+. Pin 2 = GND. Pin 1 is the upper pad. The wire opening faces the right edge. |
+| D4 | 1.5KE7.5A | `Diode_THT:D_DO-201AD_P15.24mm_Horizontal` | Cathode to MOTOR_6V, close to J7. Pad 1 is the cathode, the left pad. Pulse clamp only. |
+| R4 | 1.50 kΩ, 0805 | resistor footprint | 6 V LED resistor. |
+| D3 | yellow 0805 LED | `LED_SMD:LED_0805_2012Metric` | Lights only when MOTOR_6V is live, downstream of the E-STOP. Pad 1 is the cathode. |
+| J8 | JST B6B-XH-A | `Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical` | Keyed Pi signal connector. Pin 1 is the left pad. |
+| H1-H4 | M3 holes | `MountingHole:MountingHole_3.2mm_M3` | Placed 5.5 mm in from the corners. |
 
 Off-board:
 
@@ -70,10 +73,35 @@ Off-board:
 | --- | --- |
 | Lonely Binary CH224K trigger, V1.2 | Levers 0 1 0 for 20 V. Meter the output and wait about 2 s. The LED only means VBUS is present. The trigger wires to J1. |
 | Normally closed E-STOP | At least 10 A at 30 V DC. An AC-only rating is not enough. |
-| Pi 5 V feed | Shorter than 15 cm, 18 AWG or heavier, or a pair of 20 AWG wires. Terminate in a housing rated at least 3 A per contact. Do not use DuPont jumper wires. |
-| J5 and J7 returns | 16 AWG to 18 AWG, short, back to the module ground pads. |
+| USB-C cable from J5 to the Pi | A short cable marked for 5 A. Do not use a charge-only cable that omits CC, and do not use a thin USB 2.0 cable. |
+| Pi setting | `usb_max_current_enable=1`. The 10 kΩ Rp advertises 3 A, not 5 A. |
+| J1, J6, and J7 wire | 16 AWG is the largest wire these terminals accept. Keep the runs short. |
 
-J7 uses the same Phoenix 1715721 terminal as J1. The IEC nominal current is 17.5 A. The UL group B rating is 15 A. The UL group D rating and the CSA rating are 10 A. The motor path is sized for the 4.6 A stall sum, not for the IEC number.
+The PT terminal nominal current is 17.5 A. The UL rating is 10 A. The motor path is sized for the 4.6 A stall sum, not for the IEC number.
+
+## Why these parts
+
+| Choice | Used | Not used | Why |
+| --- | --- | --- | --- |
+| Pi feed | USB4110-GF-A on J5, into the Pi USB-C port | The old J5 screw terminal into the GPIO 5 V pins | The Pi 5 is meant to take 5 V on USB-C. The owner reflows on a hot plate, so the fully SMD receptacle is fine. USB4105 is also 5 A, but its shell stakes are through-hole. USB4085 is through-hole. |
+| CC pull-ups | One 10.0 kΩ resistor on CC1 and one on CC2 | A shared resistor, or a made-up 5 A resistor | A USB-C source needs one Rp on each CC pin. 10 kΩ to 5 V advertises 3 A. A plain Rp cannot advertise 5 A. The Pi then needs `usb_max_current_enable=1`. |
+| Current monitor | INA226 and a Kelvin shunt on this board | The old six-terminal breakout, or a plug-in module | The breakout used J2 and J4, six terminal positions, and unknown copper. A plug-in module still needs connectors. The on-board shunt keeps the 20 V path short and the sense leads off the load copper. |
+| Fuse | 0454005.NR NANO2 Slo-Blo | The 6.3×32 mm 314 fuse, a 5×20 mm fuse, a fast NANO2, or a 1206 fuse | The cartridge fuse and its clips set the old board size. A 5×20 mm fuse is smaller than 6.3×32 mm and still large, and many 5×20 mm parts are AC-only. A fast NANO2 or a 1206 fuse has too little I²t for plug-in inrush. |
+| Field terminals | Three PT 3.5 mm 2-pin blocks | The old 5.08 mm MKDS blocks, and a terminal for every signal | J1, J6, and J7 still need screw terminals for bare wires. The Pi power and the INA226 no longer do. |
+| Board size | 100 mm × 66 mm | 120 mm × 90 mm, or forcing 85 mm × 56 mm | Two 25.4 mm Pololu bodies, the USB-C mouth, and the screw terminals do not fit a Pi-sized outline without crowding the routes. 100 × 66 is still well under the old outline. |
+| Passives and LEDs | 0805 | The old axial and 5 mm parts | The owner reflows on a hot plate, and the smaller parts leave room to route. The two TVS diodes stay the same through-hole 1.5KE parts. |
+
+## Voltage drop on the Pi feed
+
+The D36V50F5 output is 5.0 V ±4%, so the module can be as low as 4.80 V. It is not a 5.1 V supply. The Pi 5 reports undervoltage at about 4.63 V. That leaves about 0.17 V for the USB-C receptacle, the cable, and the Pi receptacle when the module is at its minimum.
+
+The 10 mΩ shunt is on the 20 V side. At the 2.9 A input estimate it drops about 29 mV, and the bucks regulate that away. It is not in the 5 V path.
+
+On the board, route +5 V from both U1 VOUT pins to all four J5 VBUS pads, and route GND from the U1 GND pins to all four J5 GND pads and the shell. Use a pour, not a thin trace. The placement puts J5 on the bottom edge, under the 5 V module, so that pour can stay short.
+
+The cable is the larger drop. Use the short 5 A cable in the parts table. Under load, read `vcgencmd pmic_read_adc EXT5V_V` and `vcgencmd get_throttled`. Stop if the Pi reports undervoltage.
+
+Never power the Pi from its own USB-C while a second supply is connected. Here J5 is that supply. Do not also plug a bank or a charger into the Pi.
 
 ## Pololu modules
 
@@ -183,24 +211,24 @@ J8, keyed JST-XH:
 
 | J8 pin | Signal | Pi 5 header |
 | --- | --- | --- |
-| 1 | 3V3, from the Pi, powers the INA226 module | pin 1 or pin 17 |
+| 1 | 3V3, from the Pi, powers U3 | pin 1 or pin 17 |
 | 2 | GND | pin 6 |
 | 3 | SDA, I2C1 | pin 3, GPIO2 |
 | 4 | SCL, I2C1 | pin 5, GPIO3 |
 | 5 | GPIO17, motor-buck enable | pin 11 |
 | 6 | GND | pin 9 |
 
-J5 feeds the Pi. Use both Pi 5 V pins, header pins 2 and 4, and two GND pins. Never power the Pi from its own USB-C while J5 is connected. A GPIO 5 V feed skips the USB-PD advertisement, so USB peripherals stay at the 600 mA default unless `usb_max_current_enable=1` is set.
+J5 feeds the Pi through a USB-C cable. The Pi sees a USB-C source. R7 and R8 are the CC pull-ups. USB D+, D−, and SBU stay open. This board only supplies power.
 
-The D36V50F5 output is 5.0 V ±4%, not 5.1 V. The module minimum is 4.80 V. A long thin feed can drop the Pi header below that. Use the short heavy feed in the parts table. Under load, read `vcgencmd pmic_read_adc EXT5V_V` and `vcgencmd get_throttled`. Stop if the Pi reports undervoltage.
+J8 pins 2 and 6 are ground. They are not the Pi power return. The Pi power return is the USB-C cable.
 
-J8 pins 2 and 6 are ground, and they sit in parallel with the J5 return. If the J5 ground wire is open, Pi current can return through the J8 signal cable. Check J5 and J7 ground continuity before mating J8. Do not power the board with J8 plugged in and J5 ground open.
-
-INA226 address is 0x40 when A0 and A1 are tied to GND on the module. Confirm the module jumpers. Power the module from J8 pin 1 only. Do not power it from 5 V. Wire J2 pin 1 to IN+ and J2 pin 2 to IN-. If the module has a VBS or V+ pin, bridge that pin to IN- unless the module already does. The INA226 VBUS pin is separate from IN+ and IN-. Bus voltage reads zero if VBUS is left open.
+INA226 address is 0x40 because A0 and A1 are tied to GND on this board. Power U3 from J8 pin 1 only. Do not power it from 5 V. U3 pin 8, VBUS, is tied to VIN_20. Bus voltage reads zero if that pin is left open. U3 pin 10 is SHUNT_IN+, the R6 pad 2 sense pin. U3 pin 9 is SHUNT_IN−, the R6 pad 3 sense pin. Do not swap those sense pins with the load pads.
 
 The INA226 bus pins are rated 0 V to 36 V, with a −0.3 V to 40 V absolute maximum. D1's 37.5 V clamp is above the 36 V operating range and below that absolute maximum.
 
-Pi 5 I2C1 already has 1.8 kΩ pull-ups. The INA226 can sink 3 mA. If the module adds its own pull-ups, remove or disable them.
+Pi 5 I2C1 already has 1.8 kΩ pull-ups. The INA226 can sink 3 mA. Do not add more pull-ups on this board.
+
+At 5 A, R6 drops 50 mV and dissipates 0.25 W. The input estimate is about 2.9 A, which is about 29 mV and 0.08 W. The INA226 shunt full-scale is 81.92 mV, so 10 mΩ can read to 8.19 A.
 
 ## Power budget
 
@@ -219,7 +247,7 @@ At 5 V, R5 holds the Pi rail off. The F6 minimum input is 6.5 V, and R2 holds th
 
 ## Layout
 
-The outline is 120 mm × 90 mm, 2 layers, 1.6 mm, 1 oz copper. Four M3 holes sit 5 mm in from the corners.
+The outline is 100 mm × 66 mm, 2 layers, 1.6 mm, 1 oz copper. Four M3 holes sit 5.5 mm in from the corners. The placement drawing is `placement.png`.
 
 IPC-2221 external-trace widths for a 10 °C rise on 1 oz copper:
 
@@ -228,32 +256,32 @@ IPC-2221 external-trace widths for a 10 °C rise on 1 oz copper:
 | 20 V input | 5 A, the fuse rating | 2.8 mm, prefer a pour of about 4.5 mm |
 | 5 V Pi rail | 5 A | 2.8 mm, prefer a pour of at least 5 mm |
 | 6 V motor rail | 4.6 A continuous stall sum | 2.5 mm, prefer a pour |
-| Motor terminal path | 4.6 A stall sum, terminal rated 10 A CSA | pour, and do not neck below the 5 A width |
+| Motor terminal path | 4.6 A stall sum, terminal rated 10 A UL | pour, and do not neck below the 5 A width |
 
-The 5 A fuse still has to open. At 135% it may carry 6.75 A for up to an hour. Size the 20 V copper so that clearing current does not cook a 2.8 mm trace. On 2 oz copper those widths are about half. Put a ground pour on the bottom layer. Use both pins of every Pololu power pair. Place D1 after F1, close to the fused rail. Place D4 on MOTOR_6V, close to J7. Keep R1 and R2 next to U2 pin 12. Keep R5 next to U1 pin 12.
+The 5 A fuse still has to open. At 135% it may carry 6.75 A for up to an hour. Size the 20 V copper so that clearing current does not cook a 2.8 mm trace. On 2 oz copper those widths are about half. Put a ground pour on the bottom layer. Use both pins of every Pololu power pair. Place the 20 V pour through F1, D1, and R6 in that order. Route the R6 sense pads to U3 with their own thin traces, and do not share those traces with the load current. Keep C1 next to U3 pin 6. Keep R7 and R8 next to J5. Keep R1 and R2 next to U2 pin 12. Keep R5 next to U1 pin 12. Place D4 on MOTOR_6V, close to J7.
 
-Each Pololu module is 25.4 mm × 25.4 mm. The socket courtyard is only the socket. On the silkscreen, draw the 25.4 mm module outline around U1 and U2, with the pin edge marked, so the body cannot be placed backwards by eye. The module overhangs the socket by about 21.6 mm. Support that edge if the chassis vibrates. Socket pads are 1.7 mm, so land the power pours on the pads with wide spokes, not the default narrow thermal relief.
+The stock USB4110 footprint puts its locating holes 0.19 mm from the adjacent GND pads. The project sets hole clearance to 0.15 mm so that published land pattern passes DRC. Do not move those holes.
 
-Mark every terminal with its net and polarity: J1 `20V` and `GND`, J2 `IN+` and `IN-`, J5 `5V` and `GND`, J6 `ESTOP`, J7 `6V` and `GND`, J4 and J8 by the pin tables above. The six 2-pin terminals look alike. The silk is the key.
+Each Pololu module is 25.4 mm × 25.4 mm. The yellow silk box is that body, with the pin edge marked. The module overhangs the socket. Support that edge if the chassis vibrates. Socket pads are 1.7 mm, so land the power pours on the pads with wide spokes, not the default narrow thermal relief.
 
-The fuse clips need about 35 mm of length. Leave room for the two 25.4 mm Pololu modules and the screw terminals.
+J1 is on the left edge. J6 and J7 are on the right edge. J5 and J8 are on the bottom edge, toward the Pi. The courtyard boxes do not overlap. The board is not routed.
 
 ## Bring-up
 
-1. With no power, check J1 polarity, the fuse, and both TVS cathode bands. D4's band faces MOTOR_6V.
+1. With no power, check J1 polarity, the fuse, and both TVS cathode bands. D1's band faces F1. D4's band faces the MOTOR_6V side of D4.
 2. Check each Pololu module orientation against the top-view pin grid. EN must land on pin 12. Confirm the VRP holes are the keyed holes.
 3. Confirm R2 and R5 are fitted. Measure U2 EN to GND with the module removed: it should read near 1.5 kΩ. Measure U1 EN to GND with the module removed: it should read near 12 kΩ.
 4. Set the trigger levers to 0 1 0. Plug the bank in with no loads. Meter J1. Expect about 5 V, then about 20 V within about 2 s. The trigger LED is not proof of 20 V.
 5. Watch the bank for a current-limit disconnect at plug-in. Scope the 20 V rail.
-6. Fit the Pololu modules with the Pi and motors disconnected. With J1 held at 5.0 V, measure U1 EN and J5. EN should be near 0.54 V, and J5 should stay near 0 V. Then raise J1 to 19 V and confirm J5 is about 5 V. Return J1 to 5 V and confirm J5 turns off and stays off. The rail may already be up at 15 V. It must be off at 5 V.
+6. Fit the Pololu modules with the Pi and motors disconnected. With J1 held at 5.0 V, measure U1 EN and the J5 VBUS pads. EN should be near 0.54 V, and J5 should stay near 0 V. Then raise J1 to 19 V and confirm J5 is about 5 V. Return J1 to 5 V and confirm J5 turns off and stays off. The rail may already be up at 15 V. It must be off at 5 V.
 7. At 20 V, confirm the 5 V rail is up and the 6 V rail stays off.
 8. With the Pi unpowered and 20 V present, measure J8 pin 5. It must stay below 0.4 V.
-9. Confirm J5 and J7 ground continuity. Then power the Pi from J5 only. Confirm I2C address 0x40 and a non-zero bus-voltage reading. If the bus voltage reads 0 V, bridge VBS to IN-. If SDA or SCL idle above 3.3 V, or the bus will not idle high, check the module pull-ups against the Pi 5 I2C1 pull-ups.
+9. Connect the Pi with the short USB-C cable only. Set `usb_max_current_enable=1`. Confirm I2C address 0x40 and a non-zero bus-voltage reading. If SDA or SCL idle above 3.3 V, check that nothing else is pulling the bus up.
 10. Set GPIO17 high and confirm the 6 V rail. Set it low and confirm the rail turns off.
 11. Close the E-STOP and confirm J7 follows the 6 V rail and the yellow LED lights. Open the E-STOP and confirm J7 drops and the yellow LED goes out. The pre-E-STOP 6 V can still be metered at J6 pin 1.
-12. Run the Pi at a high load and measure 5 V at the Pi header. Read the Pi undervoltage status. Stop if the Pi reports undervoltage.
+12. Run the Pi at a high load and measure 5 V at the Pi. Read `EXT5V_V` and the undervoltage status. Stop if the Pi reports undervoltage.
 13. Stall each motor briefly, wheels off the ground, and watch the 6 V and 20 V rails.
-14. After 10 minutes at the expected cruise current, touch the INA226 module shunt and terminals. Stop if they are too hot to hold.
+14. After 10 minutes at the expected cruise current, touch R6 and the terminals. Stop if they are too hot to hold.
 15. With the 6 V rail up and no motor load, confirm D4 is not warm and the 6 V rail is not pulled down.
 
 ## Accepted risks
@@ -267,15 +295,13 @@ These are left as bench tests. The simple board does not add circuitry for them.
 | Motor regen toward a bank that cannot sink current | Pololu does not publish the D36V50 reverse-current path. The SiC471 turns both FETs off when feedback rises above 0.96 V, about 20% high. That is not a published reverse-current rating. D4 clamps pulses on MOTOR_6V. | Spin the motors, then stop them. Watch the 6 V rail and the 20 V rail. Stop if 20 V rises above 22 V or the bank shuts off. |
 | D4 clamp and standoff | 1.5KE7.5A stands off 6.40 V, only 0.16 V above the 6.24 V maximum of the 6 V rail. Its datasheet clamp is 11.3 V, above the F6 output capacitor's 10 V rating. 1.5KE6.8A stands off only 5.80 V. 1.5KE8.2A stands off 7.02 V, but its clamp is 12.1 V. No 1.5KE part has both a wide standoff margin and a clamp at or below 10 V. | Do bring-up step 15. Scope MOTOR_6V during a motor stop. Stop if the pulse exceeds 10 V for long enough to heat the module. |
 | Open R2 | If R2 opens, the motor buck turns on and EN can rise toward VIN through the 100 kΩ pull-up. GPIO17 can then see more than 3.3 V. A Zener on GPIO17 is not fitted. | Keep the 1.5 kΩ continuity check before the module is fitted. If that reading is open, do not fit U2. |
-| Reverse polarity at J1 | D1 clamps a reversed input near −0.7 V to −1.2 V. That protects the Pololu modules. It is below the INA226 −0.3 V absolute minimum. A series diode is not fitted. | If J1 is ever reversed, replace the INA226 module before the next power-up. |
-| Pi unpowered while 20 V is present | The 5 V rail comes up without the Pi once VIN is high enough. The motor buck stays off because of R2. The INA226 module is unpowered until the Pi supplies 3V3. | With the Pi unplugged and 20 V present, confirm 6 V is off and J8 pin 5 stays below 0.4 V. |
-| INA226 module copper | The R010 shunt can read to 8.19 A. Cheap module copper is often the real limit, around 5 A to 8 A. The input estimate is about 2.9 A. | Do the thermal check in the bring-up list. If the module heats, stop and do not raise the load. |
-| Fast fuse and plug-in inrush | 0314005 is fast-acting. The 314 series is the cartridge. The 324 series is axial. A 326 slo-blo cartridge exists, but the fast fuse is kept because the input inrush is small next to the 26 A²s melting I²t. | If F1 opens at plug-in, stop. Do not replace it with a 5x20 fuse that has only an AC rating, and do not fit an axial 324 fuse in these clips. |
-| Input TVS clamp versus the INA226 module | 1.5KE27A stands off 23.1 V, so it stays off at 21 V. Its 37.5 V clamp is above the INA226 36 V operating range and below the 40 V absolute maximum. A lower standoff part would sit too close to the 20 V rail. | After any event that opens F1 or trips the bank, measure the module and replace it if the 20 V reading is wrong. |
+| Reverse polarity at J1 | D1 clamps a reversed input near −0.7 V to −1.2 V. That protects the Pololu modules. It is below the INA226 −0.3 V absolute minimum. A series diode is not fitted. | If J1 is ever reversed, replace U3 before the next power-up. |
+| Pi unpowered while 20 V is present | The 5 V rail comes up without the Pi once VIN is high enough. The motor buck stays off because of R2. U3 is unpowered until the Pi supplies 3V3. | With the Pi unplugged and 20 V present, confirm 6 V is off and J8 pin 5 stays below 0.4 V. |
+| 5 V drop into the Pi | The module can be 4.80 V. The cable and the two USB-C connectors drop more. | Do bring-up step 12. Use the short 5 A cable. |
+| CC advertises 3 A | 10 kΩ Rp is the USB-C 3 A advertisement. The Pi 5 USB ports stay at 600 mA unless the firmware override is set. | Confirm `usb_max_current_enable=1` before plugging USB devices into the Pi. |
+| Fuse interrupt rating | 0454005.NR interrupts 50 A at 125 V DC and 300 A at 32 V DC. That is lower than the old cartridge fuse. The bank and the cable are the practical fault limit. | If a short on the 20 V rail does not open F1 and the bank does not shut off, stop and disconnect the bank. |
+| Input TVS clamp versus the INA226 | 1.5KE27A stands off 23.1 V, so it stays off at 21 V. Its 37.5 V clamp is above the INA226 36 V operating range and below the 40 V absolute maximum. A lower standoff part would sit too close to the 20 V rail. | After any event that opens F1 or trips the bank, measure U3 and replace it if the 20 V reading is wrong. |
 | No watchdog | A hung Pi that leaves GPIO17 high leaves the motor buck on. The E-STOP still removes motor power. | Confirm the E-STOP opens J7 with GPIO17 held high. |
-| 5 V feed into the Pi header | This skips USB-C PD. The rail is 5.0 V ±4%. | Measure 5 V at the Pi under load. Do not also plug the Pi USB-C. |
-| I2C pull-ups | Pi 5 I2C1 already has pull-ups. Many INA226 modules add more. | Measure the idle bus. Remove or disable module pull-ups if the combined pull-up is stronger than the INA226 can sink. |
-| J8 ground in parallel with J5 | An open J5 ground can force Pi current through the J8 cable. The J8 grounds stay, because the signal connector needs a return. | Check J5 ground continuity before mating J8. |
 | Unkeyed Pololu sockets | A reversed module shorts rails. The VRP key blocks a 180 degree reversal. It does not replace the continuity check. | Continuity-check orientation before the first power-up. |
 
 ## Review commands
@@ -285,11 +311,15 @@ KiCad 10.0.9:
 ```bash
 kicad-cli sch erc --severity-all --exit-code-violations \
   hardware/power-board-v2/nomad-power-board-v2.kicad_sch
-kicad-cli pcb drc --severity-all --exit-code-violations \
+kicad-cli pcb drc --schematic-parity --severity-all --format json \
+  --output /tmp/v2-drc.json \
   hardware/power-board-v2/nomad-power-board-v2.kicad_pcb
+python3 scripts/check_v2_drc.py /tmp/v2-drc.json
 python3 scripts/check_kicad_footprints.py
 ```
 
 The footprint check needs `kicad-cli` on `PATH`. It fails a blank footprint unless the reference starts with `#`, and it checks the v2 socket pin map. Set `KICAD10_FOOTPRINT_DIR` when the KiCad footprints are not in `/usr/share/kicad/footprints`.
+
+The DRC check allows the unrouted connections. Any other violation, and any schematic-parity issue, fails it.
 
 Open `hardware/power-board-v2/nomad-power-board-v2.kicad_pro` in KiCad 10.0.x.

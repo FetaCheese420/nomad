@@ -18,7 +18,7 @@ Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Co
 | Motor pack | — | 3S → fuse → VB+/VB− | Not connected |
 | 5VO | — | leave open | Do not connect |
 | Header UART | GPIO 14/15 | unused | LD19 is USB |
-| Power-board I2C | GPIO 2/3 | v1: INA226 at 0x40, PCA9685 at 0x41 only if the turret section is fitted, DNP motor-rail INA226 at 0x44, and J11 Qwiic on the same bus. v2: INA226 module at 0x40 through J8 pins 3 and 4. | Power-board design, not Phase 1 wiring |
+| Power-board I2C | GPIO 2/3 | v1: INA226 at 0x40, PCA9685 at 0x41 only if the turret section is fitted, DNP motor-rail INA226 at 0x44, and J11 Qwiic on the same bus. v2: INA226 at 0x40 through J8 pins 3 and 4. | Power-board design, not Phase 1 wiring |
 | Motor-rail enable request | GPIO 17, pin 11 | v1: J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and the watchdog latch armed. The amber LED lights only when the 6.0 V enable pin is high. v2: J8 pin 5. GPIO17 high enables the motor buck. The J6 E-STOP is a mechanical contact and does not use this pin. | Power-board design, not Phase 1 wiring |
 | Turret OE | GPIO 27, pin 13 | v1 J5, only if the turret section is fitted. Pulled high, outputs off. Firmware must set PCA9685 OUTNE to high-impedance before driving OE low. v2 has no turret. | Power-board design, not Phase 1 wiring |
 | USB-PD power-good | GPIO 22, pin 15 | v1 J4 pin 7. CH224A PG, active low, pulled up on the board. The yellow-green PD LED is driven by a FET from that same net and does not replace the pull-up. v2 does not use this pin. | Power-board design, not Phase 1 wiring |
@@ -79,7 +79,7 @@ Pin 1 is the 3V3 pin nearest the SD card end on a Pi 5. Odd pins are one row, ev
   <div class="nomad-pin"><b>40</b><span>GPIO 21</span></div>
 </div>
 
-Do not land 5 V on a GPIO. Pi GPIO is 3.3 V and is not 5 V tolerant. Do not power the Pi from header 5 V pins while USB-C is connected. When a power board is connected, never power the Pi from its own USB-C. On v1, J2 is the Pi supply. On v2, J5 is the Pi supply, and J8 carries 3V3, GND, SDA, SCL, and GPIO17.
+Do not land 5 V on a GPIO. Pi GPIO is 3.3 V and is not 5 V tolerant. Do not power the Pi from header 5 V pins while USB-C is connected. When a power board is connected, never power the Pi from a second supply. On v1, J2 is the Pi supply. On v2, J5 is the Pi supply, a USB-C receptacle into the Pi USB-C port, and J8 carries 3V3, GND, SDA, SCL, and GPIO17.
 
 ## LD19
 

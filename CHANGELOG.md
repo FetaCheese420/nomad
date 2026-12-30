@@ -29,6 +29,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Changed
 
+- Power-board v2 is a 100 mm × 66 mm placed carrier. J5 is a USB-C receptacle for the Pi, the INA226 and Kelvin shunt are on the board, the fuse is a NANO2 Slo-Blo, and the field terminals are three 3.5 mm blocks. The copper is still unrouted. v1 is unchanged.
 - Software docs: LD19 stale-scan ERROR fires when scan age is `>= serial_timeout_ms`. Nav2 must set `enable_stamped_cmd_vel: false` because the motor driver subscribes to unstamped `Twist`.
 - Stage 3 and the current software summary list the five workspace packages, including `nomad_dashboard`.
 - Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.

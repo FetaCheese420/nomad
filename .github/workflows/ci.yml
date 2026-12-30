@@ -614,8 +614,8 @@ jobs:
           set -euo pipefail
           mkdir -p kicad-artifacts/svg-v1 kicad-artifacts/svg-v2
           kicad-cli version
-          # Full report is an artifact. Errors fail the job. Warnings do not,
-          # while the boards are still unplaced.
+          # Full report is an artifact. Errors fail the job. Warnings do not.
+          # v1 is still unplaced. v2 placement is checked again below.
           check_board() {
             local tag="$1"
             local sch="$2"
@@ -624,8 +624,12 @@ jobs:
             kicad-cli sch erc --severity-error --exit-code-violations \
               --output "kicad-artifacts/${tag}-erc-errors.rpt" "$sch"
             kicad-cli pcb drc --severity-all --output "kicad-artifacts/${tag}-drc.rpt" "$pcb"
-            kicad-cli pcb drc --severity-error --exit-code-violations \
-              --output "kicad-artifacts/${tag}-drc-errors.rpt" "$pcb"
+            # v2 is placed and not routed, so unconnected pads are expected.
+            # scripts/check_v2_drc.py fails that board on every other error.
+            if [[ "$tag" != "v2" ]]; then
+              kicad-cli pcb drc --severity-error --exit-code-violations \
+                --output "kicad-artifacts/${tag}-drc-errors.rpt" "$pcb"
+            fi
             kicad-cli sch export pdf --output "kicad-artifacts/${tag}-schematic.pdf" "$sch"
             kicad-cli sch export svg --output "kicad-artifacts/svg-${tag}" "$sch"
           }
@@ -635,8 +639,13 @@ jobs:
           check_board v2 \
             hardware/power-board-v2/nomad-power-board-v2.kicad_sch \
             hardware/power-board-v2/nomad-power-board-v2.kicad_pcb
-          # ERC does not compare symbol pins with footprint pads. The PCBs are
-          # still unplaced, so --schematic-parity is not meaningful yet.
+          # v2 is placed and not routed. Schematic parity must pass. Unrouted
+          # connections are expected until the owner routes the board.
+          kicad-cli pcb drc --schematic-parity --severity-all --format json \
+            --output kicad-artifacts/v2-drc-parity.json \
+            hardware/power-board-v2/nomad-power-board-v2.kicad_pcb
+          python3 scripts/check_v2_drc.py kicad-artifacts/v2-drc-parity.json
+          # ERC does not compare symbol pins with footprint pads.
           python3 scripts/check_kicad_footprints.py
 
       - name: Upload KiCad reports and renders

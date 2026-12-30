@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fail when a schematic symbol's pin numbers do not match its footprint pads.
 
-KiCad ERC does not compare pin numbers with footprint pads, and the power-board
-PCBs are still unplaced, so a 2-pin symbol on a 4-pad shunt or a 4-pin connector
-on a 6-pad Qwiic footprint would otherwise pass CI.
+KiCad ERC does not compare pin numbers with footprint pads. The v1 PCB is still
+unplaced, so a 2-pin symbol on a 4-pad shunt or a 4-pin connector on a 6-pad
+Qwiic footprint would otherwise pass CI.
 
 The v2 Pololu sockets use every pad number, so pad-set equality cannot catch a
 mirrored pin map. This script also exports the v2 netlist and checks the socket
