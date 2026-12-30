@@ -9,7 +9,7 @@
 		(date "2026-12-29")
 		(rev "0.5")
 		(company "FetaCheese420")
-		(comment 1 "NOMAD power board")
+		(comment 1 "NOMAD power board v1")
 	)
 	(lib_symbols
 		(symbol "Connector:TestPoint"

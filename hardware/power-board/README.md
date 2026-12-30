@@ -1,6 +1,6 @@
-# NOMAD power board
+# NOMAD power board v1
 
-KiCad 10 project for a USB-PD power board. It is a design, not a fabricated or commissioned board. Phase 1 wiring in the docs site stays in force until this board is built and measured.
+KiCad 10 project for the complex USB-PD power board. This is v1. The simple carrier is v2, in [`hardware/power-board-v2/`](../power-board-v2/). It is a design, not a fabricated or commissioned board. Phase 1 wiring in the docs site stays in force until this board is built and measured.
 
 An optional camera pan/tilt turret section lives on the `Turret` sheet. Every physical part on that sheet is marked DNP. The rest of the board is unchanged if none of those parts are fitted. The camera itself, a Pi Camera Module on the Pi 5 CSI port or a USB camera, does not connect to this board.
 

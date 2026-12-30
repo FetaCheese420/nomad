@@ -6,12 +6,14 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Simple power-board v2 carrier under `hardware/power-board-v2/`: 20 V trigger wired to J1, Pololu 5 V and 6 V modules, one INA226 input monitor, and a mechanical motor E-STOP. The existing integrated board is labeled v1 and stays at `hardware/power-board/`.
+- Power-board v2 review fixes: corrected Pololu socket pin map, R5 hold-off on the Pi rail, 5 A fuse and matching clips, INA226 shunt wiring, and motor-side TVS and LED.
 - Power-board cross-review fixes: CH224A 20 V sink, PD_PG-gated TPS26631 eFuse, Kelvin shunts, Eco-mode motor buck with a 6 V TVS, latched watchdog re-arm on GPIO25, debounced E-STOP, and a symbol-to-footprint pin check in the KiCad CI job.
 - udev rule `99-vcio.rules` so `/dev/vcio` is group `video` mode `0660`. Stage 3 installs it and adds the login user to `video`.
 - Dashboard device pairing: `ros2 run nomad_dashboard pair`, hashed per-device credentials, and `devices list` / `devices revoke`.
 - WebSocket Origin allowlist, first-message auth, auth timeout, per-peer lockout, strict frame schema, security headers, and an audit log summarized on `/diagnostics`.
 - `docs/security.md` threat model and ASVS 5.0 L1 checklist. Bandit in CI.
-- KiCad 10 project for the NOMAD USB-PD power board under `hardware/power-board/`. Design only; Phase 1 wiring is unchanged.
+- KiCad 10 project for the NOMAD USB-PD power board v1 under `hardware/power-board/`. Design only; Phase 1 wiring is unchanged.
 - Optional DNP turret sheet on that power board: a separate 6.0 V servo rail, PCA9685 at 0x41, and four servo headers. Unpopulated, the rest of the board is unchanged.
 - Power-board design review: TVS2200DRV input clamp, CH224K PG on GPIO22, TPS3431 motor watchdog on GPIO23, INA226 Alert on GPIO24, E-STOP AND gate, Qwiic connector, DNP motor-rail INA226 at 0x44, and a 17.5 A motor terminal. The reverse-polarity FET is removed.
 - Power-board status LEDs: green D6 for CH224K 20 V power-good, and amber D7 for the 6.0 V enable. Each LED is about 2 mA and is switched by a FET so the sense net is not loaded.

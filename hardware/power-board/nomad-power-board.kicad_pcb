@@ -8,7 +8,7 @@
 	)
 	(paper "A4")
 	(title_block
-		(title "NOMAD power board")
+		(title "NOMAD power board v1")
 		(date "2026-12-29")
 		(rev "0.5")
 		(company "FetaCheese420")
