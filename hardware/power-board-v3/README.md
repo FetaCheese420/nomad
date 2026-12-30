@@ -56,7 +56,11 @@ Attach capacitance on VIN_PD is C1 plus the TVS and the load-switch Coss, well u
 
 Q1 is a Diodes DMP4015SSS-13, LCSC C508210, 40 V, VGS ±25 V, SO-8. LCSC and JLCPCB both had stock on 2026-12-30. Pins 1–3 are source on VIN_PD, pin 4 is the gate, pins 5–8 are drain on VIN_20. R6 100 kΩ and R7 47 kΩ divide the gate. At 20 V, VGS is about −13.6 V. At the 28.35 V clamp, VGS is about −19.3 V, inside the ±25 V rating.
 
-C2 is 10 nF from VIN_20 to D6. D6 is a 1N4148W, cathode on the Q1 gate and anode on C2. With C2 tied straight from gate to drain, a rising VIN_PD pulls the gate down while the drain is still near 0 V. USB PD allows a positive ramp of up to 30 mV/µs, and the first attach is not held to that slew limit. At 30 mV/µs the gate lag through R6 and C2 is about 30 V, so Q1 would turn on during the ramp. D6 blocks that direction. A rising drain still couples through C2 and D6 and slows turn-on. The calculated gate current is about 0.33 mA, the drain slew is about 33 V/ms, and inrush into about 40 µF is about 1.3 A over about 0.6 ms. That inrush is a calculation. Measure VIN_20, Q1 VGS, and the input current on the first board.
+C2 is 10 nF from the Q1 gate to VIN_20. C4 is 220 nF from the Q1 gate to VIN_PD. C4 is larger than C2, so a rising VIN_PD pulls the gate up with the source instead of letting C2 pull the gate down. Q1 VGS(th) is −1.5 V to −2.5 V, so the smallest turn-on magnitude is 1.5 V. The DMP4015SSS datasheet gives typical Crss 526 pF and Ciss 4234 pF, with no maximum.
+
+ngspice was used with Vth set to −1.5 V, those typical capacitances, and a 40 µF bank on VIN_20. A 0 V to 20 V attach in 1 µs, with Q1 commanded off, peaked at |VGS| 0.90 V and VIN_20 stayed near 0 V. The attach current peak was 0.21 A, which is capacitor charging. A 5 V to 20 V ramp at 30 mV/µs peaked at |VGS| 0.67 V. With C4 at −10%, C2 at +10%, and Crss at 1.0 nF, the same 20 V attach peaked at |VGS| 1.12 V. A 100 nF gate-source capacitor was not enough: the 20 V attach reached 1.84 V and VIN_20 rose to 2.2 V.
+
+Turn-on into the discharged 40 µF bank peaked at 1.23 A inrush, and |VGS| reached 13.5 V, inside the ±25 V rating. After turn-off, C2 and C4 both have a DC path through the gate resistors, so they reset. A re-enable after the drain had discharged peaked at 1.23 A again. The earlier diode circuit left the capacitor midpoint floating. In the same model, that re-enable peaked at 19.5 A. Turn-off is slow because R6 is 100 kΩ and C4 is 220 nF: |VGS| fell through 1.5 V about 50 ms after the gate command opened. Measure VIN_20, Q1 VGS, and the input current on the first board.
 
 The local 3.3 V rail is VIN_PD through R1, a 1.50 kΩ 2512 resistor, into D3 BZX84C3V3. At 20 V the resistor dissipates about 0.19 W. At 28.35 V it dissipates about 0.42 W, which is why R1 is a 1 W 2512. This is a zener bias rail, not a guaranteed 3.3 V supply. At a 5 V attach the zener current is only about 1 mA, so 3V3_PD can sit near 2.6 V to 3.1 V. The BZX84C3V3 limits are specified at 5 mA. Q3 still has base current at that voltage: R3 47 kΩ and R4 100 kΩ leave the base above 1.5 V, and the collector current is only about 55 µA.
 
@@ -80,7 +84,7 @@ U4 is TPS259470A, the OVLO disconnect version. It is not the TPS259472 clamp ver
 
 R40 549 Ω sets the current limit. The datasheet ILIM range for that resistor is 5.40 A to 6.60 A. That range is kept so the Pi can draw 5 A. The top of the range is above the J2 5 A contact rating and above the U4 5.5 A recommended continuous current. At 5 A and 45 mΩ, dissipation is about 1.13 W. The 41.7 °C/W figure is a 4-layer number. DVDT is C40 3.3 nF. ITIMER is C43 2.2 nF. AUXOFF and FLT are left open.
 
-A TPS56637 high-side short can pull +5V1_PRE toward VIN_20. U4 then opens because OVLO is exceeded. OVLO response is 1.2 µs typical. The datasheet does not give a maximum. With 3.3 µH, about 54 µF effective on the two sides of U4, 21 V on the input, and a 5 A starting current, the rail rises about 0.06 V in 1.2 µs. From the 5.411 V rail maximum, J2 is about 5.48 V at that typical delay. A clamp on +5V1_PI is not added, because that estimate stays near the rail voltage. If the delay were 5 µs, the same model gives about 6.5 V at J2. That longer delay is not a datasheet figure. Measure the J2 peak during a commanded high-side short on a current-limited bench supply before trusting the Pi to survive that fault. What this does not cover: a short inside U4 itself, and a fault that holds U4 on.
+A TPS56637 high-side short can pull +5V1_PRE toward VIN_20. U4 then opens because OVLO is exceeded. OVLO response is 1.2 µs typical. The datasheet does not give a maximum. With 3.3 µH, about 54 µF effective on the two sides of U4, 21 V on the input, and a 5 A starting current, the rail rises about 0.06 V in 1.2 µs. From the 5.411 V rail maximum, J2 is about 5.48 V at that typical delay. A clamp on +5V1_PI is not added, because that estimate stays near the rail voltage. If the delay were 5 µs, the same model gives about 6.5 V at J2. That longer delay is not a datasheet figure. The high-side-short peak stays a calculation. Bring-up checks the OVLO trip with a current-limited bench supply. What this does not cover: a short inside U4 itself, and a fault that holds U4 on.
 
 J2 plugs into the Pi 5 USB-C power inlet. Use a short 5 A e-marked cable. Power the Pi only through J2. Do not connect a second supply to that same inlet, and do not feed the Pi from the GPIO header, while J2 is connected.
 
@@ -127,7 +131,7 @@ J1 D+/D−/SBU and J2 D+/D−/SBU are not connected.
 
 ## Bring-up
 
-1. With the board unpowered, check F1, D2 cathode band toward J3 pin 1, D6 cathode toward Q1 pin 4, and Q1 pin-1 marking against the silk.
+1. With the board unpowered, check F1, D2 cathode band toward J3 pin 1, and Q1 pin-1 marking against the silk.
 2. Power J1 from a current-limited 5 V supply. VIN_PD should be about 5 V. VIN_20, +5V1_PI, and +6V should stay near 0 V. D10 should be off. Measure 3V3_PD and the PG pin.
 3. Connect the Anker 737 and the 5 A cable. After negotiation, VIN_20 should be about 20 V and D10 should light. Scope VIN_PD and VIN_20 during the 5 V to 20 V ramp and confirm Q1 stays off until PG is low. +5V1_PRE should be about 5.32 V. +5V1_PI should be a little lower. D11 should light. +6V should stay off while J4 is open.
 4. If a 15 V fallback supply is available, confirm both bucks stay off.
@@ -136,13 +140,13 @@ J1 D+/D−/SBU and J2 D+/D−/SBU are not connected.
 7. Set J4 pin 1 to 3.3 V. +6V should rise to about 6.0 V and D12 should light. Remove the 3.3 V. +6V should fall. Confirm GPIO17 stays at or below 3.3 V.
 8. With the motor rail on, stall one motor and confirm the Pi rail stays up. A dual stall should enter sustained current limit. The input fuse should not open. Record whether the motor rail hiccups or holds a sagged voltage.
 9. Brake and reverse at low speed. Scope +6V and confirm the peak stays under 16 V.
-10. On a current-limited supply, force a U2 high-side short and scope J2. Record the peak and the time until U4 opens.
+10. Leave J1 unpowered and leave the Pi disconnected. Apply a current-limited bench supply to +5V1_PRE at C13, with the current limit at 100 mA. Start at 5.0 V and ramp slowly through 5.9 V. Confirm U4 opens and J2 falls before +5V1_PRE reaches 6.0 V.
 11. After a 5 A soak, measure case or board temperature at U2, U3, and U4.
 12. Power the Pi only through J2. Leave the Pi USB-C inlet free of any second supply while J2 is connected.
 
 ## Known limitations
 
-- The board has not been built. Thresholds, inrush, thermals, stall behavior, and the high-side-short peak are calculations.
+- The board has not been built. Thresholds, inrush, thermals, stall behavior, and the high-side-short peak are calculations or simulations.
 - Motor continuous rating is 3 A. A dual stall at 4.6 A is an overload. The rail current-limits. Hiccup is guaranteed only if FB falls below about 0.4 V.
 - U4 OVLO protects the Pi only while U4 itself still works. OVLO delay is specified as 1.2 µs typical, with no maximum.
 - U4 current limit at 549 Ω can reach 6.60 A, above the J2 5 A rating and the U4 5.5 A continuous rating.
@@ -161,7 +165,7 @@ J1 D+/D−/SBU and J2 D+/D−/SBU are not connected.
 
 ## Layout notes
 
-Connectors are on the edges: J1 left, J2 right, J3 on the top edge with the wire openings outward, J4 on the right. Each buck has its input capacitors and boot capacitor beside the IC. Put D2 near J3. Put D1 at the input, after F1. Put D6 next to C2 and Q1. Route the Pi 5 A path and the motor path on wide copper, and keep that path inside the 15 mΩ budget. Use In1 and In2 as ground planes. The owner does the routing in KiCad 10.0.9. The board is 4 layers, 1.6 mm, with the JLCPCB JLC04161H-7628 stack: 1 oz outer copper, 0.5 oz inner copper.
+Connectors are on the edges: J1 left, J2 right, J3 on the top edge with the wire openings outward, J4 on the right. Each buck has its input capacitors and boot capacitor beside the IC. Put D2 near J3. Put D1 at the input, after F1. Put C2 and C4 next to Q1. Route the Pi 5 A path and the motor path on wide copper, and keep that path inside the 15 mΩ budget. Use In1 and In2 as ground planes. The owner does the routing in KiCad 10.0.9. The board is 4 layers, 1.6 mm, with the JLCPCB JLC04161H-7628 stack: 1 oz outer copper, 0.5 oz inner copper.
 
 ## Checks
 
