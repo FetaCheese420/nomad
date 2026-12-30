@@ -7341,8 +7341,7 @@
 		(stroke (width 0) (type default))
 		(uuid "ebedd6f7-49ef-4837-b2d5-d113b58c01ca")
 	)
-	(global_label "GND"
-		(shape bidirectional)
+	(label "SERVO_RAW"
 		(at 182.88 223.52 0)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "c20f556b-609e-46a7-ad19-3faf91d37683")
@@ -8142,7 +8141,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "4a03c236-6b95-4d5e-83fc-fb595b08ea2a")
 	)
-	(text "C33 is behind U18. U5 Cout stays the three 22 uF ceramics. Firmware must set PCA9685 OUTNE hi-Z before OE falls."
+	(text "C33 is behind U18. U5 Cout stays the three 22 uF ceramics. U18 UVLO is tied to SERVO_RAW, not GND. Firmware must set PCA9685 OUTNE hi-Z before OE falls."
 		(exclude_from_sim no)
 		(at 20.32 261.62 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))

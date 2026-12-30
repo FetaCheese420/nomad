@@ -2423,7 +2423,7 @@
 			(at 48.26 157.48000000000002 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "3V3 ESD"
+		(property "Value" "PESD3V3L1BA"
 			(at 48.26 162.56 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2432,7 +2432,7 @@
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD3V3L1BA.pdf"
 			(at 40.64 160.02 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
