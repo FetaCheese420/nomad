@@ -10,7 +10,7 @@
 	(title_block
 		(title "NOMAD power board v2")
 		(date "2026-12-30")
-		(rev "0.1")
+		(rev "0.2")
 		(company "FetaCheese420")
 		(comment 1 "2-layer outline. Circuit footprints not placed.")
 	)

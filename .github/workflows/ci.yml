@@ -621,9 +621,11 @@ jobs:
             local sch="$2"
             local pcb="$3"
             kicad-cli sch erc --severity-all --output "kicad-artifacts/${tag}-erc.rpt" "$sch"
-            kicad-cli sch erc --severity-error --exit-code-violations "$sch"
+            kicad-cli sch erc --severity-error --exit-code-violations \
+              --output "kicad-artifacts/${tag}-erc-errors.rpt" "$sch"
             kicad-cli pcb drc --severity-all --output "kicad-artifacts/${tag}-drc.rpt" "$pcb"
-            kicad-cli pcb drc --severity-error --exit-code-violations "$pcb"
+            kicad-cli pcb drc --severity-error --exit-code-violations \
+              --output "kicad-artifacts/${tag}-drc-errors.rpt" "$pcb"
             kicad-cli sch export pdf --output "kicad-artifacts/${tag}-schematic.pdf" "$sch"
             kicad-cli sch export svg --output "kicad-artifacts/svg-${tag}" "$sch"
           }
