@@ -197,7 +197,7 @@ The fuse clips need about 35 mm of length. Leave room for the two 25.4 mm Pololu
 6. Fit the Pololu modules with the Pi and motors disconnected. Confirm the 5 V rail comes up and the 6 V rail stays off.
 7. With the Pi unpowered and 20 V present, measure J8 pin 5. It must stay below 0.4 V.
 8. Power the Pi from J5 only. Confirm I2C address 0x40. If SDA or SCL idle above 3.3 V, or the bus will not idle high, check the module pull-ups against the Pi 5 I2C1 pull-ups.
-9. Drive GPIO17 high and confirm the 6 V rail. Drive it low and confirm the rail turns off.
+9. Set GPIO17 high and confirm the 6 V rail. Set it low and confirm the rail turns off.
 10. Close the E-STOP and confirm J7 follows the 6 V rail. Open the E-STOP and confirm J7 drops while the 6 V LED stays lit.
 11. Run the Pi at a high load and measure 5 V at the Pi header. It must stay at or above 4.8 V.
 12. Stall each motor briefly, wheels off the ground, and watch the 6 V and 20 V rails.
