@@ -1,0 +1,32 @@
+Ref,Qty,Value,MPN,LCSC,Footprint,UnitPriceUSD,ExtPriceUSD,PriceSource,PriceDate,Estimate,Datasheet
+J1 J2,2,USB-C 5A receptacle,USB4105-GF-A,C3020560,Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,1.1282,2.2564,LCSC 1+ image page,2026-12-30,no,https://gct.co/files/drawings/usb4105.pdf
+F1,1,5A 125V NANO2 fuse,0451005.MRL,C48467,Fuse:Fuse_Littelfuse-NANO2-451_453,0.2104,0.2104,LCSC 5+ image page; MOQ 5,2026-12-30,no,https://www.littelfuse.com/products/fuses/surface-mount-fuses/nano-fuses/451-453
+D1,1,22V surge clamp,TVS2200DRVR,C523793,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,1.8855,1.8855,JLCPCB part page; LCSC C523793 out of stock,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tvs2200.pdf
+U1,1,USB-PD sink 20V,CH224A,C42459160,Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm,0.4456,0.4456,LCSC 1+ image page,2026-12-30,no,https://www.wch-ic.com/downloads/CH224DS1_PDF.html
+U2,1,5.1V 6A buck,TPS56637RPAR,C841386,nomad_v3:Texas_RPA0010A,2.3531,2.3531,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tps56637.pdf
+U3,1,6V 3A buck,LMR33630ADDAR,C841384,Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias,0.6149,0.6149,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/lmr33630.pdf
+U4,1,Pi rail eFuse OVLO,TPS259470ARPWR,C3662799,nomad_v3:Texas_RPW0010A,1.3855,1.3855,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tps25947.pdf
+Q1,1,30V P-FET load switch,AO4407A,C16072,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,0.3425,0.3425,LCSC AOS C16072 5+; MOQ 5,2026-12-30,no,https://www.aosmd.com/products/mosfets/low-voltage-mosfets-12v-30v/ao4407a
+Q2,1,N-FET,BSS138,C52895,Package_TO_SOT_SMD:SOT-23,0.0710,0.0710,LCSC onsemi 10+; MOQ 10,2026-12-30,no,https://www.onsemi.com/pdf/datasheet/bss138-d.pdf
+Q3 Q4 Q5,3,NPN,MMBT3904,,Package_TO_SOT_SMD:SOT-23,0.0200,0.0600,estimate; LCSC listing not opened,2026-12-30,yes,https://www.onsemi.com/pdf/datasheet/mmbt3904-d.pdf
+D2,1,6.5V TVS SMA,SMAJ6.5A,C1972928,Diode_SMD:D_SMA,0.0885,0.0885,LCSC Littelfuse product page,2026-12-30,no,https://www.littelfuse.com/products/tvs-diodes/surface-mount/smaj
+D3 D4,2,3.3V zener,BZX84-C3V3.235,C550950,Package_TO_SOT_SMD:SOT-23,0.0118,0.0236,LCSC Nexperia product page,2026-12-30,no,https://assets.nexperia.com/documents/data-sheet/BZX84_SER.pdf
+D5,1,5.6V zener,BZX84C5V6,C148101,Package_TO_SOT_SMD:SOT-23,0.0131,0.0131,LCSC JSCJ product page,2026-12-30,no,https://www.lcsc.com/product-detail/C148101.html
+D10 D11 D12,3,0603 LED,, ,LED_SMD:LED_0603_1608Metric,0.0300,0.0900,estimate,2026-12-30,yes,
+L1,1,3.3uH 9.2A,IHLP3232DZER3R3M01,C845057,Inductor_SMD:L_Vishay_IHLP-3232,0.7995,0.7995,LCSC product page,2026-12-30,no,https://www.vishay.com/docs/3416/ihlp3232dz01.pdf
+L2,1,6.8uH 5.7A,IHLP3232DZER6R8M01,C2051933,Inductor_SMD:L_Vishay_IHLP-3232,0.7402,0.7402,DigiKey 1+; LCSC C2051933 out of stock,2026-12-30,no,https://www.vishay.com/docs/3416/ihlp3232dz01.pdf
+J3,1,2-pin 5.08mm terminal,1715721,C480516,TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal,0.5126,0.5126,LCSC 1+ category page,2026-12-30,no,https://www.phoenixcontact.com/en-pc/products/pcb-terminal-block-mkds-15-2-508-1715721
+J4,1,JST XH 2-pin,B2B-XH-A(LF)(SN),C158012,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,0.0376,0.0376,LCSC 20+; MOQ 20,2026-12-30,no,https://www.jst-mfg.com/product/pdf/eng/eXH.pdf
+C13 C14 C15 C23 C24 C25 C26,7,22uF 25V X7R 1210,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,1.9124,LCSC 5+; MOQ 5,2026-12-30,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C10 C11 C20 C21,4,10uF 50V X7R 1210,CL32B106KBJNNNE,C138687,Capacitor_SMD:C_1210_3225Metric,0.1116,0.4464,LCSC Samsung product page,2026-12-30,no,https://www.lcsc.com/product-detail/C138687.html
+C1,1,1uF 50V X7R 0805,,,Capacitor_SMD:C_0805_2012Metric,0.0400,0.0400,estimate,2026-12-30,yes,
+C42,1,10uF 25V X7R 0805,,,Capacitor_SMD:C_0805_2012Metric,0.0500,0.0500,estimate,2026-12-30,yes,
+C3 C12 C16 C27 C41,5,100nF 50V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0750,estimate,2026-12-30,yes,
+C22,1,220nF 50V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0200,0.0200,estimate,2026-12-30,yes,
+C28,1,1uF 16V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0200,0.0200,estimate,2026-12-30,yes,
+C2,1,10nF 50V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-30,yes,
+C43,1,2.2nF 50V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-30,yes,
+C40,1,3.3nF 50V X7R 0603,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-30,yes,
+R1,1,1.50k 1% 2512,,,Resistor_SMD:R_2512_6332Metric,0.0400,0.0400,estimate,2026-12-30,yes,
+R20 R21 R22 R23 R30 R31 R32 R33 R34 R35 R37 R38 R2 R3 R4 R5 R6 R7 R8 R9 R40 R41 R42 R43 R44 R50 R51 R60 R61 R62,30,0603 1% resistor,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.3000,estimate,2026-12-30,yes,
+TOTAL,78,,,,,,14.8788,USD sum of extended prices. EUR at 0.9379 EUR/USD = 13.95 EUR,2026-12-30,partial,

@@ -1,0 +1,11 @@
+# Power board v3
+
+v3 is the low-cost integrated board. v1 is the complex integrated board. v2 is the simple carrier. All three designs stay in the repository. None is fabricated, and Phase 1 wiring stays in force.
+
+v3 takes 20 V from an on-board USB-C sink, keeps both bucks off until that contract exists, and makes 5.1 V for the Pi and 6.0 V for the MDD3A. GPIO17 enables the motor rail. The motor rail defaults off.
+
+The project, BOM, pinout, calculations, bring-up checklist, and accepted risks are in [`hardware/power-board-v3/README.md`](https://github.com/FetaCheese420/nomad/tree/main/hardware/power-board-v3).
+
+Set `PSU_MAX_CURRENT=5000` on the Pi 5 before using the 5 A rail. Never power the Pi from its own USB-C while J2 is feeding the Pi.
+
+Open `hardware/power-board-v3/nomad-power-board-v3.kicad_pro` in KiCad 10.0.x.
