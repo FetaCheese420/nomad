@@ -71,7 +71,7 @@ Continuity-check before writing yaml. Channel indices stay `-1` until Stage 5.
 
 LD19: CP2102 USB-UART → `/dev/ld19`, 230400 8N1. Header UART GPIO 14/15 unused. Sensor PWM pin to GND before 5 V.
 
-The optional power-board turret section, when fitted, uses I2C1 with the INA226. INA226 stays at 0x40. PCA9685 is at 0x41. A DNP motor-rail INA226 is at 0x44. GPIO 27, header pin 13, enables the PCA9685 outputs when driven low. GPIO 17 is the motor-rail enable request. GPIO 22 reads CH224K PG. GPIO 23 is the watchdog heartbeat. GPIO 24 reads INA226 Alert. The motor rail also needs the J10 E-STOP closed. A green LED means CH224K PG is low. An amber LED means the 6.0 V enable pin is high. Phase 1 wiring does not use those pins. Never power the Pi from its own USB-C while the power board is connected.
+The optional power-board turret section, when fitted, uses I2C1 with the INA226. INA226 stays at 0x40. PCA9685 is at 0x41. A DNP motor-rail INA226 is at 0x44. GPIO 27, header pin 13, enables the PCA9685 outputs when driven low. GPIO 17 is the motor-rail enable request. GPIO 22 reads CH224A PG. GPIO 23 is the watchdog heartbeat. GPIO 24 reads INA226 Alert. GPIO 25, header pin 22, re-arms the watchdog latch. The motor rail also needs the J10 E-STOP closed. A yellow-green LED means CH224A PG is low. An amber LED means the 6.0 V enable pin is high. Phase 1 wiring does not use those pins. Never power the Pi from its own USB-C while the power board is connected.
 
 Full header map: [Pinout and interfaces](hardware/pinout-interfaces.md#pi-5-40-pin-header).
 

@@ -7,7 +7,7 @@
 	(title_block
 		(title "NOMAD power board")
 		(date "2026-12-29")
-		(rev "0.4")
+		(rev "0.5")
 		(company "FetaCheese420")
 		(comment 1 "Author FetaCheese420")
 	)
@@ -391,9 +391,14 @@
 			(uuid "a1b2c3d4-1111-5222-8333-444455556622")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
-		(pin "ESTOP_OK" bidirectional
+		(pin "ESTOP_RAW" bidirectional
 			(at 50.8 251.46 180)
 			(uuid "a1b2c3d4-1111-5222-8333-444455556623")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "WDT_REARM" bidirectional
+			(at 50.8 256.54 180)
+			(uuid "fb609330-f413-4e3f-97d7-3ce27be52910")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(instances
@@ -561,14 +566,14 @@
 		(stroke (width 0) (type default))
 		(uuid "a1b2c3d4-1111-5222-8333-444455556628")
 	)
-	(label "ESTOP_OK"
+	(label "ESTOP_RAW"
 		(at 30.48 251.46 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "a1b2c3d4-1111-5222-8333-444455556629")
 	)
 	(sheet
 		(at 160.02 30.48)
-		(size 63.5 33.02)
+		(size 63.5 40.64)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -589,7 +594,7 @@
 			(uuid "a1b2c3d4-1111-5222-8333-444455556631")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
-		(pin "ESTOP_OK" bidirectional
+		(pin "ESTOP_RAW" bidirectional
 			(at 160.02 43.18 180)
 			(uuid "a1b2c3d4-1111-5222-8333-444455556632")
 			(effects (font (size 1.27 1.27)) (justify right))
@@ -602,6 +607,11 @@
 		(pin "MOTOR_EN" bidirectional
 			(at 160.02 53.34 180)
 			(uuid "a1b2c3d4-1111-5222-8333-444455556634")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "WDT_REARM" bidirectional
+			(at 160.02 58.42 180)
+			(uuid "46c2429d-1bec-4826-8e22-e5dec8803e2e")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(instances
@@ -627,7 +637,7 @@
 		(stroke (width 0) (type default))
 		(uuid "a1b2c3d4-1111-5222-8333-444455556637")
 	)
-	(label "ESTOP_OK"
+	(label "ESTOP_RAW"
 		(at 139.7 43.18 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "a1b2c3d4-1111-5222-8333-444455556638")
@@ -658,4 +668,24 @@
 		)
 	)
 	(embedded_fonts no)
+	(wire
+		(pts (xy 50.8 256.54) (xy 30.48 256.54))
+		(stroke (width 0) (type default))
+		(uuid "885a5458-3855-46c9-bedc-c0ef2be9464d")
+	)
+	(label "WDT_REARM"
+		(at 30.48 256.54 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "878dbb31-0a14-4b3d-929d-a2611a866531")
+	)
+	(wire
+		(pts (xy 160.02 58.42) (xy 139.7 58.42))
+		(stroke (width 0) (type default))
+		(uuid "54c36370-4ddf-490b-b91b-d0930c97c044")
+	)
+	(label "WDT_REARM"
+		(at 139.7 58.42 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "11d7726e-f104-460c-8039-0fbbca723c55")
+	)
 )
