@@ -6,6 +6,10 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Low-cost power-board v3 under `hardware/power-board-v3/`: on-board USB-C PD sink at 20 V, a 5.12 V Pi buck rail, and a current-limited 6 V motor rail enabled by GPIO17. v1 and v2 are unchanged.
+- Power-board v3 Pi protection: 5.12 V setpoint, OVLO trip at or below 6.03 V, UVLO startup margin of 0.206 V, and D4 changed to SMCJ6.5A. Q6 sits beside Q1, and D4 and D5 sit beside U4.
+- Power-board v3 review fixes: RPW0010A land pattern, outward USB-C placement, Pi-rail TVS and OUT Schottky, OVLO recovery above the rail, back-to-back load switch with a 33.0 kΩ gate-source resistor, and locked LED parts.
+- Power-board v3 load switch: C2 is gate-to-drain and C4 is a 220 nF gate-to-source capacitor, so an attach ramp stays below the Q1 threshold and a re-enable keeps the inrush limit.
 - Simple power-board v2 carrier under `hardware/power-board-v2/`: 20 V trigger wired to J1, Pololu 5 V and 6 V modules, one INA226 input monitor, and a mechanical motor E-STOP. The existing integrated board is labeled v1 and stays at `hardware/power-board/`.
 - Power-board v2 review fixes: corrected Pololu socket pin map, R5 hold-off on the Pi rail, 5 A fuse and matching clips, INA226 shunt wiring, and motor-side TVS and LED.
 - Power-board cross-review fixes: CH224A 20 V sink, PD_PG-gated TPS26631 eFuse, Kelvin shunts, Eco-mode motor buck with a 6 V TVS, latched watchdog re-arm on GPIO25, debounced E-STOP, and a symbol-to-footprint pin check in the KiCad CI job.

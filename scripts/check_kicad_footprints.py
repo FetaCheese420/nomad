@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCH_DIRS = (
     ROOT / 'hardware' / 'power-board',
     ROOT / 'hardware' / 'power-board-v2',
+    ROOT / 'hardware' / 'power-board-v3',
 )
 V2_SCHEMATIC = ROOT / 'hardware' / 'power-board-v2' / 'nomad-power-board-v2.kicad_sch'
 

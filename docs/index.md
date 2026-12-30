@@ -39,6 +39,7 @@ Current summary — see the [build log](build-log/index.md) for the dated bench 
   <a class="nomad-card" href="hardware/power-wiring/"><strong>Power and wiring</strong><span>Phase 1 vs Phase 2, common ground, LiPo safety, power order.</span></a>
   <a class="nomad-card" href="hardware/power-board/"><strong>Power board v1</strong><span>Complex KiCad 10 USB-PD design, with a latched motor safe-state, status LEDs, and an optional DNP turret sheet. Not fabricated. Phase 1 wiring stays in force.</span></a>
   <a class="nomad-card" href="hardware/power-board-v2/"><strong>Power board v2</strong><span>Simple carrier for a 20 V trigger wired to the board, with 5 V and 6 V modules and a mechanical motor E-STOP. Not fabricated.</span></a>
+  <a class="nomad-card" href="hardware/power-board-v3/"><strong>Power board v3</strong><span>Low-cost integrated USB-PD board with a 5.12 V Pi buck rail and a current-limited 6 V motor rail. Not fabricated.</span></a>
   <a class="nomad-card" href="hardware/pinout-interfaces/"><strong>Pinout and interfaces</strong><span>LD19 USB-UART, MDD3A RP1 PWM, overlay and udev.</span></a>
   <a class="nomad-card" href="hardware/mounts-cad/"><strong>Mounts and CAD</strong><span>Fan-case clearance, scan plane, 0° lidar arrow, glTF preview.</span></a>
   <a class="nomad-card" href="bringup/"><strong>Bring-up</strong><span>Ubuntu 26.04, Lyrical, lidar bench check, motor smoke test.</span></a>

@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "filename": "nomad-power-board-v3.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a3b21",
+      "nomad-power-board-v3"
+    ]
+  ],
+  "text_variables": {},
+  "board": {
+    "design_settings": {
+      "rule_severities": {
+        "unconnected_items": "warning"
+      },
+      "rules": {
+        "min_copper_edge_clearance": 0.5,
+        "min_hole_clearance": 0.2,
+        "min_hole_to_hole": 0.25
+      }
+    }
+  }
+}
