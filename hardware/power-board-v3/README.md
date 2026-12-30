@@ -8,7 +8,7 @@ Author: FetaCheese420.
 
 ## What this board does
 
-An Anker 737 feeds one on-board USB-C receptacle through a 5 A e-marked cable. CH224A requests 20 V. Both bucks stay off until that 20 V is present. The Pi buck is set to 5.32 V so the Pi still sees a sensible voltage after the eFuse, copper, and a short cable. The Pi rail is delivered at 5 A through a second USB-C receptacle. The motor rail is 6.0 V, current-limited, and feeds an off-board Cytron MDD3A. Pi GPIO17 enables the motor rail. The rail is off when that pin floats or the cable is unplugged.
+An Anker 737 feeds one on-board USB-C receptacle through a 5 A e-marked cable. CH224A requests 20 V. Both bucks stay off until that 20 V is present. The Pi buck is set to 5.12 V so the OVLO trip can stay near 6.0 V. The Pi rail is delivered at 5 A through a second USB-C receptacle. The motor rail is 6.0 V, current-limited, and feeds an off-board Cytron MDD3A. Pi GPIO17 enables the motor rail. The rail is off when that pin floats or the cable is unplugged.
 
 Out of scope: current or voltage sensing, I2C, watchdog, latch, physical E-STOP, camera turret, and any other GPIO.
 
@@ -17,12 +17,12 @@ Out of scope: current or voltage sensing, I2C, watchdog, latch, physical E-STOP,
 | ID | Requirement | How it is met |
 | --- | --- | --- |
 | 1 | USB-C input from Anker 737, request 20 V, bucks off until then | J1 USB4105-GF-A. CH224A CFG1 tied to GND and CFG2/CFG3 left open, which is the 20 V setting `0 1 1`. Q1 and Q6 stay off until CH224A PG is low. TPS56637 and LMR33630 UVLO dividers start near 17 V to 18 V, so a 5 V attach and a 15 V fallback cannot start either buck. |
-| 2 | Pi rail about 5.1 V, 5 A, on-board USB-C | U2 TPS56637 set to 5.32 V. U4 TPS259470 passes the rail to J2. The higher setpoint covers the drop in U4, the copper budget, and a short cable. J2 CC1 and CC2 each have a 10 kΩ Rp to +5V1_PI, which advertises 3 A only. The Pi needs `PSU_MAX_CURRENT=5000` and a short 5 A e-marked cable from J2 to the Pi. |
+| 2 | Pi rail about 5.1 V, 5 A, on-board USB-C | U2 TPS56637 set to 5.12 V. U4 TPS259470 passes the rail to J2. J2 CC1 and CC2 each have a 10 kΩ Rp to +5V1_PI, which advertises 3 A only. The Pi needs `PSU_MAX_CURRENT=5000` and a short 5 A e-marked cable from J2 to the Pi. |
 | 3 | Motor rail 6 V, 3 A, current-limited, stall must not collapse the Pi rail or trip the input | U3 LMR33630. High-side peak current limit is 3.85 A min, 4.5 A typ, 5.05 A max. Low-side valley limit is 2.9 A min, 3.5 A typ, 4.1 A max. Overload is cycle-by-cycle current limit. Hiccup starts only if FB falls below about 0.4 V. A dual stall can stay in sustained current limit with the 6 V rail sagging. Firmware caps motor duty at 50%. The Pi rail stays up because the motor buck has its own current limit. |
 | 4 | GPIO17 enables the motor rail, default off, the board does not put more than 3.3 V on the GPIO, ground on the same connector | J4 pin 1 is GPIO17, pin 2 is GND. R33 holds Q5 off when the pin floats, and Q4 then holds EN_MOT low. R32 is 1 kΩ in series between GPIO17 and the Q5 base. The board does not source a voltage onto GPIO17. There is no GPIO clamp. |
-| 5 | Input fuse, and Pi-rail overvoltage protection | F1 is a 5 A, 125 V DC fuse ahead of the TVS. U4 disconnects +5V1_PI when +5V1_PRE rises through about 6.06 V to 6.26 V. D4 SMAJ6.5A clamps the LC ring on +5V1_PRE. A sustained high-side short can exceed the D4 rating before F1 opens. |
+| 5 | Input fuse, and Pi-rail overvoltage protection | F1 is a 5 A, 125 V DC fuse ahead of the TVS. U4 disconnects +5V1_PI when +5V1_PRE rises through about 5.81 V to 6.03 V. D4 SMCJ6.5A clamps the LC ring on +5V1_PRE. A stiff sustained high-side short can exceed the D4 pulse current before F1 opens. |
 | 6 | A few status LEDs | D10, D11, and D12 are KT-0603R red LEDs. D10 lights when CH224A PG is low. D11 lights when the Pi rail is up. D12 lights when the motor rail is up. |
-| 7 | Under EUR 50 in components | `bom.csv` totals 17.35 USD, about 16.27 EUR, for 83 parts at the 2026-12-30 small-quantity prices. PCB and shipping are excluded. |
+| 7 | Under EUR 50 in components | `bom.csv` totals 17.56 USD, about 16.47 EUR, for 83 parts at the 2026-12-30 small-quantity prices. PCB and shipping are excluded. |
 | 8 | Board at most 85 × 56 mm | Outline is 80 × 52 mm. The PCB is 4 layers, 1.6 mm. |
 
 ## Power flow
@@ -34,7 +34,7 @@ flowchart LR
   f1 --> tvs["D1 TVS2200DRVR"]
   tvs --> pd["U1 CH224A 20 V"]
   pd --> sw["Q1 and Q6 back-to-back load switch, gated by PD_PG"]
-  sw --> piBuck["U2 TPS56637 5.32 V"]
+  sw --> piBuck["U2 TPS56637 5.12 V"]
   sw --> motBuck["U3 LMR33630 6.0 V"]
   piBuck --> efuse["U4 TPS259470 OVLO"]
   efuse --> j2["J2 Pi USB-C"]
@@ -48,7 +48,7 @@ J1 VBUS goes to F1, then VIN_PD. D1 is the genuine TI TVS2200DRVR, LCSC C523793.
 
 The clamp is below the CH224A VBUS/CC absolute maximum of 32 V and the DMP4015SSS 40 V rating. Margin from 28.35 V to 40 V is 11.65 V. The combined case of a TVS surge and a buck high-side short is outside this review. The clamp is above the TPS259470 28 V absolute maximum, which is why U4 is on the Pi rail and not on VBUS.
 
-At 88% efficiency, continuous input current is about 2.53 A for 5.32 V at 5 A plus 6.0 V at 3 A. F1 is 5 A, and 75% derating leaves 3.75 A, above that figure. The fuse is ahead of the TVS, so a shorted TVS opens the fuse.
+At 88% efficiency, continuous input current is about 2.48 A for 5.12 V at 5 A plus 6.0 V at 3 A. F1 is 5 A, and 75% derating leaves 3.75 A, above that figure. The fuse is ahead of the TVS, so a shorted TVS opens the fuse.
 
 CH224A pin 1 VHV and pin 8 VBUS are both on VIN_PD. C1 is 1 µF from VIN_PD to GND. DP and DM are left open because their absolute maximum is 3.8 V. PG is open-drain and active low. R2 pulls PG up to the local 3.3 V rail.
 
@@ -68,33 +68,50 @@ CH224A falls back to the next lower voltage when 20 V is unavailable. A secondar
 
 ## Pi rail
 
-U2 feedback is R20 75.0 kΩ 0.1% and R21 9.53 kΩ 0.1%. With the TPS56637 0.6 V reference, VOUT = 0.6 × (1 + 75.0/9.53) = 5.322 V. Over the −40 °C to 150 °C reference range 0.591 V to 0.609 V and the 0.1% resistors, the rail is about 5.233 V to 5.411 V. MODE is left open, which selects forced PWM. The Pi is not a regenerative load, and U4 blocks reverse current from the Pi, so FCCM is acceptable.
+U2 feedback is R20 76.8 kΩ 0.1% and R21 10.2 kΩ 0.1%. With the TPS56637 0.6 V reference, VOUT = 0.6 × (1 + 76.8/10.2) = 5.118 V. Over the −40 °C to 150 °C reference range 0.591 V to 0.609 V and the 0.1% resistors, the rail is about 5.032 V to 5.204 V. MODE is left open, which selects forced PWM. The Pi is not a regenerative load, and U4 blocks reverse current from the Pi, so FCCM is acceptable.
 
-1% resistors are not enough for this window. With 1% parts the same divider is wider, and the U4 enable divider cannot both guarantee turn-on at the lowest rail and keep EN at or below 5.0 V when +5V1_PRE is 21 V. The feedback, OVLO, and EN dividers therefore stay at 0.1%.
+1% resistors are not enough for this window. With 1% parts the rail window and the OVLO window both widen, and the recovery margin and the 6.05 V trip limit no longer both hold. The feedback, OVLO, and EN dividers therefore stay at 0.1%.
 
-Voltage under a 5 A load, using the TPS259470 maximum RON of 45 mΩ. That maximum is specified at 3 A from −40 °C to 125 °C. The datasheet does not give a 5 A maximum, so 45 mΩ is used as the budget figure. Drop in U4 is 0.225 V. The routing budget for copper and contacts from U2 to J2 is 15 mΩ, which is 0.075 V at 5 A. From the 5.233 V rail minimum, J2 is then about 4.93 V. A short cable budget of 40 mΩ adds 0.20 V, so the Pi inlet is about 4.73 V. The Pi 5 undervoltage warning is near 4.63 V. These drops are a budget, not a measurement. Measure J2 and the Pi inlet at 5 A.
+Drop budget, using the same 15 mΩ copper budget and 40 mΩ short-cable budget as before. Typical cases use the 5.118 V setpoint and the TPS259470 typical RON of 28.2 mΩ, specified at 12 V, 3 A, and 25 °C. Worst cases use the 5.032 V rail minimum and the 45 mΩ maximum, specified at 3 A from −40 °C to 125 °C. The datasheet does not give a 5 A maximum, so 45 mΩ is the worst-case figure at 5 A as well. These drops are a budget, not a measurement.
 
-No-load rail maximum is 5.411 V, under the USB 5.5 V limit for a 5 V rail. The rail stays at 5.322 V. Lowering it to 5.10 V would put the loaded Pi inlet near the 4.63 V undervoltage warning after the eFuse, copper, and cable drops.
+| Case | U4 drop | Copper drop | J2 | Cable drop | Pi inlet |
+| --- | --- | --- | --- | --- | --- |
+| Typical, 5 A | 0.141 V | 0.075 V | 4.90 V | 0.200 V | 4.70 V |
+| Worst case, 5 A | 0.225 V | 0.075 V | 4.73 V | 0.200 V | 4.53 V |
+| Typical, 3 A | 0.085 V | 0.045 V | 4.99 V | 0.120 V | 4.87 V |
+| Worst case, 3 A | 0.135 V | 0.045 V | 4.85 V | 0.120 V | 4.73 V |
+| Typical, 2 A | 0.056 V | 0.030 V | 5.03 V | 0.080 V | 4.95 V |
+| Worst case, 2 A | 0.090 V | 0.030 V | 4.91 V | 0.080 V | 4.83 V |
 
-OVLO rising threshold is 1.183 V to 1.223 V. OVLO falling threshold is 1.076 V to 1.116 V. R43 41.2 kΩ 0.1% and R44 10.0 kΩ 0.1% recover at about 5.509 V to 5.714 V and trip at about 6.057 V to 6.262 V. Recovery stays 0.098 V above the 5.411 V rail maximum, so a transient trip releases when the rail returns. A 300 mV load-release overshoot on the rail maximum stays below the trip minimum. The fault trip sits above 6.0 V. The Pi 5 datasheet does not publish an absolute-maximum VIN. The Pi 4 datasheet lists 6.0 V. U4 opens on that trip, and D4 clamps the rail if the fault continues to rise.
+The Pi 5 undervoltage warning is near 4.63 V. The worst-case 5 A inlet is about 4.53 V, below that warning. Typical 5 A and both 2 A and 3 A cases stay above it. Measure J2 and the Pi inlet at 2 A, 3 A, and 5 A.
+
+No-load rail maximum is 5.204 V, under the USB 5.5 V limit for a 5 V rail. A 5.15 V to 5.20 V setpoint was checked and not used. With the TPS259470 OVLO spread and 0.1% resistors, that rail maximum needs a recovery voltage near 5.38 V, and the same divider then trips near 6.13 V, above the 6.05 V limit.
+
+OVLO rising threshold is 1.183 V to 1.223 V. OVLO falling threshold is 1.076 V to 1.116 V. R43 39.2 kΩ 0.1% and R44 10.0 kΩ 0.1% recover at about 5.286 V to 5.500 V and trip at about 5.811 V to 6.027 V. Typical recovery is 5.363 V and typical trip is 5.904 V. Worst-case recovery stays 0.082 V above the 5.204 V rail maximum, so a transient trip releases when the rail returns. Trip minimum stays 0.608 V above the rail maximum. The worst-case trip is 6.027 V. The Pi 5 datasheet does not publish an absolute-maximum VIN. The Pi 4 datasheet lists 6.0 V. U4 opens on that trip, and D4 clamps the rail if the fault continues to rise.
 
 R24 20.0 kΩ and C17 100 pF are the TPS56637 Table 4 feedforward network, in series from +5V1_PRE to FB_5V. R8 is already the Q2 base pull-down, so the feedforward resistor is R24.
 
 U2 UVLO is R22 133 kΩ and R23 10.0 kΩ, both 1%. EN rising is 1.18 V typical and 1.26 V maximum. The rising minimum is not specified in the TPS56637 table. Nominal start is about 16.9 V to 18.0 V. At 19.0 V, worst-case EN with 1% resistors is about 1.30 V, above 1.26 V. At 15.75 V, worst-case EN is about 1.12 V, below the typical rising threshold. A unit whose rising threshold is below 1.12 V could still start. That residual is unverified.
 
-L1 is IHLP3232DZER3R3M01, 3.3 µH. Output capacitors are three GRM32ER71E226KE15L, 22 µF 25 V 1210. The TPS56637 datasheet says two of these capacitors give 31.08 µF effective at 5 V DC bias. Three therefore give about 46.6 µF at 5 V, inside the Table 4 range of 20 µF to 100 µF effective. At 5.32 V the effective value is a little lower and still above 20 µF. The Murata curve itself was not exported. Confirm Cout on the bench if the loop looks under-damped.
+L1 is IHLP3232DZER3R3M01, 3.3 µH. Output capacitors are three GRM32ER71E226KE15L, 22 µF 25 V 1210. The TPS56637 datasheet says two of these capacitors give 31.08 µF effective at 5 V DC bias. Three therefore give about 46.6 µF at 5 V, inside the Table 4 range of 20 µF to 100 µF effective. At 5.12 V the effective value is a little lower than at 5 V and still above 20 µF. The Murata curve itself was not exported. Confirm Cout on the bench if the loop looks under-damped.
 
-U4 is TPS259470A, the OVLO disconnect version. It is not the TPS259472 clamp version. EN/UVLO recommended maximum is 5.0 V. Absolute maximum is 6.5 V. R41 32.4 kΩ 0.1% and R42 10.0 kΩ 0.1% put EN at or below 4.960 V when +5V1_PRE is 21 V. The same divider reaches the 1.223 V rising maximum at 5.193 V on +5V1_PRE, 40 mV below the 5.233 V rail minimum. A lower UVLO would raise EN at 21 V above the 5.0 V recommended maximum, so the divider was not lowered. OVLO at the 5.411 V rail maximum is about 1.06 V, inside the 0.5 V to 1.5 V recommended range. OVLO at 21 V is about 4.1 V, under the 6.5 V absolute maximum.
+U4 is TPS259470A, the OVLO disconnect version. It is not the TPS259472 clamp version. EN/UVLO recommended maximum is 5.0 V. Absolute maximum is 6.5 V. The 5.0 V recommended limit applies in normal operation. R41 29.4 kΩ 0.1% and R42 10.0 kΩ 0.1% reach the 1.223 V rising maximum at 4.826 V on +5V1_PRE, 0.206 V below the 5.032 V rail minimum. At the 5.204 V rail maximum, EN is about 1.32 V, inside the 5.0 V recommended maximum. During a fault with 21 V on +5V1_PRE, EN is at most 5.338 V, above the 5.0 V recommended maximum and 1.16 V below the 6.5 V absolute maximum. OVLO at the 5.204 V rail maximum is about 1.06 V, inside the 0.5 V to 1.5 V recommended range. OVLO at 21 V is about 4.27 V, under the 6.5 V absolute maximum.
 
 D5 B340A-13-F, LCSC C85098, anode to GND and cathode to +5V1_PI, sits at U4 OUT. The TPS259470 datasheet asks for that Schottky so a cable short does not pull OUT below −0.3 V, or below −0.8 V for a pulse under 1 µs. B340A VF is 0.50 V maximum at 3 A. The typical curve is already above 0.3 V below 1 A, and near 0.8 V at 20 A. The fast-trip peak can reach 22.2 A, so the negative pulse can sit near the −0.8 V pulse rating. The diode limits the excursion. It does not prove the pin stays inside −0.3 V.
 
 R40 549 Ω sets the current limit. The datasheet ILIM range for that resistor is 5.40 A to 6.60 A. That range is kept so the Pi can draw 5 A. The top of the range is above the J2 5 A contact rating and above the U4 5.5 A recommended continuous current. At 5 A and 45 mΩ, dissipation is about 1.13 W. The 41.7 °C/W figure is a 4-layer number. DVDT is C40 3.3 nF. ITIMER is C43 2.2 nF. AUXOFF and FLT are left open.
 
-A TPS56637 high-side short pulls +5V1_PRE toward VIN_20. U4 opens after OVLO. The datasheet gives 1.2 µs typical and no maximum. After U4 opens, L1 and C13–C15 ring. ngspice started from 5.32 V and 5 A, closed the short at 1 µs, opened U4 1.2 µs after +5V1_PRE crossed 6.06 V, and used 15 µF effective for the three 22 µF capacitors at high bias. L1 was 3.3 µH with 17.7 mΩ. With no TVS, +5V1_PRE peaked at 34.5 V from a 20 V source and 36.3 V from a 21 V source. Those peaks exceed the U4 IN absolute maximum of 28 V, the EN and OVLO absolute maximum of 6.5 V, and the 25 V capacitor rating. With the same 46.6 µF figure used at 5 V, the 21 V case still peaked at 34.1 V.
+A TPS56637 high-side short pulls +5V1_PRE toward VIN_20. U4 opens after OVLO. The datasheet gives 1.2 µs typical and no maximum. After U4 opens, L1 and C13–C15 ring. ngspice started from 5.118 V and 5 A, closed the short at 1 µs, opened U4 1.2 µs after +5V1_PRE crossed the 6.027 V worst-case trip, and used 15 µF effective for the three 22 µF capacitors at high bias. L1 was 3.3 µH with 17.7 mΩ. The stiff source holds VIN_20 at 20 V or 21 V. The realistic source is a cable-fed PD supply: 50 mΩ cable, 30 mΩ for the Q1 and Q6 pair, a 5 A current limit, and the installed 40.2 µF on VIN_20. DC-bias derating of those capacitors is not modeled.
 
-D4 SMAJ6.5A, LCSC C1972928, cathode on +5V1_PRE and anode to GND. VRWM is 6.5 V, so D4 stays off at the normal rail and at the OVLO trip. Breakdown starts at 7.22 V. The Littelfuse clamp is 11.2 V at 35.7 A. The LCSC parameter block for this listing shows 7 V and 12 V, which are SMAJ7.0A numbers, and was not used. In the same ngspice model, with a 7.6 V knee and a 0.10 Ω slope, +5V1_PRE was 11.0 V at 12 µs from a 20 V source and 11.2 V at 12 µs from a 21 V source. TVS current at those instants was 34 A and 36 A. The rail did not stop there. By 15 µs the 20 V case was 11.7 V and 41 A, and the 21 V case was 12.0 V and 44 A, already above the 35.7 A pulse current. EN and OVLO stay under 6.5 V in this model, U4 IN stays under 28 V, and C13–C15 stay under 25 V. Before U4 opens, the load side reached about 6.50 V for a few microseconds.
+With no TVS and the stiff source, +5V1_PRE peaked at 34.40 V from 20 V and 36.26 V from 21 V. Those peaks exceed the U4 IN absolute maximum of 28 V, the EN and OVLO absolute maximum of 6.5 V, and the 25 V capacitor rating. With no TVS and the realistic source, the peaks were 27.60 V and 28.98 V. The 21 V realistic peak is still above 28 V, and EN still exceeds 6.5 V.
 
-That clamp is a pulse result. A stiff source keeps driving current through the shorted buck and D4. At 80 µs the same model was still above 16 V and 87 A, past the SMAJ pulse rating. F1 melting I²t is 5.566 A²s, so a high fault current opens the fuse quickly, and the TVS can still see a pulse above its rating. If the source limits near 5 A, F1 must carry that current and may not open, while D4 dissipates continuously. A sustained high-side short can exceed the TVS rating before F1 opens. D4 limits the first ring. It is not a continuous clamp. What this does not cover: a short inside U4 itself, and a fault that holds U4 on.
+D4 is Littelfuse SMCJ6.5A, LCSC C3720645, DO-214AB, cathode on +5V1_PRE and anode to GND. LCSC stock was 453 on 2026-12-30. The listing gives VRWM 6.5 V, breakdown 7.22 V, clamp 11.2 V, IPP 134 A, and 1500 W at 10/1000 µs. The Littelfuse SMCJ table gives VBR 7.22 V to 7.98 V at 10 mA, VC 11.2 V, and IPP 134.0 A. VRWM is 6.5 V, so D4 stays off at the normal rail and at the OVLO trip. The ngspice model uses a 7.6 V knee and a slope that reaches 11.2 V at 134 A. It is not a vendor SPICE deck.
+
+With that model and the stiff source, +5V1_PRE was 8.74 V and 42.5 A at 12 µs from 20 V, and 8.82 V and 45.4 A at 12 µs from 21 V. At 15 µs the same cases were 8.97 V and 51.2 A, and 9.07 V and 54.7 A. Those currents are inside the 134 A pulse rating. The rail did not stop there. TVS current crossed 134 A at 59 µs from 20 V and at 52 µs from 21 V. At 80 µs the stiff model was 11.73 V and 154 A, and 12.06 V and 166 A. EN and OVLO stay under 6.5 V in the stiff TVS model, and the load side reached about 6.38 V for a few microseconds before U4 opened.
+
+With the realistic source and D4, +5V1_PRE peaked at 8.70 V and 40.9 A from 20 V, and 8.78 V and 43.8 A from 21 V. VIN_20 fell to −0.65 V and −1.35 V. After that collapse, +5V1_PRE rang to −1.79 V and −2.47 V. The model has no low-side body diode on SW. U2 VIN absolute minimum is −0.3 V, so the VIN_20 dip is outside that rating in this model. EN and OVLO absolute minimum is −0.3 V, and the negative PRE ring pulls those pins below −0.3 V through the dividers. By 80 µs the realistic rail was about 7.55 V and TVS current was near zero. A 5 A source limit means F1 may not open.
+
+D4 limits the first ring. It is not a continuous clamp for a stiff sustained short. What this does not cover: a short inside U4 itself, and a fault that holds U4 on.
 
 J2 plugs into the Pi 5 USB-C power inlet. Use a short 5 A e-marked cable. Power the Pi only through J2. Do not connect a second supply to that same inlet, and do not feed the Pi from the GPIO header, while J2 is connected.
 
@@ -145,17 +162,17 @@ J1 D+/D−/SBU and J2 D+/D−/SBU are not connected.
 
 1. With the board unpowered, check F1, D2 and D4 cathode bands, D5 and D6 polarity, and the Q1 and Q6 pin-1 markings against the silk.
 2. Power J1 from a current-limited 5 V supply. VIN_PD should be about 5 V. VIN_20, +5V1_PI, and +6V should stay near 0 V. D10 should be off. Measure 3V3_PD and the PG pin.
-3. Connect the Anker 737 and the 5 A cable. After negotiation, VIN_20 should be about 20 V and D10 should light. Scope VIN_PD and VIN_20 during the 5 V to 20 V ramp and confirm Q1 and Q6 stay off until PG is low. +5V1_PRE should be about 5.32 V. +5V1_PI should be a little lower. D11 should light. +6V should stay off while J4 is open.
+3. Connect the Anker 737 and the 5 A cable. After negotiation, VIN_20 should be about 20 V and D10 should light. Scope VIN_PD and VIN_20 during the 5 V to 20 V ramp and confirm Q1 and Q6 stay off until PG is low. +5V1_PRE should be about 5.12 V. +5V1_PI should be a little lower. D11 should light. +6V should stay off while J4 is open.
 4. If a 15 V fallback supply is available, confirm both bucks stay off.
 5. Set `PSU_MAX_CURRENT=5000` before expecting 5 A from the Pi. Use a short 5 A e-marked cable from J2 to the Pi.
-6. At 5 A, measure +5V1_PRE, J2, and the Pi inlet. Confirm the copper drop is inside the 15 mΩ budget.
+6. At 2 A, 3 A, and 5 A, measure +5V1_PRE, J2, and the Pi inlet. Confirm the copper drop is inside the 15 mΩ budget.
 7. Set J4 pin 1 to 3.3 V. +6V should rise to about 6.0 V and D12 should light. Remove the 3.3 V. +6V should fall. Confirm GPIO17 stays at or below 3.3 V.
 8. With the motor rail on, stall one motor and confirm the Pi rail stays up. A dual stall should enter sustained current limit. The input fuse should not open. Record whether the motor rail hiccups or holds a sagged voltage.
 9. Brake and reverse at low speed. Scope +6V and confirm the peak stays under 16 V.
 10. After a 5 A soak, measure case or board temperature at U2, U3, and U4.
 11. Power the Pi only through J2. Leave the Pi USB-C inlet free of any second supply while J2 is connected.
 
-Do not inject a bench supply into +5V1_PRE while J1 is unpowered. That voltage back-feeds U2 and, through the load switch, can reach J1. OVLO is checked from the normal input, with the Pi disconnected, by watching +5V1_PRE and J2 if a fault is ever forced on a current-limited supply. That fault test is optional and is not a bring-up step.
+Do not inject a bench supply into +5V1_PRE while J1 is unpowered. That voltage back-feeds U2 and, through the load switch, can reach J1.
 
 ## Known limitations
 
@@ -169,7 +186,7 @@ Do not inject a bench supply into +5V1_PRE while J1 is unpowered. That voltage b
 - CH224A PG sink current is not stated in the extracted datasheet. D10 is a KT-0603R with R60 at 680 Ω, about 1.0 mA to 2.2 mA if PG can sink that current.
 - A Schottky on +6V does not keep LMR33630 SW within VIN+0.3 V during regen with VIN_20 low.
 - After PG releases, the load switch stays enhanced for about 17 ms in the ngspice model. Back-feed is blocked after that turn-off, not at the instant PG changes.
-- A sustained U2 high-side short can exceed the D4 pulse rating before F1 opens.
+- A stiff sustained U2 high-side short can exceed the D4 pulse current before F1 opens. With the cable-fed 5 A source, the first ring stays inside the D4 pulse current, and VIN_20 and +5V1_PRE ring below the U2 and U4 pin minimums in the model.
 - Whether CH224A asserts PG on a 15 V fallback is not confirmed in the datasheet. UVLO is set so 15.75 V cannot start the bucks if the rising threshold is at or above the typical value.
 - The TPS56637 datasheet gives 31.08 µF effective for two of the chosen capacitors at 5 V. The Murata DC-bias curve was not exported.
 - 4-layer thermals still need a soak test. The datasheet RθJA figures are comparison values.
@@ -181,7 +198,7 @@ Do not inject a bench supply into +5V1_PRE while J1 is unpowered. That voltage b
 
 ## Layout notes
 
-Connectors are on the edges: J1 left, J2 right, J3 on the top edge with the wire openings outward, J4 on the right. J1 and J2 mating faces sit on the board edges. `scripts/check_usb_c_orientation.py` checks that. Each buck has its input capacitors and boot capacitor beside the IC. Put D2 near J3. Put D4 and D5 next to U4. Put D1 at the input, after F1. Put C2 and C4 next to Q1 and Q6. Q6 is placed clear of the other courtyards; keep the common source and the shared gate short when routing. Route the Pi 5 A path and the motor path on wide copper, and keep that path inside the 15 mΩ budget. Use In1 and In2 as ground planes. The owner does the routing in KiCad 10.0.9. The board is 4 layers, 1.6 mm, with the JLCPCB JLC04161H-7628 stack: 1 oz outer copper, 0.5 oz inner copper. U4 uses the TI RPW0010A land pattern from drawing 4225183/A. No KiCad library footprint uses that package name.
+Connectors are on the edges: J1 left, J2 right, J3 on the top edge with the wire openings outward, J4 on the right. J1 and J2 mating faces sit on the board edges. `scripts/check_usb_c_orientation.py` checks that. U3 has its input capacitors and boot capacitor beside the IC. U2 boot capacitor C16 stays beside U2. U2 input capacitors C10, C11, and C12 sit below Q6 on VIN_20. Put D2 near J3. D4 and D5 sit below U4. D1 sits at the input, after F1. Q6 sits directly below Q1, and C2 and C4 stay beside that pair. C10, C11, and C12 moved down to clear Q6 and remain on VIN_20. Keep the common source and the shared gate short when routing. Route the Pi 5 A path and the motor path on wide copper, and keep that path inside the 15 mΩ budget. Use In1 and In2 as ground planes. The owner does the routing in KiCad 10.0.9. The board is 4 layers, 1.6 mm, with the JLCPCB JLC04161H-7628 stack: 1 oz outer copper, 0.5 oz inner copper. U4 uses the TI RPW0010A land pattern from drawing 4225183/A. No KiCad library footprint uses that package name.
 
 ## Checks
 

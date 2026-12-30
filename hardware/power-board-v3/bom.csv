@@ -27,7 +27,7 @@ C43,1,2.2nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,202
 D1,1,TVS2200DRVR,TVS2200DRVR,C523793,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,1.8880,1.8880,JLCPCB 1-9; JLC stock 379; LCSC stock 0,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tvs2200.pdf
 D2,1,SMAJ6.5A,SMAJ6.5A,C1972928,Diode_SMD:D_SMA,0.1441,0.1441,LCSC 10+; MOQ 10; 1790 in stock; listing parameter block shows SMAJ7.0A numbers,2026-12-30,no,https://www.littelfuse.com/products/tvs-diodes/surface-mount/smaj
 D3,1,BZX84C3V3,"BZX84-C3V3,235",C550950,Package_TO_SOT_SMD:SOT-23,0.0179,0.0179,LCSC 20+ image page; MOQ 20; 148280 in stock,2026-12-30,no,https://assets.nexperia.com/documents/data-sheet/BZX84_SER.pdf
-D4,1,SMAJ6.5A,SMAJ6.5A,C1972928,Diode_SMD:D_SMA,0.1441,0.1441,LCSC 10+; MOQ 10; 1790 in stock; listing parameter block shows SMAJ7.0A numbers,2026-12-30,no,https://www.littelfuse.com/products/tvs-diodes/surface-mount/smaj
+D4,1,SMCJ6.5A,SMCJ6.5A,C3720645,Diode_SMD:D_SMC,0.4006,0.4006,LCSC 10+; MOQ 1; 453 in stock; Littelfuse VRWM 6.5 V, VC 11.2 V, IPP 134 A, 1500 W,2026-12-30,no,https://www.lcsc.com/product-detail/C3720645.html
 D5,1,B340A-13-F,B340A-13-F,C85098,Diode_SMD:D_SMA,0.0710,0.0710,LCSC 10+; MOQ 10; 46350 in stock,2026-12-30,no,https://www.diodes.com/datasheet/download/B340A.pdf
 D6,1,B340A-13-F,B340A-13-F,C85098,Diode_SMD:D_SMA,0.0710,0.0710,LCSC 10+; MOQ 10; 46350 in stock,2026-12-30,no,https://www.diodes.com/datasheet/download/B340A.pdf
 D10,1,KT-0603R,KT-0603R,C2286,LED_SMD:LED_0603_1608Metric,0.0078,0.0078,LCSC 100+; MOQ 100; about 6.05 million in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C2286.html
@@ -55,8 +55,8 @@ R6,1,33.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% r
 R7,1,47.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R8,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R9,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
-R20,1,75.0k 0.1%,AT0603BRD0775KL,C855956,Resistor_SMD:R_0603_1608Metric,0.0785,0.0785,LCSC 10+ image page; MOQ 10; 2970 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C855956.html
-R21,1,9.53k 0.1%,RT0603BRD079K53L,C705800,Resistor_SMD:R_0603_1608Metric,0.0392,0.0392,LCSC 10+; MOQ 10; 2310 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C705800.html
+R20,1,76.8k 0.1%,RT0603BRE0776K8L,C705879,Resistor_SMD:R_0603_1608Metric,0.0224,0.0224,LCSC 50+; MOQ 50; 1800 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C705879.html
+R21,1,10.2k 0.1%,RT0603BRD0710K2L,C515735,Resistor_SMD:R_0603_1608Metric,0.0304,0.0304,LCSC 20+; MOQ 20; 12060 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C515735.html
 R22,1,133k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R23,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R24,1,20.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
@@ -69,9 +69,9 @@ R35,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% 
 R37,1,47.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R38,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R40,1,549 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
-R41,1,32.4k 0.1%,ARG03BTC3242,C2683031,Resistor_SMD:R_0603_1608Metric,0.0259,0.0259,LCSC 20+; MOQ 20; 15320 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C2683031.html
+R41,1,29.4k 0.1%,RT0603BRD0729K4L,C861288,Resistor_SMD:R_0603_1608Metric,0.0310,0.0310,LCSC 20+; MOQ 20; 3200 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C861288.html
 R42,1,10.0k 0.1%,PTFR0603B10K0N9,C394535,Resistor_SMD:R_0603_1608Metric,0.1569,0.1569,LCSC 5+; MOQ 5; 178575 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C394535.html
-R43,1,41.2k 0.1%,ARG03BTC4122,C2684548,Resistor_SMD:R_0603_1608Metric,0.0249,0.0249,LCSC 20+; MOQ 20; 4240 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C2684548.html
+R43,1,39.2k 0.1%,RT0603BRD0739K2L,C861369,Resistor_SMD:R_0603_1608Metric,0.0404,0.0404,LCSC 20+; MOQ 20; 13400 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C861369.html
 R44,1,10.0k 0.1%,PTFR0603B10K0N9,C394535,Resistor_SMD:R_0603_1608Metric,0.1569,0.1569,LCSC 5+ image page; MOQ 5; 178635 in stock,2026-12-30,no,https://www.lcsc.com/product-detail/C394535.html
 R50,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
 R51,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-30,yes,
@@ -82,4 +82,4 @@ U1,1,CH224A,CH224A,C42459160,Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm,0
 U2,1,TPS56637RPAR,TPS56637RPAR,C841386,nomad_v3:Texas_RPA0010A,2.3531,2.3531,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tps56637.pdf
 U3,1,LMR33630ADDAR,LMR33630ADDAR,C841384,Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias,0.6149,0.6149,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/lmr33630.pdf
 U4,1,TPS259470ARPWR,TPS259470ARPWR,C3662799,nomad_v3:Texas_RPW0010A,1.3855,1.3855,LCSC 1+ image page,2026-12-30,no,https://www.ti.com/lit/ds/symlink/tps25947.pdf
-TOTAL,83,,,,,,17.3506,USD sum of extended prices. EUR at 0.9379 EUR/USD from ECB 2026-12-29 rate 1.0662 USD per EUR = 16.27 EUR,2026-12-30,partial,
+TOTAL,83,,,,,,17.5628,USD sum of extended prices. EUR at 0.9379 EUR/USD from ECB 2026-12-29 rate 1.0662 USD per EUR = 16.47 EUR,2026-12-30,partial,
