@@ -74,11 +74,11 @@ Pi 5 configuration, from the Raspberry Pi documentation for `PSU_MAX_CURRENT`: t
 
 U3 feedback is R30 100 kΩ and R31 20.0 kΩ. LMR33630 VFB is 0.985 V to 1.015 V, 1.000 V typical. Nominal VOUT = 1.000 × (1 + 100/20.0) = 6.00 V. The FB tolerance alone moves that to about 5.91 V to 6.09 V, before resistor tolerance. RFBT is the datasheet recommended 100 kΩ.
 
-L2 is IHLP3232DZER6R8M01, 6.8 µH, 5.7 A heating current, 15.2 A saturation. LCSC C2051933 was out of stock on 2026-12-30. DigiKey listed stock. Output capacitors are four of the same 22 µF 1210 parts. D2 SMAJ6.5A cathode is on +6V, anode to GND, next to J3. Its 11.2 V clamp is below the MDD3A 16 V absolute maximum. The LMR33630 light-load mode is the default diode-emulation behavior, so the buck does not sink reverse current back into VIN_20 the way a forced-PWM buck can.
+L2 is IHLP3232DZER6R8M01, 6.8 µH, 5.7 A heating current, 15.2 A saturation. LCSC C2051933 was out of stock on 2026-12-30. DigiKey listed stock. Output capacitors are four of the same 22 µF 1210 parts. D2 SMAJ6.5A cathode is on +6V, anode to GND, next to J3. Its 11.2 V clamp is below the MDD3A 16 V absolute maximum. The LMR33630 light-load mode is the default diode-emulation behavior, so the buck does not sink reverse current back into VIN_20 as a forced-PWM buck can.
 
 Motor UVLO uses the LMR33630 precision enable. R34 120 kΩ and R35 10.0 kΩ divide VIN_20 onto EN_MOT. EN rising is 1.20 V to 1.26 V, so the buck starts between about 15.6 V and 16.4 V. At 12 V, EN is about 0.92 V and the buck stays off. At 20 V, EN is about 1.54 V. At 28 V, EN is about 2.15 V, inside the EN absolute maximum of VIN+0.3 V.
 
-GPIO17 does not drive EN directly. R33 holds Q5 off when GPIO17 floats or is low. Q5 off lets R37 turn Q4 on, and Q4 holds EN_MOT low. GPIO17 high turns Q5 on, Q5 turns Q4 off, and EN_MOT follows the UVLO divider. The rail therefore stays off until both VIN_20 is near 16 V and GPIO17 is high.
+EN is not driven directly by GPIO17. R33 holds Q5 off when GPIO17 floats or is low. Q5 off lets R37 turn Q4 on, and Q4 holds EN_MOT low. GPIO17 high turns Q5 on, Q5 turns Q4 off, and EN_MOT follows the UVLO divider. The rail therefore stays off until both VIN_20 is near 16 V and GPIO17 is high.
 
 J3 pin 1 is +6V. J3 pin 2 is GND. Use wire rated for the 4.6 A dual-stall current.
 
@@ -128,7 +128,7 @@ J1 D+/D−/SBU and J2 D+/D−/SBU are not connected.
 
 ## Layout notes
 
-Connectors are on the edges: J1 left, J2 right, J3 and J4 on the remaining edges. Keep each buck input loop tight: input capacitor, IC, and the IC ground. Place D2 at J3. Place D1 at the input, after F1. Route the Pi 5 A path and the motor path on wide copper. The owner does the routing in KiCad 10.0.9.
+Connectors are on the edges: J1 left, J2 right, J3 and J4 on the remaining edges. Keep each buck input loop tight: input capacitor, IC, and the IC ground. Put D2 beside J3. Put D1 at the input, after F1. Route the Pi 5 A path and the motor path on wide copper. The owner does the routing in KiCad 10.0.9.
 
 ## Checks
 
