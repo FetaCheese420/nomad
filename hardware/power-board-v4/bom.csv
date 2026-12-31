@@ -1,0 +1,73 @@
+Ref,Qty,Value,MPN,LCSC,Footprint,UnitPriceUSD,ExtPriceUSD,PriceSource,PriceDate,Estimate,Datasheet
+C1,1,1uF 50V X7R,,,Capacitor_SMD:C_0805_2012Metric,0.0400,0.0400,estimate,2026-12-31,yes,
+C4,1,220nF 50V X7R,CL10B224KB8NNNC,C64705,Capacitor_SMD:C_0603_1608Metric,0.0083,0.0083,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C64705.html
+C10,1,10uF 50V X7R,CL32B106KBJNNNE,C138687,Capacitor_SMD:C_1210_3225Metric,0.1116,0.1116,LCSC Samsung product page,2026-12-31,no,https://www.lcsc.com/product-detail/C138687.html
+C12,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C13,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C14,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C15,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C16,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C17,1,100pF 50V C0G,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C20,1,10uF 50V X7R,CL32B106KBJNNNE,C138687,Capacitor_SMD:C_1210_3225Metric,0.1116,0.1116,LCSC Samsung product page,2026-12-31,no,https://www.lcsc.com/product-detail/C138687.html
+C22,1,220nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0200,0.0200,estimate,2026-12-31,yes,
+C23,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C24,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C25,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C26,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
+C27,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C28,1,1uF 16V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0200,0.0200,estimate,2026-12-31,yes,
+C41,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C51,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+C61,1,100nF 50V X7R,,,Capacitor_SMD:C_0603_1608Metric,0.0150,0.0150,estimate,2026-12-31,yes,
+D1,1,SMAJ22A,SMAJ22A,C148220,Diode_SMD:D_SMA,0.1306,0.1306,LCSC 5+,2026-12-31,no,https://www.lcsc.com/product-detail/C148220.html
+DZ1,1,BZX84C24,BZX84C24,C841152,Package_TO_SOT_SMD:SOT-23,0.0205,0.0205,LCSC LGE 50+,2026-12-31,no,https://www.lcsc.com/product-detail/C841152.html
+D2,1,SMAJ6.5A,SMAJ6.5A,C1972928,Diode_SMD:D_SMA,0.1441,0.1441,LCSC 10+; MOQ 10,2026-12-31,no,https://www.littelfuse.com/products/tvs-diodes/surface-mount/smaj
+D10,1,KT-0603R,KT-0603R,C2286,LED_SMD:LED_0603_1608Metric,0.0078,0.0078,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C2286.html
+D11,1,KT-0603R,KT-0603R,C2286,LED_SMD:LED_0603_1608Metric,0.0078,0.0078,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C2286.html
+D12,1,KT-0603R,KT-0603R,C2286,LED_SMD:LED_0603_1608Metric,0.0078,0.0078,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C2286.html
+F1,1,0451005.MRL 5A,0451005.MRL,C48467,Fuse:Fuse_Littelfuse-NANO2-451_453,0.2104,0.2104,LCSC 5+,2026-12-31,no,https://www.littelfuse.com/products/fuses/surface-mount-fuses/nano-fuses/451-453
+J1,1,USB4105-GF-A,USB4105-GF-A,C3020560,nomad_v4:USB_C_Receptacle_GCT_USB4105_NPTH020,1.1282,1.1282,LCSC 1+,2026-12-31,no,https://gct.co/files/drawings/usb4105.pdf
+J2,1,USB4105-GF-A,USB4105-GF-A,C3020560,nomad_v4:USB_C_Receptacle_GCT_USB4105_NPTH020,1.1282,1.1282,LCSC 1+,2026-12-31,no,https://gct.co/files/drawings/usb4105.pdf
+J3,1,MDD3A 6V,1715721,C480516,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",0.5126,0.5126,LCSC 1+,2026-12-31,no,https://www.phoenixcontact.com/en-pc/products/pcb-terminal-block-mkds-15-2-508-1715721
+J4,1,Pi header,B6B-XH-A(LF)(SN),C144397,Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,0.0926,0.0926,LCSC 5+; MOQ 5,2026-12-31,no,https://www.lcsc.com/product-detail/C144397.html
+L1,1,3.3uH IHLP3232DZER3R3M01,IHLP3232DZER3R3M01,C845057,Inductor_SMD:L_Vishay_IHLP-3232,0.7995,0.7995,LCSC product page,2026-12-31,no,https://www.vishay.com/docs/3416/ihlp3232dz01.pdf
+L2,1,10uH IHLP4040DZER100M5A,IHLP4040DZER100M5A,C511353,Inductor_SMD:L_Vishay_IHLP-4040,0.7437,0.7437,LCSC 1+,2026-12-31,no,https://www.lcsc.com/product-detail/C511353.html
+Q1,1,DMP4015SSS-13,DMP4015SSS-13,C508210,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,1.0737,1.0737,LCSC 1+,2026-12-31,no,https://www.diodes.com/assets/Datasheets/DMP4015SSS.pdf
+Q7,1,MMBT3906,MMBT3906,C2143,Package_TO_SOT_SMD:SOT-23,0.0200,0.0200,"estimate; LCSC listing opened, unit price not confirmed",2026-12-31,yes,https://www.lcsc.com/product-detail/C2143.html
+Q8,1,DMP4015SSS-13,DMP4015SSS-13,C508210,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,1.0737,1.0737,LCSC 1+,2026-12-31,no,https://www.diodes.com/assets/Datasheets/DMP4015SSS.pdf
+Q9,1,MMBT3906,MMBT3906,C2143,Package_TO_SOT_SMD:SOT-23,0.0200,0.0200,"estimate; LCSC listing opened, unit price not confirmed",2026-12-31,yes,https://www.lcsc.com/product-detail/C2143.html
+RS1,1,10mOhm 1% 2W,FMF25FPJR010-LH,C105366,Resistor_SMD:R_2512_6332Metric,0.0568,0.0568,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C105366.html
+RS2,1,2mOhm 1% 2W,RLP25FEER002,C160590,Resistor_SMD:R_2512_6332Metric,0.0597,0.0597,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C160590.html
+RS3,1,5mOhm 1% 2W,LR2512-22R005F4,C108931,Resistor_SMD:R_2512_6332Metric,0.1213,0.1213,LCSC 5+; MOQ 5,2026-12-31,no,https://www.lcsc.com/product-detail/C108931.html
+R6,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R7,1,150k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R20,1,76.8k 0.1%,RT0603BRE0776K8L,C705879,Resistor_SMD:R_0603_1608Metric,0.0224,0.0224,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C705879.html
+R21,1,10.2k 0.1%,RT0603BRD0710K2L,C515735,Resistor_SMD:R_0603_1608Metric,0.0304,0.0304,LCSC 20+; MOQ 20,2026-12-31,no,https://www.lcsc.com/product-detail/C515735.html
+R22,1,133k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R23,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R24,1,20.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R30,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R31,1,20.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R32,1,1.00k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R33,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R50,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R51,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R60,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R61,1,1.00k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R62,1,1.00k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R70,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R71,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R72,1,100k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R73,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R74,1,2.20k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R75,1,12.4k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R76,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+R80,1,10.0k 1%,,,Resistor_SMD:R_0603_1608Metric,0.0100,0.0100,estimate; 0603 1% resistor,2026-12-31,yes,
+U1,1,CH224A,CH224A,C42459160,Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm,0.4456,0.4456,LCSC 1+,2026-12-31,no,https://www.wch-ic.com/downloads/CH224DS1_PDF.html
+U2,1,TPS56637RPAR,TPS56637RPAR,C841386,nomad_v4:Texas_RPA0010A,2.3531,2.3531,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/tps56637.pdf
+U3,1,LMR33630ADDAR,LMR33630ADDAR,C841384,Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias,0.6149,0.6149,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/lmr33630.pdf
+U4,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
+U5,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
+U6,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
+U7,1,TL431AIDBZR,TL431AIDBZR,C23892,Package_TO_SOT_SMD:SOT-23,0.0903,0.0903,LCSC 5+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/tl431.pdf
+TOTAL,71,,,,,,15.4785,USD sum of extended prices. EUR at 0.9379 EUR/USD from the v3 ECB 2026-12-29 rate = 14.52 EUR,2026-12-31,partial,

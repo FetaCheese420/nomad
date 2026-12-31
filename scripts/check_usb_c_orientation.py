@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a v3 USB-C receptacle does not face outward at the board edge.
+"""Fail when a v3 or v4 USB-C receptacle does not face outward at the board edge.
 
 The USB4105 footprint marks the mating face with a Dwgs.User line at local
 y = +3.675 mm. This check transforms that line into board coordinates and
@@ -15,11 +15,12 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PCB = ROOT / 'hardware' / 'power-board-v3' / 'nomad-power-board-v3.kicad_pcb'
 
-# Board outline, mm. Matches the placed v3 PCB.
-LEFT = 20.0
-RIGHT = 100.0
+# Board outline, mm. Each placed board keeps its own left and right edges.
+BOARDS = (
+    (ROOT / 'hardware' / 'power-board-v3' / 'nomad-power-board-v3.kicad_pcb', 20.0, 100.0),
+    (ROOT / 'hardware' / 'power-board-v4' / 'nomad-power-board-v4.kicad_pcb', 20.0, 92.0),
+)
 EDGE_TOL = 0.15
 MATING_Y = 3.675
 
@@ -89,25 +90,33 @@ def pad_x(block: str, number: str) -> float:
     raise SystemExit(f'pad {number} missing')
 
 
-def main() -> int:
-    text = PCB.read_text()
+def check_board(pcb: Path, left: float, right: float) -> list[str]:
+    text = pcb.read_text()
     errors: list[str] = []
     checks = (
-        ('J1', LEFT, -1.0),
-        ('J2', RIGHT, 1.0),
+        ('J1', left, -1.0),
+        ('J2', right, 1.0),
     )
+    print(pcb.relative_to(ROOT))
     for ref, edge, outward in checks:
         block = footprint(text, ref)
         face = mating_x(block)
         pad = pad_x(block, 'A6')
         if abs(face - edge) > EDGE_TOL:
             errors.append(
-                f'{ref} mating face is at X={face:.3f} mm, not on the board edge X={edge:.1f} mm'
+                f'{pcb.name}: {ref} mating face is at X={face:.3f} mm, not on the board edge X={edge:.1f} mm'
             )
         if (pad - face) * outward > -0.5:
-            errors.append(f'{ref} pads are not inboard of the mating face')
+            errors.append(f'{pcb.name}: {ref} pads are not inboard of the mating face')
         side = 'left' if outward < 0 else 'right'
         print(f'{ref}: mating face X={face:.3f} mm, pad A6 X={pad:.3f} mm, expected {side} edge')
+    return errors
+
+
+def main() -> int:
+    errors: list[str] = []
+    for pcb, left, right in BOARDS:
+        errors.extend(check_board(pcb, left, right))
     if errors:
         print('USB-C orientation check failed:')
         for error in errors:

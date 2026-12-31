@@ -6,6 +6,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Added
 
+- Simplified power-board v4 under `hardware/power-board-v4/`: one USB-C PD input at 20 V, a 5.12 V Pi rail, a current-limited 6 V motor rail, input and Pi overvoltage cutoffs, and INA226 sensing on all three rails. Design decisions are in `hardware/power-board-v4/DECISIONS.md`. v1, v2, and v3 are unchanged.
 - Low-cost power-board v3 under `hardware/power-board-v3/`: on-board USB-C PD sink at 20 V, a 5.12 V Pi buck rail, and a current-limited 6 V motor rail enabled by GPIO17. v1 and v2 are unchanged.
 - Power-board v3 Pi protection: 5.12 V setpoint, OVLO trip at or below 6.03 V, UVLO startup margin of 0.206 V, and D4 changed to SMCJ6.5A. Q6 sits beside Q1, and D4 and D5 sit beside U4.
 - Power-board v3 review fixes: RPW0010A land pattern, outward USB-C placement, Pi-rail TVS and OUT Schottky, OVLO recovery above the rail, back-to-back load switch with a 33.0 kΩ gate-source resistor, and locked LED parts.
