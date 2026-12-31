@@ -34,6 +34,9 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Changed
 
+- Power-board v4 review fixes: TVS2200DRVR input clamp, lower-resistance Pi OVP FET, input OVP turn-off and cold-trip resistors, motor-enable level shift, and updated inlet, clamp, and bring-up notes. v1 and v3 are unchanged.
+- Power-board v4 independent-review fixes: ATL431 Pi OVP reference, regenerated JLC placement file, CASE 511AB Q8 land, shunt lands with Kelvin taps, a second Pi-buck input capacitor, and bring-up limits for the input TVS and the buck temperatures. v1 and v3 are unchanged.
+- Power-board v4 round-2 placement fixes: shunt lands keep the datasheet pads and take Kelvin traces from the inner pad edges, Q8 drain pads drop the overlapping paste, U2 stitching vias sit on the PGND and input-capacitor grounds, and L1, L2, R73, R36, and R33 move beside the parts they serve. v1 and v3 are unchanged.
 - Software docs: LD19 stale-scan ERROR fires when scan age is `>= serial_timeout_ms`. Nav2 must set `enable_stamped_cmd_vel: false` because the motor driver subscribes to unstamped `Twist`.
 - Stage 3 and the current software summary list the five workspace packages, including `nomad_dashboard`.
 - Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.
@@ -51,6 +54,9 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- Power-board v4 schematic now includes mounting holes H1–H4, matching the PCB. KiCad CI runs `--schematic-parity` on the placed v3 and v4 boards.
+- v4 D-13 now records DZ1 cathode on `Q7_B`. Pinout and quick-reference docs name the v3 and v4 GPIO17, I2C, and Alert connections, including the v4 10.0 kΩ GPIO17 resistor.
+- v3 and v4 JLCPCB upload uses `jlc-bom.csv` with JLC headers and no `TOTAL` row. The costing `bom.csv` keeps the cost summary.
 - `nomad_health: pi5_host` reports WARN with `throttled_hex=unavailable` when `vcgencmd get_throttled` cannot be read, including a missing binary or a `/dev/vcio` permission error. An unreadable flag is no longer treated as healthy.
 - Ubuntu `/dev/vcio` is reachable by the unprivileged health node after the `video` udev rule. Runbooks no longer treat `sudo vcgencmd` as the permission fix.
 - LD19 `/diagnostics` returns to OK after a reconnect once scans are healthy again. `reconnect_count` stays a lifetime key-value. Disconnects and failed reconnects remain ERROR.
