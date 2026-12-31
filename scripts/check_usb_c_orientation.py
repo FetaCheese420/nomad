@@ -104,7 +104,8 @@ def check_board(pcb: Path, left: float, right: float) -> list[str]:
         pad = pad_x(block, 'A6')
         if abs(face - edge) > EDGE_TOL:
             errors.append(
-                f'{pcb.name}: {ref} mating face is at X={face:.3f} mm, not on the board edge X={edge:.1f} mm'
+                f'{pcb.name}: {ref} mating face is at X={face:.3f} mm, '
+                f'not on the board edge X={edge:.1f} mm'
             )
         if (pad - face) * outward > -0.5:
             errors.append(f'{pcb.name}: {ref} pads are not inboard of the mating face')
