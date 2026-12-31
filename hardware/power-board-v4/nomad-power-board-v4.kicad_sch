@@ -3809,6 +3809,717 @@
 				)
 				(embedded_fonts no)
 			)
+		(symbol "Transistor_BJT:MMBT3904"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "MMBT3904"
+				(at 5.08 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/pzt3904-d.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "0.2A Ic, 40V Vce, Small Signal NPN Transistor, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Device" "NPN"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Pins" "1=B 2=E 3=C"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "BJT"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "MMBT3904_0_1"
+				(polyline
+					(pts
+						(xy -2.54 0) (xy 0.635 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 1.905) (xy 0.635 -1.905)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.27 0)
+					(radius 2.8194)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "MMBT3904_1_1"
+				(polyline
+					(pts
+						(xy 0.635 0.635) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 -0.635) (xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.778) (xy 1.778 -1.27) (xy 2.286 -2.286) (xy 1.27 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "E"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Power_Protection:TVS2200DRV"
+				(pin_names
+					(offset 0)
+					(hide yes)
+				)
+				(exclude_from_sim no)
+				(in_bom yes)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "U"
+					(at 2.54 1.27 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+						(justify left)
+					)
+				)
+				(property "Value" "TVS2200DRV"
+					(at 2.54 -1.27 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+						(justify left)
+					)
+				)
+				(property "Footprint" "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm"
+					(at 5.08 -8.89 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" "http://www.ti.com/lit/ds/symlink/tvs2200.pdf"
+					(at -2.54 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "Flat-Clamp Surge Protection Device. 22Vrwm, WSON-6"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "EMI, ESD, TVS protection transient"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "WSON*1EP*2x2mm*P0.65mm*EP1x1.6mm*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "TVS2200DRV_0_0"
+					(rectangle
+						(start -11.43 2.54)
+						(end -5.08 -2.54)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy -8.255 2.54) (xy -8.255 3.81) (xy 0 3.81)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy -8.255 -2.54) (xy -8.255 -3.81) (xy 0 -3.81)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 1.27) (xy -1.778 1.27)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(text "Det &"
+						(at -8.255 0.635 0)
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(text "Drv"
+						(at -8.255 -1.27 0)
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(symbol "TVS2200DRV_0_1"
+					(rectangle
+						(start -12.065 5.08)
+						(end 2.54 -5.08)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type background)
+						)
+					)
+					(polyline
+						(pts
+							(xy -2.286 1.397) (xy -2.286 -1.524)
+						)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy -2.286 0) (xy -5.08 0)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy -1.778 1.778) (xy -1.778 -1.778)
+						)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(circle
+						(center -0.889 0)
+						(radius 2.794)
+						(stroke
+							(width 0.254)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy -0.127 -1.27) (xy -1.143 -1.651) (xy -1.143 -0.889) (xy -0.127 -1.27)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type outline)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 5.08) (xy 0 2.54)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 2.54) (xy 0 1.27)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 -2.54) (xy 0 -5.08)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+					(polyline
+						(pts
+							(xy 0 -2.54) (xy 0 -1.27) (xy -1.778 -1.27)
+						)
+						(stroke
+							(width 0)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+				)
+				(symbol "TVS2200DRV_1_1"
+					(pin power_in line
+						(at 0 -7.62 90)
+						(length 2.54)
+						(name "GND"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "1"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 -7.62 90)
+						(length 2.54)
+						(hide yes)
+						(name "GND"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "2"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 -7.62 90)
+						(length 2.54)
+						(hide yes)
+						(name "GND"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "3"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 7.62 270)
+						(length 2.54)
+						(name "IN"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "4"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 7.62 270)
+						(length 2.54)
+						(hide yes)
+						(name "IN"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "5"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 7.62 270)
+						(length 2.54)
+						(hide yes)
+						(name "IN"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "6"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+					(pin passive line
+						(at 0 -7.62 90)
+						(length 2.54)
+						(hide yes)
+						(name "GND"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+						(number "7"
+							(effects
+								(font
+									(size 1.27 1.27)
+								)
+							)
+						)
+					)
+				)
+				(embedded_fonts no)
+			)
+		(symbol "nomad_v4:NTTFS015P03P8Z"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Value" "NTTFS015P03P8Z"
+				(at 5.08 0 0)
+				(effects (font (size 1.27 1.27)) (justify left))
+			)
+			(property "Footprint" "nomad_v4:WDFN-8_3.3x3.3mm_P0.65mm"
+				(at 0 0 0)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/nttfs015p03p8z-d.pdf"
+				(at 0 0 0)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" "P-channel 30 V MOSFET. WDFN-8 top view: pins 1-3 source, pin 4 gate, pins 5-8 and the exposed pad drain."
+				(at 0 0 0)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "NTTFS015P03P8Z_0_1"
+				(polyline
+					(pts (xy 0.254 0) (xy -2.54 0))
+					(stroke (width 0) (type default))
+					(fill (type none))
+				)
+				(polyline
+					(pts (xy 0.254 1.905) (xy 0.254 -1.905))
+					(stroke (width 0.254) (type default))
+					(fill (type none))
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke (width 0.254) (type default))
+					(fill (type none))
+				)
+			)
+			(symbol "NTTFS015P03P8Z_1_1"
+				(pin passive line (at 2.54 -5.08 90) (length 2.54)
+					(name "S" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 -5.08 90) (length 2.54)
+					(name "S" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 -5.08 90) (length 2.54)
+					(name "S" (effects (font (size 1.27 1.27))))
+					(number "3" (effects (font (size 1.27 1.27)))))
+				(pin input line (at -5.08 0 0) (length 2.54)
+					(name "G" (effects (font (size 1.27 1.27))))
+					(number "4" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 5.08 270) (length 2.54)
+					(name "D" (effects (font (size 1.27 1.27))))
+					(number "5" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 5.08 270) (length 2.54)
+					(name "D" (effects (font (size 1.27 1.27))))
+					(number "6" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 5.08 270) (length 2.54)
+					(name "D" (effects (font (size 1.27 1.27))))
+					(number "7" (effects (font (size 1.27 1.27)))))
+				(pin passive line (at 2.54 5.08 270) (length 2.54)
+					(name "D" (effects (font (size 1.27 1.27))))
+					(number "8" (effects (font (size 1.27 1.27)))))
+			)
+			(embedded_fonts no)
+		)
 	)
 	(symbol
 		(lib_id "Connector:USB_C_Receptacle_USB2.0_16P")
@@ -3912,8 +4623,8 @@
 		)
 	)
 	(symbol
-		(lib_id "nomad_v4:D_TVS_UNI")
-		(at 101.6 50.8 90)
+		(lib_id "Power_Protection:TVS2200DRV")
+		(at 101.6 50.8 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3921,19 +4632,19 @@
 		(dnp no)
 		(uuid "abf433af-21ce-4106-ae59-ca1a10809d4c")
 		(property "Reference" "D1"
-			(at 101.6 44.449999999999996 0)
+			(at 101.6 44.45 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "SMAJ22A"
+		(property "Value" "TVS2200DRVR"
 			(at 101.6 57.15 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Diode_SMD:D_SMA"
+		(property "Footprint" "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tvs2200.pdf"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -3945,6 +4656,11 @@
 		)
 		(pin "1" (uuid "ee75ed0c-0347-4483-af1f-8d66272c83e3"))
 		(pin "2" (uuid "e8cd0cb6-248e-450c-9b1c-7712c9cdedc6"))
+		(pin "3" (uuid "a1c0d1e2-1111-4a01-8b01-000000000003"))
+		(pin "4" (uuid "a1c0d1e2-1111-4a01-8b01-000000000004"))
+		(pin "5" (uuid "a1c0d1e2-1111-4a01-8b01-000000000005"))
+		(pin "6" (uuid "a1c0d1e2-1111-4a01-8b01-000000000006"))
+		(pin "7" (uuid "a1c0d1e2-1111-4a01-8b01-000000000007"))
 		(instances
 			(project "nomad-power-board-v4"
 				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
@@ -4328,7 +5044,7 @@
 			(at 254.0 69.85000000000001 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100k 1%"
+		(property "Value" "1.00k 1%"
 			(at 254.0 82.55 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -4371,7 +5087,7 @@
 			(at 279.4 69.85000000000001 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10.0k 1%"
+		(property "Value" "1.50k 1%"
 			(at 279.4 82.55 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -5149,7 +5865,7 @@
 		)
 	)
 	(symbol
-		(lib_id "nomad_v4:DMP4015SSS")
+		(lib_id "nomad_v4:NTTFS015P03P8Z")
 		(at 190.5 127.0 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -5161,16 +5877,16 @@
 			(at 190.5 120.65 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "DMP4015SSS-13"
+		(property "Value" "NTTFS015P03P8ZTWG"
 			(at 190.5 133.35 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+		(property "Footprint" "nomad_v4:WDFN-8_3.3x3.3mm_P0.65mm"
 			(at 190.5 127.0 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Datasheet" "~"
+		(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/nttfs015p03p8z-d.pdf"
 			(at 190.5 127.0 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -6317,7 +7033,7 @@
 			(at 25.4 222.25 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "1.00k 1%"
+		(property "Value" "10.0k 1%"
 			(at 25.4 234.95 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -6360,7 +7076,7 @@
 			(at 38.1 222.25 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "10.0k 1%"
+		(property "Value" "100k 1%"
 			(at 38.1 234.95 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -7367,8 +8083,13 @@
 	(label "CC2" (at 53.3400 43.1800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b875acec-b5b0-44e4-9f82-c330d5faab18"))
 	(label "VBUS_RAW" (at 76.2000 34.2900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81e7c564-8f4d-46b4-bf3d-f4f560ad8e6c"))
 	(label "VIN_PD" (at 76.2000 41.9100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d1ece15b-eb53-4b25-9ce2-f9c936fc705c"))
-	(label "VIN_PD" (at 101.6000 54.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ead8f332-cdb8-46a3-8799-9f9162e80824"))
-	(global_label "GND" (shape passive) (at 101.6000 46.9900 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "9cbb253c-633f-4055-8fca-66d0e50f5c53") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 101.6000 46.9900 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(label "VIN_PD" (at 101.6000 43.1800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ead8f332-cdb8-46a3-8799-9f9162e80824"))
+	(label "VIN_PD" (at 101.6000 43.1800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b2d1e3f4-2222-4b02-8c02-000000000001"))
+	(label "VIN_PD" (at 101.6000 43.1800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b2d1e3f4-2222-4b02-8c02-000000000002"))
+	(global_label "GND" (shape passive) (at 101.6000 58.4200 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "9cbb253c-633f-4055-8fca-66d0e50f5c53") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 101.6000 58.4200 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(global_label "GND" (shape passive) (at 101.6000 58.4200 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b2d1e3f4-2222-4b02-8c02-000000000003") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 101.6000 58.4200 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(global_label "GND" (shape passive) (at 101.6000 58.4200 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b2d1e3f4-2222-4b02-8c02-000000000004") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 101.6000 58.4200 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(global_label "GND" (shape passive) (at 101.6000 58.4200 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b2d1e3f4-2222-4b02-8c02-000000000005") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 101.6000 58.4200 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "VIN_PD" (at 114.3000 46.9900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "553a558e-a163-468e-897e-61903c20a5da"))
 	(global_label "GND" (shape passive) (at 114.3000 54.6100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "31c8171f-6c4b-443d-a4fb-3c6ca47af58b") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 114.3000 54.6100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "VIN_PD" (at 154.9400 40.6400 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f3815a85-91ba-4f6a-9075-e10528751283"))
@@ -7387,7 +8108,7 @@
 	(label "PD_PG" (at 203.2000 80.0100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "99ccc97a-44c3-440d-9bd6-de6fb86a6ce2"))
 	(label "VIN_PD" (at 215.9000 72.3900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4a76944f-8b8c-44d3-bcad-9ac93ef0a5e3"))
 	(label "Q1_G" (at 215.9000 80.0100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9f76312a-2cb1-41a5-b77b-cd55849fd9a6"))
-	(label "Q7_B" (at 248.9200 50.8000 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b9610fbb-edfc-4ed2-8fdd-790828b46a82"))
+	(label "Q7_BASE" (at 248.9200 50.8000 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b9610fbb-edfc-4ed2-8fdd-790828b46a82"))
 	(label "VIN_PD" (at 256.5400 55.8800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "48efb852-ccef-45c3-ad40-94f9abe13da3"))
 	(label "Q7_C" (at 256.5400 45.7200 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b5e425c9-44e5-45fe-b1d3-8d9815945472"))
 	(global_label "GND" (shape passive) (at 283.2100 50.8000 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a3c36170-cfe2-499e-8caf-cec19d3680b6") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 283.2100 50.8000 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
@@ -7515,8 +8236,8 @@
 	(label "FB_6V" (at 127.0000 212.0900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "be2991de-cba1-46aa-89af-a17692826143"))
 	(global_label "GND" (shape passive) (at 127.0000 219.7100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "40c54040-dbb2-4bc0-bc43-67d3bee2bc3b") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 127.0000 219.7100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "GPIO17" (at 25.4000 224.7900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "09bac215-30b4-4a1c-9dd3-769ab2b65b00"))
-	(label "EN_MOT" (at 25.4000 232.4100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0b0866ef-f1b6-48b0-a44d-1f2e62a12549"))
-	(label "EN_MOT" (at 38.1000 224.7900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c4d84c07-f7d7-48c8-8dd5-69f13760dbeb"))
+	(label "Q10_B" (at 25.4000 232.4100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0b0866ef-f1b6-48b0-a44d-1f2e62a12549"))
+	(label "Q10_B" (at 38.1000 224.7900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c4d84c07-f7d7-48c8-8dd5-69f13760dbeb"))
 	(global_label "GND" (shape passive) (at 38.1000 232.4100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "8bd2ff3a-343f-4356-811f-854dcd6c61bf") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 38.1000 232.4100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "+6V_PRE" (at 177.8000 186.6900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a5aa195d-d9d5-4aaa-adb8-16aaa00f66e3"))
 	(label "+6V" (at 177.8000 194.3100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d98e7c07-025e-4145-9eb3-aba0e3824e7f"))
@@ -7565,6 +8286,280 @@
 	(label "+5V1_PI" (at 177.8000 254.0000 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0a80b613-0bda-48ae-845e-57ed909a11b2"))
 	(label "+6V" (at 203.2000 254.0000 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e078a33e-53ff-4f36-8d8f-3874af646d9f"))
 	(label "3V3_PI" (at 228.6000 254.0000 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "487b5ddb-f5dc-47a5-9fda-0a14caf38bb9"))
+	(symbol
+		(lib_id "Device:R")
+		(at 292.1 63.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "aa9b8fbc-96d5-403e-aac6-3b6afe88a972")
+		(property "Reference" "R77"
+			(at 292.1 57.15 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "10.0k 1%"
+			(at 292.1 69.85 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 292.1 63.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 292.1 63.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 292.1 63.5 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "642c3541-4dda-4b1a-9747-0d6fc6325669"))
+		(pin "2" (uuid "8d6f976a-f1b0-4ea8-b88e-d8abbce1ab9a"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "R77")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_BJT:MMBT3904")
+		(at 330.2 222.25 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "894800ac-5dc9-489e-ac72-874289bd1bfe")
+		(property "Reference" "Q10"
+			(at 330.2 215.9 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MMBT3904"
+			(at 330.2 228.6 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 330.2 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/pzt3904-d.pdf"
+			(at 330.2 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 330.2 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "92a28623-8d62-42e4-85b4-f291345853d3"))
+		(pin "2" (uuid "3cd51aee-e72d-410f-8be8-d2af8c499cbf"))
+		(pin "3" (uuid "eb3ae145-5814-4063-b3e2-f6989cedc3c9"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "Q10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_BJT:MMBT3906")
+		(at 355.6 222.25 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "51a49e63-29ce-4d95-ba3c-94b18dac2397")
+		(property "Reference" "Q11"
+			(at 355.6 215.9 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MMBT3906"
+			(at 355.6 228.6 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 355.6 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 355.6 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 355.6 222.25 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "a7221678-29c9-4b1f-a6d2-e97bd1231ad4"))
+		(pin "2" (uuid "22fecfce-96e8-4a64-a107-60a68c23c56d"))
+		(pin "3" (uuid "0f8c7588-e507-4103-96c2-1638ea3d9b6e"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "Q11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 342.9 215.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "f2a08b9d-5c3e-4f31-9537-71a613591ed0")
+		(property "Reference" "R34"
+			(at 342.9 209.55 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k 1%"
+			(at 342.9 222.25 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 342.9 215.9 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 342.9 215.9 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 342.9 215.9 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "5a60d4b3-f84d-45f3-834f-86588c901405"))
+		(pin "2" (uuid "54aef887-06a0-4e95-a718-d54f7db517fa"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "R34")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 342.9 241.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "712229d1-23bc-4c27-a107-9f7745bf5bae")
+		(property "Reference" "R35"
+			(at 342.9 234.95000000000002 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "20.0k 1%"
+			(at 342.9 247.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 342.9 241.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 342.9 241.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 342.9 241.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "8869510f-cf9b-458d-838d-377615be2a8c"))
+		(pin "2" (uuid "278d4c9e-7336-4637-b73c-26a08fc6855a"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "R35")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 368.3 228.6 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "1922ca92-30d1-4b0f-a8f8-752252ffc427")
+		(property "Reference" "R36"
+			(at 368.3 222.25 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "100k 1%"
+			(at 368.3 234.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 368.3 228.6 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 368.3 228.6 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 368.3 228.6 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "55b25ff9-e7f8-4c01-96c8-a54a431358d4"))
+		(pin "2" (uuid "f8bbdc7c-2a9d-4d33-8534-52df8410f064"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "R36")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "Q7_B" (at 292.1000 59.6900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "46eb829c-164a-4136-9a5b-e617cf8b0462"))
+	(label "Q7_BASE" (at 292.1000 67.3100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c20153cf-2664-4257-8a4b-1783ab10b81f"))
+	(label "Q10_B" (at 325.1200 222.2500 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "55b50bd1-d1c5-4fcf-914c-9d91dae70b23"))
+	(global_label "GND" (shape passive) (at 332.7400 227.3300 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "4d9112ff-a55f-47c5-a67d-959c6860f1ef") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 332.7400 227.3300 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(label "Q10_C" (at 332.7400 217.1700 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e186dde4-5d1e-4ed1-926b-09500b60e268"))
+	(label "Q11_B" (at 350.5200 222.2500 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "5a80c2ec-07bf-4978-abd6-57a2c25c7c72"))
+	(label "VIN_BUCK" (at 358.1400 227.3300 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dac1bd46-02fe-4d1a-a718-73e4580c472f"))
+	(label "EN_MOT" (at 358.1400 217.1700 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "eeb5e280-6199-406c-8428-130ec8d00994"))
+	(label "VIN_BUCK" (at 342.9000 212.0900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "65741529-5ad2-4e50-89e4-7ae826b242e1"))
+	(label "Q11_B" (at 342.9000 219.7100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b207de81-7ff9-4107-81f8-0865280caca6"))
+	(label "Q11_B" (at 342.9000 237.4900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2f108223-2a06-49fb-b1bb-3e96994ad1f0"))
+	(label "Q10_C" (at 342.9000 245.1100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9f6e2af7-52df-4343-9e4e-edb02670a4a1"))
+	(label "EN_MOT" (at 368.3000 224.7900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "15e7cc6e-5139-4184-a269-ce9c7af11394"))
+	(global_label "GND" (shape passive) (at 368.3000 232.4100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2c48a89b-9b79-4ebf-ba3c-03765c7702ec") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 368.3000 232.4100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(sheet_instances
 		(path "/" (page "1"))
 	)

@@ -49,6 +49,8 @@ Author: FetaCheese420.
 | Q7 | D-12 |
 | Q8 | D-19, D-21 |
 | Q9 | D-19, D-20 |
+| Q10 | D-30, D-32 |
+| Q11 | D-30, D-32 |
 | RS1 | D-34 |
 | RS2 | D-34 |
 | RS3 | D-34 |
@@ -63,6 +65,9 @@ Author: FetaCheese420.
 | R31 | D-26 |
 | R32 | D-30, D-31 |
 | R33 | D-30, D-31 |
+| R34 | D-30, D-31 |
+| R35 | D-30, D-31 |
+| R36 | D-30, D-31 |
 | R50 | D-23 |
 | R51 | D-23 |
 | R60 | D-40 |
@@ -70,6 +75,7 @@ Author: FetaCheese420.
 | R62 | D-39 |
 | R70 | D-14 |
 | R71 | D-14 |
+| R77 | D-14 |
 | R72 | D-19 |
 | R73 | D-20, D-22 |
 | R74 | D-20, D-22 |
@@ -108,13 +114,13 @@ Author: FetaCheese420.
 
 ### D-03 Input TVS
 
-- **Requirement / why it exists**: The base board keeps an input TVS. The costing set names SMAJ22A.
-- **Decision**: D1 is SMAJ22A from `VIN_PD` to GND, cathode on `VIN_PD`.
-- **Alternatives considered**: TVS2200DRVR clamps lower, but it was the scarce v3 part. SMAJ5.0A is the wrong voltage. No TVS leaves CH224A and Q1 exposed to cable spikes.
-- **Evidence**: SMAJ datasheet: VRWM 22 V, VBR 24.40 V to 26.90 V at 1 mA, VC 35.5 V at 11.3 A. CH224A VBUS absolute maximum is 32 V. DMP4015SSS is 40 V. INA226 recommended common-mode maximum is 36 V.
-- **Risk accepted**: 35.5 V is above the CH224A 32 V absolute maximum. A full SMAJ pulse can exceed the PD controller rating. The INA226 sits behind Q1, so it sees the clamp only after Q1 is on.
-- **How to verify**: Check D1 cathode is on `VIN_PD` and anode is GND. Bench: do not apply a surge on the first board. Measure `VIN_PD` during a normal 20 V contract and confirm it stays near 20 V.
-- **Owner-specified or agent choice**: Owner-specified.
+- **Requirement / why it exists**: The base board keeps an input TVS. Standoff must be at least 21 V, and the clamp must stay inside the parts on `VIN_PD`.
+- **Decision**: D1 is TI TVS2200DRVR, LCSC C523793, the same part, footprint, and LCSC number used on v3. Pins 1-3 and the exposed pad are GND. Pins 4-6 are `VIN_PD`.
+- **Alternatives considered**: SMAJ22A is rejected because its clamp is 35.5 V at 11.3 A, above the CH224A 32 V absolute maximum. SMAJ18A is rejected because VRWM is 18.0 V, below the 21 V top of a 20 V contract. SMAJ20A is rejected because VRWM is 20.0 V, below 21 V, and its clamp is 32.4 V, above 32 V. No TVS leaves CH224A and Q1 exposed to cable spikes.
+- **Evidence**: TI SLVSED5C: VRWM 22 V, VBR 24.6 V to 27.6 V at 1 mA, clamp maximum 27.7 V at 40 A 8/20 µs and 27 °C, 28.0 V on the second 40 A row, and 28.35 V at 35 A with VIN biased at VRWM and 125 °C. Capacitance is 105 pF. CH224A VBUS, PG, VHV, and CC absolute maximum is 32 V. TPS56637 VIN absolute maximum is 32 V and recommended maximum is 28 V. LMR33630 VIN absolute maximum is 38 V. INA226 bus and common-mode range is 36 V, absolute maximum 40 V. Q1 is 40 V. C1 is 50 V. On 2026-12-31 LCSC retail stock was 0 and JLCPCB stock was 270.
+- **Risk accepted**: 28.35 V is 0.35 V above the TPS56637 28 V recommended maximum. It stays under the 32 V absolute maximum. U4 and both bucks sit behind Q1, so they see the clamp only after Q1 is on.
+- **How to verify**: Check D1 pinout against the v3 TVS2200 footprint. Bench: do not apply a surge on the first board. Measure `VIN_PD` during a normal 20 V contract and confirm it stays near 20 V.
+- **Owner-specified or agent choice**: Owner-specified. The owner chose TVS2200DRVR on 31 Dec 2026.
 
 ### D-04 Attach capacitance
 
@@ -174,7 +180,7 @@ Author: FetaCheese420.
 
 - **Requirement / why it exists**: The base board uses one 40 V P-FET, gated by CH224A PG, so the bucks stay off VBUS at attach.
 - **Decision**: Q1 is DMP4015SSS-13. Pins 1-3 are the source on `VIN_PD`. Pins 5-8 are the drain on `VIN_20`. PG low turns Q1 on.
-- **Alternatives considered**: AO4407A is 30 V and has less VGS margin at the SMAJ clamp. A back-to-back pair is D-11.
+- **Alternatives considered**: AO4407A is 30 V and has less VGS margin at the TVS clamp. A back-to-back pair is D-11.
 - **Evidence**: Diodes DMP4015SSS: 40 V, VGS ±25 V, RDS(on) max 11 mΩ at -10 V and 15 mΩ at -4.5 V. VGS(th) -1.5 V to -2.5 V.
 - **Risk accepted**: One body diode can feed `VIN_PD` from `VIN_20` if the cable is removed while `VIN_20` is still up.
 - **How to verify**: Netlist source and drain nets. Bench: at 5 V attach, `VIN_20` stays low. After the 20 V contract, `VIN_20` rises and Q1 VGS is about -8 V.
@@ -185,7 +191,7 @@ Author: FetaCheese420.
 - **Requirement / why it exists**: PG sink current is not published. The gate network must turn Q1 on without demanding a large PG current, and it must turn Q1 off when PG releases.
 - **Decision**: R6 is 100 kΩ from Q1 gate to `VIN_PD`. R7 is 150 kΩ from Q1 gate to `PD_PG`. C4 is 220 nF from Q1 gate to `VIN_PD`.
 - **Alternatives considered**: The v3 network used 33 kΩ and 47 kΩ because a transistor drove the gate. Those values ask PG for about 250 µA. A smaller R6 turns Q1 off sooner but lowers on-state VGS.
-- **Evidence**: At 20 V, divider current is 20 / 250 kΩ = 80 µA. |VGS| = 20 × 100/250 = 8.0 V. At the 35.5 V clamp, |VGS| = 14.2 V, inside ±25 V. Turn-off time constant is R6 × C4 = 22 ms.
+- **Evidence**: At 20 V, divider current is 20 / 250 kΩ = 80 µA. |VGS| = 20 × 100/250 = 8.0 V. At the 28.35 V clamp, |VGS| = 11.34 V, inside ±25 V. Turn-off time constant is R6 × C4 = 22 ms.
 - **Risk accepted**: Attach VGS peak is not simulated on this revision. If C4 is too small, an attach ramp can enhance Q1 before PG asserts.
 - **How to verify**: Check the three values on the schematic. Bench: scope Q1 VGS during a 5 V attach and during the 5 V to 20 V ramp. Peak |VGS| must stay below 1.5 V while PG is high.
 - **Owner-specified or agent choice**: Agent choice. The costing note asked to keep PG current near 80 µA.
@@ -205,10 +211,10 @@ Author: FetaCheese420.
 ### D-12 Discrete input overvoltage cutoff
 
 - **Requirement / why it exists**: Input OVP is a PNP plus a zener near 24 V that turns Q1 off.
-- **Decision**: Q7 is MMBT3906. DZ1 is BZX84C24. Q7 emitter is `VIN_PD`. DZ1 cathode is the Q7 base. DZ1 anode is GND.
+- **Decision**: Q7 is MMBT3906. DZ1 is BZX84C24LT1G. Q7 emitter is `VIN_PD`. DZ1 cathode is `Q7_B`. DZ1 anode is GND. R77 is between `Q7_B` and the Q7 base.
 - **Alternatives considered**: A supervisor IC adds cost and a supply pin. A 22 V zener can trip inside the 20 V contract tolerance. No input OVP leaves a failed PD contract able to pass 28 V toward the bucks. TPS56637 recommended VIN is 28 V.
-- **Evidence**: BZX84C24 grade C VZ is 22.80 V to 25.60 V at 5 mA. SZ is +18.4 mV/K to +22.0 mV/K. Trip is about VZ + VEB. At 25 °C that is roughly 23.4 V to 26.3 V.
-- **Risk accepted**: At -40 °C, VZ minimum falls by about 22 mV/K × 65 K = 1.43 V, to about 21.37 V, plus a cold VEB. The low-current knee is not the 5 mA test point. At high temperature the trip can sit above the SMAJ breakdown, so the TVS may conduct first.
+- **Evidence**: BZX84C24 grade C VZ is 22.80 V to 25.60 V at 5 mA and 22.70 V to 25.50 V at 1 mA. SZ is +18.4 mV/K to +22.0 mV/K. With the D-14 current limit, trip current is about 0.65 mA to 0.70 mA. The 25 °C trip is about 23.3 V to 26.3 V.
+- **Risk accepted**: At -40 °C the 1 mA minimum, the 250 Ω knee, and 22.0 mV/K give a VZ bound of about 21.20 V, still above 21 V before VEB. The trip itself is higher. At high temperature the trip can sit near the TVS breakdown, so the TVS may conduct first.
 - **How to verify**: Check Q7 emitter is `VIN_PD` and DZ1 polarity. Bench: raise a current-limited supply on `VIN_PD` with PG held in the on state and record the voltage where `VIN_20` collapses. Repeat cold and hot if the chamber is available.
 - **Owner-specified or agent choice**: Owner-specified topology. Zener grade and trip estimate are agent work.
 
@@ -225,12 +231,12 @@ Author: FetaCheese420.
 ### D-14 Input OVP resistor values
 
 - **Requirement / why it exists**: The PNP needs a base-emitter resistor, and the collector needs a path to the Q1 gate that can override the PG pull-down.
-- **Decision**: R70 is 100 kΩ from Q7 base to emitter. R71 is 10 kΩ from Q7 collector to Q1 gate.
-- **Alternatives considered**: No R70 leaves the base floating when the zener is off. A collector resistor much larger than 10 kΩ lets R7 hold the gate down while OVP is trying to turn Q1 off.
-- **Evidence**: When PG is low, R7 holds the gate about 8 V below `VIN_PD`. R71 at 10 kΩ can pull the gate up with under 1 mA. R70 keeps Q7 off until zener current develops VEB.
-- **Risk accepted**: Zener current at the trip knee is small. If R70 steals that current, the trip moves up.
-- **How to verify**: Values on the schematic. Bench: during the D-12 trip, Q1 gate must rise to `VIN_PD` and `VIN_20` must fall.
-- **Owner-specified or agent choice**: Agent choice. The costing note named R70 100 kΩ and left R71 as the collector resistor.
+- **Decision**: R70 is 1.00 kΩ from `VIN_PD` to `Q7_B`. R77 is 10.0 kΩ from `Q7_B` to the Q7 base. R71 is 1.50 kΩ from Q7 collector to Q1 gate.
+- **Alternatives considered**: The old 100 kΩ R70 let Q7 turn on near a few microamps, where VZ is unpublished and the cold bound can fall to the 21 V contract top. A 130 Ω R70 sets about 5 mA at trip, but it does not limit current after the trip. R71 at 10 kΩ left Q1 |VGS| near 1.4 V to 1.6 V while OVP was trying to turn Q1 off.
+- **Evidence**: R77 limits base current. Trip current is about 0.65 mA to 0.70 mA. With Q7 saturated, PG at 0 V, VCE(sat) 0.3 V, and 1% resistors, |VGS| of Q1 stays under 0.58 V at 28.35 V. PG sink current during the trip is about 185 µA at 28.35 V. At the clamp, zener current is about 5.7 mA and dissipation is about 128 mW.
+- **Risk accepted**: The trip uses the 1 mA VZ limits and the knee impedance, because 0.65 mA is not a published test current. CH224A PG sink current is unpublished, so 185 µA still has to be measured.
+- **How to verify**: Values on the schematic. Bench: during the D-12 trip, Q1 |VGS| must stay well below 1.0 V and `VIN_20` must fall. Measure PG current while OVP holds Q1 off.
+- **Owner-specified or agent choice**: Agent choice. The costing note named the old R70 and left R71 as the collector resistor.
 
 ## 5 V buck
 
@@ -293,18 +299,18 @@ Author: FetaCheese420.
 - **Alternatives considered**: BZX84C5V1 plus VEB has a wide window. At +85 °C the C5V1 minimum can fall by about 0.16 V, and a hot VEB can put the trip near 5.07 V, below the 5.204 V rail maximum. That false trip is why the zener was rejected. A supervisor IC is tighter still and adds a part the owner did not require.
 - **Evidence**: TI SLVS543S section 6.9, TL431AI: Vref 2.470 V to 2.520 V at 25 °C, VI(dev) 34 mV maximum for SOT-23, Iref 4 µA maximum, Imin 0.7 mA maximum. Conservative full-temperature Vref used here is 2.436 V to 2.554 V. With 1% resistors, trip minimum is 2.436 × (1 + 12.276/10.10) = 5.397 V. Trip maximum is 2.554 × (1 + 12.524/9.90) + 6.5 µA × 12.524 kΩ = 5.866 V. Both sit above 5.204 V and below 6.0 V. Cathode current through R74 is about 1.3 mA when tripped, above 0.7 mA.
 - **Risk accepted**: VI(dev) is a span, not a guaranteed offset from the 25 °C limits. The 2.436 V to 2.554 V band is the conservative reading used for the window. TL431 stability with the Q9 load is not simulated.
-- **How to verify**: Divider values and U7 pinout: pin 1 cathode, pin 2 REF, pin 3 anode. Bench: raise `+5V1_PRE` slowly and record the voltage where J2 turns off. The trip must stay above the measured rail maximum and below 6.0 V.
+- **How to verify**: Divider values and U7 pinout: pin 1 cathode, pin 2 REF, pin 3 anode. Bench: raise `+5V1_PRE` slowly and record the voltage where J2 turns off. The trip must stay above the measured rail maximum and below 6.0 V. The 6.0 V figure is the Pi 4 inlet absolute maximum. The Pi 5 datasheet does not publish that limit.
 - **Owner-specified or agent choice**: Agent choice. The owner allowed TL431 when the window needs it.
 
-### D-21 Q8 is DMP4015SSS
+### D-21 Q8 is NTTFS015P03P8ZTWG
 
-- **Requirement / why it exists**: Worst-case Pi inlet voltage at 5 A must stay above 4.63 V.
-- **Decision**: Q8 is DMP4015SSS-13, the same 40 V FET as Q1. RDS(on) maximum used in the budget is 15 mΩ at -4.5 V.
-- **Alternatives considered**: AO4407A is cheaper. The AOS datasheet gives RDS(on) maximum 13 mΩ at -10 V and 17 mΩ at -6 V, and no maximum at -4.5 V or -5 V. At 5.1 V gate drive the missing maximum cannot close the inlet budget. A 20 mΩ assumption leaves 4.647 V, only 17 mV above 4.63 V, before FET heating.
-- **Evidence**: Diodes DMP4015SSS RDS(on) table. Inlet budget in the README: 5.032 - 5 × (0.015 + 0.002 + 0.015 + 0.040) = 4.672 V.
-- **Risk accepted**: 15 mΩ is the -4.5 V maximum at the datasheet temperature. RDS(on) rises when the FET is hot. The 42 mV margin can disappear in a soak test.
-- **How to verify**: Q8 BOM line is DMP4015SSS-13. Bench: at 5 A, measure Q8 drop and the Pi inlet. Inlet must stay above 4.63 V after the board and cable are warm.
-- **Owner-specified or agent choice**: Agent choice. The costing example used about 15 mΩ and did not lock AO4407A.
+- **Requirement / why it exists**: Worst-case Pi inlet voltage at 5 A must stay above 4.63 V. Q8 must also survive a buck high-side short that puts about 20 V on its source while the gate is still near GND. The owner asked for about 5 mΩ or less at the actual gate voltage, about -5 V.
+- **Decision**: Q8 is onsemi NTTFS015P03P8ZTWG, LCSC C893905, WDFN-8. RDS(on) maximum used in the budget is 12 mΩ at -4.5 V. The Q8/Q9/U7 chain is unchanged.
+- **Alternatives considered**: DMP4015SSS is 15 mΩ maximum at -4.5 V and leaves less inlet margin. NTTFS008P03P8Z is 6.5 mΩ maximum at -4.5 V, 30 V, and VGS 25 V, but LCSC and JLC stock were 2 on 2026-12-31. NVMFWS2D3P04M8LT1G is 3.3 mΩ maximum at -4.5 V, but VGS is ±20 V and stock was 4. AGM30P05A is 11.3 mΩ maximum at -4.5 V and in stock, but VGS is ±20 V. FDMC013P030Z, FDMS6681Z, DMP3007SCG-7, and the SI4459ADY listing C7494507 had stock 0. A gate-source zener or a parallel FET would change the chain the owner kept. No in-stock part met both about 5 mΩ at -4.5 V and a gate rating above 21 V.
+- **Evidence**: NTTFS015P03P8Z/D Rev. 2: 30 V, VGS ±25 V, RDS(on) maximum 7.5 mΩ at -10 V and 12 mΩ at -4.5 V, Qg 37 nC at -4.5 V, Ciss 2706 pF. A 20 V contract can be 21 V, so the fault |VGS| and |VDS| can reach about 21 V. 25 °C inlet: 5.032 - 5 × (0.012 + 0.002 + 0.015 + 0.040) = 4.687 V. Hot inlet, with 88 °C/W, 0.0045 /°C, and copper at +40 °C: 4.663 V. LCSC and JLC stock were 100.
+- **Risk accepted**: 12 mΩ misses the 5 mΩ target. The hot RDS(on) uses a temperature-coefficient bound, not a datasheet maximum. The 88 °C/W figure is a bound for 1 oz copper. The soak measurement decides the inlet.
+- **How to verify**: Q8 BOM line is NTTFS015P03P8ZTWG. Check the WDFN pinout: source on `+5V1_PRE`, gate on `Q8_G`, drain on `+5V1_FET`. Bench: at 5 A, measure Q8 drop and the Pi inlet. Inlet must stay above 4.63 V after the board and cable are warm. Force the Pi OVP and confirm J2 falls.
+- **Owner-specified or agent choice**: Owner-specified chain and resistance target. The fitted part is an agent choice because no stocked part met the 5 mΩ target and the fault ratings together.
 
 ### D-22 Pi OVP divider and bias
 
@@ -342,12 +348,12 @@ Author: FetaCheese420.
 
 ### D-25 LMR33630 motor buck
 
-- **Requirement / why it exists**: The motor rail is 6 V for the Cytron MDD3A. The buck current-limits the rail.
+- **Requirement / why it exists**: The motor rail is 6 V for the Cytron MDD3A. The buck switch limits bound the inductor current.
 - **Decision**: U3 is LMR33630ADDAR. L2 is 10 µH. Output capacitors are C23 through C26, four 22 µF parts.
 - **Alternatives considered**: A 2 A buck cannot cover one motor stall. A second TPS56637 can make 6 V, but the v3 motor buck is already the LMR33630.
-- **Evidence**: LMR33630 high-side peak current limit is 3.85 A minimum, 4.5 A typical, 5.05 A maximum. Two 6 V motors stall at 2.3 A each, 4.6 A together, so a dual stall current-limits.
-- **Risk accepted**: A dual stall sags the 6 V rail. Firmware still caps duty at 50%. The Pi rail stays up because the motor buck has its own limit.
-- **How to verify**: U3 and L2 values. Bench: command a dual stall at 50% duty and confirm the Pi rail stays up while the motor rail current-limits.
+- **Evidence**: LMR33630 Rev. F: high-side peak limit 3.85 A minimum, 4.5 A typical, 5.05 A maximum. Low-side valley limit 2.9 A minimum, 3.5 A typical, 4.1 A maximum. Those are inductor peak and valley limits, tested open loop. Using the minima, approximate maximum output current is (2.9 + 3.85) / 2 = 3.375 A. Two 6 V motors stall at about 2.3 A each, 4.6 A together.
+- **Risk accepted**: 3.85 A is not a calibrated motor-current limit. A dual stall reaches the switch limits and the 6 V rail sags or hiccups. Firmware still caps duty at 50%. The Pi rail stays up because the motor buck has its own limit.
+- **How to verify**: U3 and L2 values. Bench: command a dual stall at 50% duty and confirm the Pi rail stays up while the motor rail sags or hiccups.
 - **Owner-specified or agent choice**: Owner-specified.
 
 ### D-26 6.00 V feedback
@@ -394,33 +400,33 @@ Author: FetaCheese420.
 
 ### D-30 GPIO17 drives the motor-buck enable
 
-- **Requirement / why it exists**: GPIO17 enables the 6 V buck through a series resistor and a pull-down. The rail is off by default.
-- **Decision**: J4 pin 5 is GPIO17. R32 is 1.00 kΩ from GPIO17 to `EN_MOT`. R33 is 10.0 kΩ from `EN_MOT` to GND. `EN_MOT` drives U3 EN.
-- **Alternatives considered**: The v3 transistor pair inverts and level-shifts. The owner asked for the direct resistor path. An always-on motor rail violates the default-off requirement.
-- **Evidence**: LMR33630 EN rising threshold is 1.20 V to 1.26 V. With GPIO17 at 3.3 V, EN is 3.3 × 10/11 = 3.0 V. With GPIO17 low or floating, R33 holds EN low. LMR33630 has no internal EN pull-up.
-- **Risk accepted**: See D-32 for the unpowered-board case.
-- **How to verify**: Netlist from J4 pin 5 through R32 to U3 EN, with R33 to GND. Bench: with GPIO17 floating, `+6V` stays off. With GPIO17 high, `+6V` starts.
-- **Owner-specified or agent choice**: Owner-specified.
+- **Requirement / why it exists**: GPIO17 enables the 6 V buck. The rail is off by default. EN must stay inside VIN + 0.3 V when the board input is unpowered.
+- **Decision**: J4 pin 5 is GPIO17. R32 10.0 kΩ goes to the Q10 base. R33 100 kΩ holds that base low. Q10 is MMBT3904. Q10 collector drives the Q11 base through R35 20.0 kΩ. R34 100 kΩ holds the Q11 base at `VIN_BUCK`. Q11 is MMBT3906. Q11 emitter is `VIN_BUCK`. Q11 collector is `EN_MOT`. R36 100 kΩ holds `EN_MOT` low.
+- **Alternatives considered**: The old divider, R32 1.00 kΩ and R33 10.0 kΩ, put EN at 3.0 V when GPIO17 was high and VIN was 0 V. A Schottky from EN to `VIN_BUCK` does not hold EN at 0 V when VIN is 0 V and the GPIO is 3.3 V. A BSS138 follower was not used. An always-on motor rail violates the default-off requirement.
+- **Evidence**: LMR33630 EN rising threshold is 1.20 V to 1.26 V. EN absolute maximum is -0.3 V to VIN + 0.3 V. When `VIN_BUCK` is 0 V, Q11 cannot source and R36 holds EN at 0 V. When GPIO17 is high and `VIN_BUCK` is present, Q11 saturates and EN sits near `VIN_BUCK`.
+- **Risk accepted**: Q11 forward base-emitter voltage clamps near 0.75 V. R35 limits that base current to about 1 mA. Firmware must still set GPIO17, and the floating case must leave the rail off.
+- **How to verify**: Netlist: GPIO17 reaches Q10, and `EN_MOT` is Q11 collector with R36 to GND. Bench: with J1 unpowered and GPIO17 high, `EN_MOT` stays near 0 V. With GPIO17 floating and 20 V present, `+6V` stays off. With GPIO17 high and 20 V present, `+6V` starts.
+- **Owner-specified or agent choice**: Owner-specified enable and default-off. The level shift is an agent choice required by the EN absolute maximum.
 
 ### D-31 Enable resistor values
 
-- **Requirement / why it exists**: The series resistor limits GPIO current. The pull-down sets the default.
-- **Decision**: R32 1.00 kΩ and R33 10.0 kΩ.
-- **Alternatives considered**: A larger pull-down raises the high-level EN voltage and slows the off edge. No pull-down leaves EN floating, which the LMR33630 datasheet forbids.
-- **Evidence**: EN high is 3.0 V, above 1.26 V. GPIO current into the divider is 3.3 / 11 kΩ = 0.30 mA.
-- **Risk accepted**: A Pi internal pull on GPIO17 can fight R33. Firmware must drive the pin, and the floating case must still leave the rail off.
+- **Requirement / why it exists**: The base resistor limits GPIO current. The pull-downs set the default-off state.
+- **Decision**: R32 10.0 kΩ, R33 100 kΩ, R34 100 kΩ, R35 20.0 kΩ, R36 100 kΩ.
+- **Alternatives considered**: The old 1.00 kΩ / 10.0 kΩ divider cannot stay inside the EN rating when VIN is 0 V. No pull-down leaves EN floating, which the LMR33630 datasheet forbids.
+- **Evidence**: GPIO17 at 3.3 V turns Q10 on through R32. R33 holds Q10 off when GPIO17 is low or floating. R34 holds Q11 off when Q10 is off. R36 holds EN low when Q11 is off.
+- **Risk accepted**: A Pi internal pull on GPIO17 can fight R33. Firmware must drive the pin.
 - **How to verify**: Values. Bench: leave J4 pin 5 open and confirm `+6V` is off.
-- **Owner-specified or agent choice**: Agent choice. The costing note named these values.
+- **Owner-specified or agent choice**: Agent choice.
 
-### D-32 No enable clamp
+### D-32 Enable stays inside the EN rating when VIN is 0 V
 
 - **Requirement / why it exists**: LMR33630 EN absolute maximum is VIN + 0.3 V. GPIO17 can be high while the board input is unpowered.
-- **Decision**: There is no clamp diode on `EN_MOT`. The bring-up rule is: do not drive GPIO17 high while J1 is unpowered.
-- **Alternatives considered**: A Schottky from EN to `VIN_BUCK` protects the pin and adds a part the owner did not specify. A series resistor alone does not keep EN below 0.3 V when VIN is 0 V.
-- **Evidence**: LMR33630 EN absolute maximum -0.3 V to VIN + 0.3 V. Divider output with VIN at 0 V and GPIO at 3.3 V is 3.0 V.
-- **Risk accepted**: Driving GPIO17 high on an unpowered board can exceed the EN rating.
-- **How to verify**: Schematic has no clamp on `EN_MOT`. Bench procedure keeps GPIO17 low until 20 V is present.
-- **Owner-specified or agent choice**: Agent choice. The owner specified the series resistor and pull-down.
+- **Decision**: EN is driven from `VIN_BUCK` through Q11. When `VIN_BUCK` is 0 V, R36 holds EN at 0 V.
+- **Alternatives considered**: A bring-up rule alone leaves a hardware path that can exceed the rating. A Schottky clamp does not keep EN at 0 V when the GPIO is high and VIN is 0 V.
+- **Evidence**: With `VIN_BUCK` at 0 V, the Q11 emitter is at 0 V, so the collector cannot pull EN up. R36 holds `EN_MOT` at GND.
+- **Risk accepted**: The first board still has to show EN stays near 0 V in that unpowered case.
+- **How to verify**: Schematic has Q11 between `VIN_BUCK` and `EN_MOT`. Bench: drive GPIO17 high with J1 unpowered and measure `EN_MOT`.
+- **Owner-specified or agent choice**: Agent choice. The hardware fix is required by the EN absolute maximum.
 
 ## Sensing
 
@@ -552,17 +558,16 @@ Author: FetaCheese420.
 
 ## Unverified / open questions
 
-- CH224A PG sink current is not in the extracted datasheet. D-10 keeps the calculated PG current at 80 µA. The first board still has to show that PG can pull R7 low.
-- CH224A PG behavior at 5 V attach and on a 15 V fallback is not confirmed. D-04 and D-17 depend on Q1 staying off until the 20 V contract, and on the bucks staying off at 15 V.
+- CH224A PG sink current is not in the extracted datasheet. D-10 keeps the normal on-state PG current at 80 µA. D-14 needs about 185 µA while OVP holds Q1 off. The first board still has to show that PG can sink that current.
+- CH224A PG behavior at 5 V attach and on a 15 V fallback is not confirmed. D-04 and D-17 depend on Q1 staying off until the 20 V contract, and on the bucks staying off at 15 V. Bring-up scopes PG and `VIN_20` through that ramp.
 - Q1 attach VGS was not simulated on this revision. D-10 needs a scope capture.
-- BZX84C24 trip at the actual zener current, including the cold knee, is not measured. D-12 uses the 5 mA limits and the temperature coefficient.
+- BZX84C24LT1G trip at about 0.65 mA, including the cold knee, is not measured. D-12 uses the 1 mA limits, the knee impedance, and the temperature coefficient.
 - TL431 trip window uses a conservative reading of VI(dev). D-20 needs a measured trip on the first board.
-- DMP4015SSS RDS(on) at temperature is not measured. D-21 margin is 42 mV before heating.
-- SMAJ22A clamp at 35.5 V is above the CH224A 32 V absolute maximum. D-03 records that.
-- INA226 at the SMAJ clamp is inside 36 V only while the clamp stays at or below 35.5 V. A hotter or higher-current pulse is not checked.
-- LMR33630 EN can see 3.0 V while VIN is 0 V. D-32 accepts that only with the bring-up rule.
+- NTTFS015P03P8Z RDS(on) at temperature is not a datasheet maximum. D-21 uses a 0.0045 /°C bound. The hot inlet margin is 33 mV before measurement.
+- TVS2200 clamp maximum is 28.35 V. That is under the CH224A 32 V absolute maximum and 0.35 V above the TPS56637 28 V recommended maximum. D-03 records that.
+- LMR33630 switch limits are not a calibrated motor-current limit. D-25 records the dual-stall check.
 - Pi 5 absolute maximum inlet voltage is not published. The 6.0 V ceiling used here is the Pi 4 figure.
-- Copper drop of 15 mΩ and cable drop of 40 mΩ are budgets, not measurements.
-- Several passive MPNs are unlocked, and the MMBT3906 unit price is an estimate. BOM total is 15.48 USD, about 14.52 EUR, above the earlier 13.8 EUR sketch because Q8 is the 40 V FET and the TL431 path is fitted.
+- Copper drop of 15 mΩ and the 40 mΩ path from the J2 pads to the Pi inlet are budgets, not measurements.
+- BOM total is 17.4939 USD, about 16.41 EUR. D1 is priced from JLCPCB because LCSC retail stock was 0.
 - The PCB is placed and not routed. Silkscreen overlaps are warnings. Kelvin routing of RS1, RS2, and RS3 is still required.
-- JLC rotation in `jlc-cpl.csv` is the KiCad orientation. Some packages need a JLC rotation offset before assembly.
+- JLC rotation for WSON-6 and WDFN-8 is the KiCad orientation. Check the JLC assembly preview before ordering.

@@ -34,6 +34,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Changed
 
+- Power-board v4 review fixes: TVS2200DRVR input clamp, lower-resistance Pi OVP FET, input OVP turn-off and cold-trip resistors, motor-enable level shift, and updated inlet, clamp, and bring-up notes. v1 and v3 are unchanged.
 - Software docs: LD19 stale-scan ERROR fires when scan age is `>= serial_timeout_ms`. Nav2 must set `enable_stamped_cmd_vel: false` because the motor driver subscribes to unstamped `Twist`.
 - Stage 3 and the current software summary list the five workspace packages, including `nomad_dashboard`.
 - Dashboard authentication no longer uses a shared launch token or a `?token=` query parameter.
