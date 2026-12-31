@@ -439,6 +439,44 @@ class TestMotorNodeRuntimeAndShutdown:
         assert released == [True]
         assert not rclpy.ok()
 
+    def test_main_exits_cleanly_when_take_message_races_shutdown(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+        released: list[bool] = []
+        orig_release = MotorNode.release
+
+        def _tracked_release(self: MotorNode) -> None:
+            released.append(True)
+            orig_release(self)
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            rclpy.shutdown()
+            raise RuntimeError("Unable to convert call argument '0' to Python object")
+
+        monkeypatch.setattr(MotorNode, 'release', _tracked_release)
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+
+        main([])
+        assert released == [True]
+        assert not rclpy.ok()
+
+    def test_main_reraises_runtime_error_while_context_is_alive(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            raise RuntimeError('pwm write failed')
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='pwm write failed'):
+            main([])
+
 
 def _diag_map(status: object) -> dict[str, str]:
     return {item.key: item.value for item in status.values}  # type: ignore[attr-defined]

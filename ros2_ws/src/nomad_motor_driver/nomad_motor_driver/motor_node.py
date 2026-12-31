@@ -435,6 +435,10 @@ def main(args: list[str] | None = None) -> None:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException, RCLError):
         pass
+    except RuntimeError as exc:
+        # rclpy can raise this from take_message while SIGINT tears the context down.
+        if rclpy.ok() and 'Unable to convert call argument' not in str(exc):
+            raise
     finally:
         if node is not None:
             node.release()
