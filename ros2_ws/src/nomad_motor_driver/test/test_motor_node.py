@@ -30,6 +30,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import time
 
 from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
@@ -563,6 +564,12 @@ class TestMotorNodeRuntimeAndShutdown:
                 time.sleep(0.05)
                 node._on_cmd(twist)
                 node._on_timer()
+                # Freeze timers while waiting for the OS signal so only node.release() can zero PWM
+                # and no concurrent 50 Hz write truncates fake sysfs files mid-read.
+                for timer in list(getattr(node, 'timers', ())):
+                    cancel = getattr(timer, 'cancel', None)
+                    if callable(cancel):
+                        cancel()
                 print('READY', flush=True)
                 if getattr(orig_spin, '__name__', '') == '_spin':
                     while motor_node.rclpy.ok():
@@ -590,9 +597,18 @@ class TestMotorNodeRuntimeAndShutdown:
             if ready != 'READY':
                 err = proc.stderr.read() if proc.stderr is not None else ''
                 pytest.fail(f'child failed to start: stderr={err}')
-            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '1'
-            duty_raw = (chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip()
-            assert int(duty_raw) > 0
+
+            def _read_attr_stable(path: Path) -> str:
+                # Regular temp files are truncated briefly during 50 Hz writes in orig_spin.
+                for _ in range(50):
+                    raw = path.read_text(encoding='utf-8').strip()
+                    if raw:
+                        return raw
+                    time.sleep(0.005)
+                return path.read_text(encoding='utf-8').strip()
+
+            assert _read_attr_stable(chip_dir / 'pwm0' / 'enable') == '1'
+            assert int(_read_attr_stable(chip_dir / 'pwm0' / 'duty_cycle')) > 0
 
             os.kill(proc.pid, sig)
             returncode = proc.wait(timeout=5)
