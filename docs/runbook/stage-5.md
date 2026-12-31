@@ -152,7 +152,10 @@ echo 0 > "$chip/pwm0/enable"
 echo 0 > "$chip/unexport"
 ```
 
-Continuity-check each wire from the Pi 5 header pin to the MDD3A input (with external 10 kΩ pull-downs to GND fitted on M1A–M2B), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
+Verify each PWM line with the multimeter (Pi and motor power off):
+
+1. **Pull-down ohm check (Pi disconnected from M1A–M2B):** measure resistance from each of `M1A`, `M1B`, `M2A`, and `M2B` on the MDD3A to MDD3A `GND`. Every input must read **≤ 10 kΩ** (confirming the external 10 kΩ pull-down resistors on the MDD3A side are fitted and grounded; an open or > 50 kΩ reading fails this check).
+2. **Series protection resistor and channel map:** wire each Pi 5 header pin to its MDD3A input through a **1 kΩ inline series protection resistor** (the 10 kΩ pull-down sits on the MDD3A side, giving ~3.0 V logic high while protecting the 3.3 V RP1 GPIO if an MDD3A test button accidentally back-feeds 5 V). Measure end-to-end from each Pi 5 header pin to its MDD3A input (~1 kΩ per wire, open to the other three channels), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
 
 | Yaml key | MDD3A pin | RP1 `pwm0` channel | Pi 5 BCM GPIO (header pin) |
 | --- | --- | --- | --- |

@@ -141,7 +141,7 @@ The alarm is not a substitute for the fuse.
 
 Tie Pi GND to MDD3A logic GND before any PWM wire is attached. LD19 GND joins the same reference through USB when that loom is fitted. On the MDD3A, confirm continuity between the logic GND pin and VB−. The datasheet draws them as the controller return and the pack return. The [power diagram](../hardware/power-wiring.md#common-ground-and-rails) marks that link as a check, not as a net already traced.
 
-Pack still disconnected while you ohm this out. Write which Pi GND header pin you used.
+Pack still disconnected while you ohm this out. Write which Pi GND header pin you used. When preparing the four PWM signal leads (`M1A`–`M2B`) for Stage 5, include a **1 kΩ inline series protection resistor** on each line (between Pi GPIO and MDD3A input, to limit fault current if an MDD3A manual test button back-feeds 5 V) and an external **10 kΩ pull-down resistor** from each MDD3A input (MDD3A side of the 1 kΩ resistor) to MDD3A GND. With Pi and motor power disconnected, meter each of `M1A`, `M1B`, `M2A`, and `M2B` to MDD3A GND and confirm **≤ 10 kΩ** before connecting the PWM leads to the Pi header.
 
 !!! success "Expected result"
 
