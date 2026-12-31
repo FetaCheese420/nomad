@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import signal
 
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Twist
@@ -426,10 +427,23 @@ class MotorNode(Node):
         self._publish_duty_best_effort(_ZERO_OUTPUT)
 
 
+class _TerminationSignal(BaseException):
+    """Raised from a SIGTERM or SIGHUP handler to unwind cleanly into ``release()``."""
+
+
 def main(args: list[str] | None = None) -> None:
     """Run the motor driver node until interrupted or shut down."""
     rclpy.init(args=args)
     node: MotorNode | None = None
+    handled_signals = [signal.SIGTERM]
+    if hasattr(signal, 'SIGHUP'):
+        handled_signals.append(signal.SIGHUP)
+
+    def _handle_termination(signum: int, _frame: object) -> None:
+        signal.signal(signum, signal.SIG_IGN)
+        raise _TerminationSignal(signum)
+
+    previous_handlers = [(sig, signal.signal(sig, _handle_termination)) for sig in handled_signals]
     try:
         node = MotorNode()
         try:
@@ -438,13 +452,15 @@ def main(args: list[str] | None = None) -> None:
             # rclpy can raise this from take_message while SIGINT tears the context down.
             if rclpy.ok() or 'Unable to convert call argument' not in str(exc):
                 raise
-    except (KeyboardInterrupt, ExternalShutdownException, RCLError):
+    except (KeyboardInterrupt, ExternalShutdownException, RCLError, _TerminationSignal):
         pass
     finally:
         if node is not None:
             node.release()
             node.destroy_node()
         rclpy.try_shutdown()
+        for sig, prev in previous_handlers:
+            signal.signal(sig, prev)
 
 
 if __name__ == '__main__':

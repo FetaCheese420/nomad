@@ -24,7 +24,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 import math
+import os
 from pathlib import Path
+import signal
+import subprocess
+import sys
+import textwrap
 
 from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
@@ -505,6 +510,101 @@ class TestMotorNodeRuntimeAndShutdown:
         monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
         with pytest.raises(RuntimeError, match='motor backend is not configured'):
             main([])
+
+    @pytest.mark.parametrize('sig', [signal.SIGHUP, signal.SIGTERM])
+    def test_main_stops_pwm_on_real_sighup_and_sigterm(
+        self,
+        tmp_path: Path,
+        sig: signal.Signals,
+    ) -> None:
+        chip_dir = _create_preexported_rp1_sysfs(tmp_path)
+        pkg_root = Path(__file__).resolve().parents[1]
+        test_dir = Path(__file__).resolve().parent
+        script = textwrap.dedent(
+            """
+            from pathlib import Path
+            import sys
+            import time
+
+            sys.path.insert(0, sys.argv[1])
+            sys.path.insert(0, sys.argv[2])
+            import conftest  # noqa: F401
+            from geometry_msgs.msg import Twist
+            from nomad_motor_driver import motor_node
+            from rclpy.parameter import Parameter
+
+            sysfs_root = Path(sys.argv[3])
+            orig_cls = motor_node.MotorNode
+
+            class _LiveTestMotorNode(orig_cls):
+                def __init__(self) -> None:
+                    super().__init__(
+                        parameter_overrides=[
+                            Parameter('dry_run', Parameter.Type.BOOL, False),
+                            Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                            Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                            Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                            Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+                        ],
+                        sysfs_root=sysfs_root,
+                    )
+
+            orig_spin = motor_node.rclpy.spin
+
+            def _drive_and_wait(node: motor_node.MotorNode) -> None:
+                twist = Twist()
+                twist.linear.x = 1.0
+                node._on_cmd(twist)
+                node._on_timer()
+                time.sleep(0.05)
+                node._on_cmd(twist)
+                node._on_timer()
+                print('READY', flush=True)
+                if getattr(orig_spin, '__name__', '') == '_spin':
+                    while motor_node.rclpy.ok():
+                        time.sleep(0.01)
+                else:
+                    orig_spin(node)
+
+            motor_node.MotorNode = _LiveTestMotorNode  # type: ignore[misc]
+            motor_node.rclpy.spin = _drive_and_wait
+            motor_node.main([])
+            """
+        )
+        env = os.environ.copy()
+        env['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
+        proc = subprocess.Popen(  # noqa: S603
+            [sys.executable, '-c', script, str(pkg_root), str(test_dir), str(tmp_path)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        )
+        try:
+            assert proc.stdout is not None
+            ready = proc.stdout.readline().strip()
+            if ready != 'READY':
+                err = proc.stderr.read() if proc.stderr is not None else ''
+                pytest.fail(f'child failed to start: stderr={err}')
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '1'
+            duty_raw = (chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip()
+            assert int(duty_raw) > 0
+
+            os.kill(proc.pid, sig)
+            returncode = proc.wait(timeout=5)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+
+        stderr = proc.stderr.read() if proc.stderr is not None else ''
+        assert returncode == 0, (
+            f'expected clean exit on {sig.name}, got {returncode}; stderr={stderr}'
+        )
+        for ch in range(4):
+            ch_dir = chip_dir / f'pwm{ch}'
+            assert (ch_dir / 'duty_cycle').read_text(encoding='utf-8').strip() == '0'
+            assert (ch_dir / 'enable').read_text(encoding='utf-8').strip() == '0'
 
 
 def _diag_map(status: object) -> dict[str, str]:
