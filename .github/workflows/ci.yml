@@ -614,8 +614,8 @@ jobs:
           set -euo pipefail
           mkdir -p kicad-artifacts/svg-v1 kicad-artifacts/svg-v2 kicad-artifacts/svg-v3 kicad-artifacts/svg-v4
           kicad-cli version
-          # Full report is an artifact. Errors fail the job. Warnings do not,
-          # while the boards are still unplaced.
+          # Full report is an artifact. Errors fail the job. Warnings do not.
+          # v1 and v2 are still unplaced. v3 and v4 are placed.
           check_board() {
             local tag="$1"
             local sch="$2"
@@ -641,8 +641,13 @@ jobs:
           check_board v4 \
             hardware/power-board-v4/nomad-power-board-v4.kicad_sch \
             hardware/power-board-v4/nomad-power-board-v4.kicad_pcb
-          # ERC does not compare symbol pins with footprint pads. The PCBs are
-          # still unplaced, so --schematic-parity is not meaningful yet.
+          # v3 and v4 are placed. Compare each footprint with its schematic symbol.
+          kicad-cli pcb drc --schematic-parity --severity-error --exit-code-violations \
+            --output kicad-artifacts/v3-drc-parity.rpt \
+            hardware/power-board-v3/nomad-power-board-v3.kicad_pcb
+          kicad-cli pcb drc --schematic-parity --severity-error --exit-code-violations \
+            --output kicad-artifacts/v4-drc-parity.rpt \
+            hardware/power-board-v4/nomad-power-board-v4.kicad_pcb
           python3 scripts/check_kicad_footprints.py
           python3 scripts/check_usb_c_orientation.py
           python3 scripts/check_v4_footprint_jumpers.py
