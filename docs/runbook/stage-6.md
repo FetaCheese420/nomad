@@ -80,13 +80,17 @@ The launch configures and activates the lifecycle node. `use_sim_time` stays fal
 
 ### 6.3 Drive slowly { #step-6-drive .nomad-step data-stage="6" data-step="drive" }
 
-Put the chassis on the floor only now. Fuse in reach. Clear a few metres. Relaunch with live motors and slam. Keep `linear.x` small. The cap is still 0.50, so `0.2` is a 0.10 duty target.
+Put the chassis on the floor only now. Single-action physical kill switch and inline fuse in reach. Clear a few metres. Keep motor power **off** while launching live motors and slam (confirm `ros2 topic info /cmd_vel` prints `Publisher count: 0` first). Live mode starts with E-STOP latched; energize motor power, release `/nomad_motor_driver/estop`, then start teleop and keep `linear.x` small. The cap is still 0.50, so `0.2` is a 0.10 duty target.
 
 ```bash
+ros2 topic info /cmd_vel   # must print: Publisher count: 0
 ros2 launch nomad_bringup bringup.launch.py dry_run:=false use_lidar:=true use_slam:=true
 ```
 
+After energizing motor power, release the startup E-STOP latch and start teleop:
+
 ```bash
+ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: false}"
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
@@ -173,7 +177,7 @@ Copy the files off the Pi when you want them in the build record. Do not commit 
 
 ### 6.6 Stage gate { #step-6-gate .nomad-step .nomad-step--gate data-stage="6" data-step="gate" }
 
-Stop teleop. Stop the launch. Pull the fuse if the bench is done for the day. Nav2 goals are not part of this gate. The [software page](../software/index.md#nav2) keeps recovery behaviors off until `/cmd_vel` on the ground matches the Stage 5 direction map. You just did that drive. Navigation bring-up is a later session, with a footprint and velocity limits that this repo does not invent.
+Stop teleop, confirm `/nomad_motor_driver/duty` is zeros, **cut motor power first** (open the physical kill switch and pull the fuse), and **only then** stop the launch (`Ctrl-C`). Nav2 goals are not part of this gate. The [software page](../software/index.md#nav2) keeps recovery behaviors off until `/cmd_vel` on the ground matches the Stage 5 direction map. You just did that drive. Navigation bring-up is a later session, with a footprint and velocity limits that this repo does not invent.
 
 !!! success "Expected result"
 
