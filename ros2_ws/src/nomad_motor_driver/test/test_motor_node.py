@@ -564,12 +564,6 @@ class TestMotorNodeRuntimeAndShutdown:
                 time.sleep(0.05)
                 node._on_cmd(twist)
                 node._on_timer()
-                # Freeze timers while waiting for the OS signal so only node.release() can zero PWM
-                # and no concurrent 50 Hz write truncates fake sysfs files mid-read.
-                for timer in list(getattr(node, 'timers', ())):
-                    cancel = getattr(timer, 'cancel', None)
-                    if callable(cancel):
-                        cancel()
                 print('READY', flush=True)
                 if getattr(orig_spin, '__name__', '') == '_spin':
                     while motor_node.rclpy.ok():

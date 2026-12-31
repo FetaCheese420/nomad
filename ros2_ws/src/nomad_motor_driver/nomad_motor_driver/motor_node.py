@@ -440,8 +440,6 @@ class _TerminationSignal(BaseException):
 
 def main(args: list[str] | None = None) -> None:
     """Run the motor driver node until interrupted or shut down."""
-    rclpy.init(args=args)
-    node: MotorNode | None = None
     handled_signals = [signal.SIGTERM]
     if hasattr(signal, 'SIGHUP'):
         handled_signals.append(signal.SIGHUP)
@@ -450,8 +448,12 @@ def main(args: list[str] | None = None) -> None:
         signal.signal(signum, signal.SIG_IGN)
         raise _TerminationSignal(signum)
 
+    # Install before rclpy.init() so rclpy's C SIGTERM handler (which wakes rcl_wait() via its
+    # guard condition) chains onto us instead of being overwritten, while SIGHUP stays handled.
     previous_handlers = [(sig, signal.signal(sig, _handle_termination)) for sig in handled_signals]
+    node: MotorNode | None = None
     try:
+        rclpy.init(args=args)
         node = MotorNode()
         try:
             rclpy.spin(node)
