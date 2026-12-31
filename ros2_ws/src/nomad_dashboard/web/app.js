@@ -75,7 +75,10 @@ function setRole(next) {
   role = next;
   roleChip.textContent = next;
   claimBtn.textContent = next === "driver" ? "Release drive" : "Take drive";
-  document.getElementById("drive-pad").classList.toggle("disabled", next !== "driver");
+  document.getElementById("drive-pad").classList.toggle(
+    "disabled",
+    next !== "driver" || estopLatched,
+  );
   updateEstopControls();
 }
 
@@ -113,10 +116,10 @@ const teleop = createTeleop(
   document.getElementById("drive-knob"),
   {
     enabled() {
-      return role === "driver";
+      return role === "driver" && !estopLatched;
     },
     onHold(linear, angular) {
-      if (role !== "driver") {
+      if (role !== "driver" || estopLatched) {
         return;
       }
       holdLinear = linear;
@@ -174,7 +177,15 @@ function applyStatus(msg) {
     rssiVal.textContent = `${msg.wifi_rssi_dbm} dBm`;
   }
   if (msg.estop_latched === "true" || msg.estop_latched === true || msg.estop_latched === "false" || msg.estop_latched === false) {
-    estopLatched = msg.estop_latched === "true" || msg.estop_latched === true;
+    const nextLatched = msg.estop_latched === "true" || msg.estop_latched === true;
+    if (nextLatched && !estopLatched) {
+      stopDrive("estop latched");
+    }
+    estopLatched = nextLatched;
+    document.getElementById("drive-pad").classList.toggle(
+      "disabled",
+      role !== "driver" || estopLatched,
+    );
     updateEstopControls();
   }
   if (typeof msg.scan_hz === "number") {
@@ -265,6 +276,10 @@ function connect(firstMessage) {
     }
     if (event.data instanceof ArrayBuffer) {
       scan = decodeScan(event.data);
+      if (!scan) {
+        diagnostics.log("ignored a malformed scan frame");
+        return;
+      }
       renderLidar();
       renderGate();
       return;
@@ -312,10 +327,10 @@ function connect(firstMessage) {
     } else if (msg.type === "error") {
       pairError.textContent = msg.reason;
       diagnostics.log(msg.reason);
-      if (!opened) {
-        if (msg.reason === "authentication failed" || msg.reason === "device revoked") {
-          clearCredential();
-        }
+      if (msg.reason === "authentication failed" || msg.reason === "device revoked") {
+        clearCredential();
+        showGate(msg.reason);
+      } else if (!opened) {
         showGate(msg.reason);
       }
     }

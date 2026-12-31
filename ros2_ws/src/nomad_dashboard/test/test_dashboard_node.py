@@ -1,0 +1,213 @@
+# Copyright 2026 FetaCheese420
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+"""DashboardNode teleop, E-STOP hold rejection, TF merge, and security diagnostics."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+import time
+
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
+from geometry_msgs.msg import TransformStamped, Twist
+from nomad_dashboard.dashboard_node import DASHBOARD_DIAGNOSTIC_NAME, DashboardNode
+import pytest
+import rclpy
+from rclpy.parameter import Parameter
+from tf2_msgs.msg import TFMessage
+
+
+@pytest.fixture
+def ros_context() -> Iterator[None]:
+    """Start and stop rclpy around one DashboardNode test."""
+    if not rclpy.ok():
+        rclpy.init()
+    yield
+    rclpy.try_shutdown()
+
+
+def _node(tmp_path: Path) -> DashboardNode:
+    return DashboardNode(
+        parameter_overrides=[
+            Parameter('state_dir', Parameter.Type.STRING, str(tmp_path)),
+            Parameter('port', Parameter.Type.INTEGER, 8787),
+        ]
+    )
+
+
+def _tf(parent: str, child: str, x: float) -> TFMessage:
+    item = TransformStamped()
+    item.header.frame_id = parent
+    item.child_frame_id = child
+    item.transform.translation.x = x
+    item.transform.rotation.w = 1.0
+    msg = TFMessage()
+    msg.transforms = [item]
+    return msg
+
+
+def _dynamic_frames(node: DashboardNode) -> dict[tuple[str, str], float]:
+    for kind, payload in node.snapshot_messages():
+        if kind == 'json' and payload.get('type') == 'tf':
+            return {
+                (item['parent'], item['child']): float(item['x']) for item in payload['dynamic']
+            }
+    raise AssertionError('snapshot is missing the TF payload')
+
+
+def _spin_until(
+    nodes: list[object],
+    predicate,
+    timeout_sec: float,
+    *,
+    heartbeat_node: DashboardNode | None = None,
+    client_id: str = 'driver',
+) -> bool:
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        if heartbeat_node is not None:
+            heartbeat_node.handle_client_message(client_id, {'type': 'heartbeat'})
+        if predicate():
+            return True
+        for node in nodes:
+            rclpy.spin_once(node, timeout_sec=0.05)
+    return predicate()
+
+
+def test_hold_is_rejected_while_estop_is_latched(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    probe = rclpy.create_node('dashboard_hold_probe')
+    twists: list[Twist] = []
+    probe.create_subscription(Twist, '/cmd_vel', twists.append, 10)
+    try:
+        node.register_client('driver', object())
+        claimed = node.handle_client_message('driver', {'type': 'claim'})
+        assert claimed['ok'] is True
+        held = node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+        assert held['type'] == 'ack'
+        assert _spin_until(
+            [node, probe],
+            lambda: any(msg.linear.x > 0.1 for msg in twists),
+            1.0,
+            heartbeat_node=node,
+        )
+        node._estop_latched = True
+        twists.clear()
+        rejected = node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+        assert rejected == {'type': 'error', 'reason': 'estop latched'}
+        zeroed = _spin_until(
+            [node, probe],
+            lambda: bool(twists) and abs(twists[-1].linear.x) < 1e-6,
+            1.0,
+        )
+        assert zeroed, [msg.linear.x for msg in twists]
+    finally:
+        node.destroy_node()
+        probe.destroy_node()
+
+
+def test_halt_drive_clears_a_held_command(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    probe = rclpy.create_node('dashboard_halt_probe')
+    twists: list[Twist] = []
+    probe.create_subscription(Twist, '/cmd_vel', twists.append, 10)
+    try:
+        node.register_client('driver', object())
+        node.handle_client_message('driver', {'type': 'claim'})
+        node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+        assert _spin_until(
+            [node, probe],
+            lambda: any(msg.linear.x > 0.1 for msg in twists),
+            1.0,
+            heartbeat_node=node,
+        )
+        twists.clear()
+        node.halt_drive()
+        assert _spin_until(
+            [node, probe],
+            lambda: bool(twists) and abs(twists[-1].linear.x) < 1e-6,
+            1.0,
+        )
+        node.handle_client_message('driver', {'type': 'heartbeat'})
+        time.sleep(0.15)
+        rclpy.spin_once(node, timeout_sec=0.1)
+        rclpy.spin_once(probe, timeout_sec=0.1)
+        assert abs(twists[-1].linear.x) < 1e-6
+    finally:
+        node.destroy_node()
+        probe.destroy_node()
+
+
+def test_dynamic_tf_merges_by_parent_and_child(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    try:
+        node._on_tf(_tf('odom', 'base_footprint', 1.0))
+        node._on_tf(_tf('map', 'odom', 2.0))
+        frames = _dynamic_frames(node)
+        assert frames[('odom', 'base_footprint')] == pytest.approx(1.0)
+        assert frames[('map', 'odom')] == pytest.approx(2.0)
+        node._on_tf(_tf('odom', 'base_footprint', 3.0))
+        frames = _dynamic_frames(node)
+        assert frames[('odom', 'base_footprint')] == pytest.approx(3.0)
+        assert frames[('map', 'odom')] == pytest.approx(2.0)
+    finally:
+        node.destroy_node()
+
+
+def test_security_diagnostics_stamp_and_active_lockout(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    probe = rclpy.create_node('dashboard_diag_probe')
+    received: list[DiagnosticArray] = []
+    probe.create_subscription(DiagnosticArray, '/diagnostics', received.append, 10)
+    try:
+        node._publish_security_diagnostics()
+        assert _spin_until([node, probe], lambda: bool(received), 1.0)
+        first = received[-1]
+        assert first.header.stamp.sec != 0 or first.header.stamp.nanosec != 0
+        status = first.status[0]
+        assert status.name == DASHBOARD_DIAGNOSTIC_NAME
+        assert status.level == DiagnosticStatus.OK
+        for _ in range(5):
+            node.gate.record_failure('peer-lock', 'test')
+        received.clear()
+        node._publish_security_diagnostics()
+        assert _spin_until([node, probe], lambda: bool(received), 1.0)
+        locked = received[-1].status[0]
+        assert locked.level == DiagnosticStatus.WARN
+        values = {item.key: item.value for item in locked.values}
+        assert values['active_lockouts'] == '1'
+        assert int(values['lockout']) >= 1
+    finally:
+        node.destroy_node()
+        probe.destroy_node()

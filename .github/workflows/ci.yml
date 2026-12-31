@@ -379,10 +379,19 @@ jobs:
           source ros2_ws/install/setup.bash
           set -u
           # Outside test/ so colcon test in the ros job does not collect it.
-          bash scripts/gate.sh "sil launch_testing" \
-            timeout 360 python3 -m pytest \
+          set +e
+          timeout 360 python3 -m pytest \
             ros2_ws/src/nomad_bringup/sil \
-            --tb=short -ra
+            --tb=short -ra | tee /tmp/sil-test-result.txt
+          sil_status=${PIPESTATUS[0]}
+          set -e
+          if grep -E '[1-9][0-9]* skipped' /tmp/sil-test-result.txt; then
+            echo "SIL tests must run. A test was skipped." >&2
+            exit 1
+          fi
+          if [[ $sil_status -ne 0 ]]; then
+            exit 1
+          fi
 
   params:
     runs-on: ubuntu-latest
@@ -477,7 +486,12 @@ jobs:
           set -euo pipefail
           python -m pip install --require-hashes -r requirements-ci.lock
           bash scripts/gate.sh "bandit" \
-            bandit -q -r ros2_ws/src/nomad_dashboard/nomad_dashboard
+            bandit -q -r \
+            ros2_ws/src/nomad_dashboard/nomad_dashboard \
+            ros2_ws/src/nomad_motor_driver/nomad_motor_driver \
+            ros2_ws/src/nomad_bringup/nomad_bringup \
+            scripts \
+            --exclude '*/test_*.py,*/test/*'
 
   shellcheck:
     runs-on: ubuntu-latest

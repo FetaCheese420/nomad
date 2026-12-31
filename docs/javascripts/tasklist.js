@@ -76,7 +76,11 @@
     if (!root || root.dataset.nomadTasklist === "1") {
       return;
     }
-    inputs = root.querySelectorAll(".task-list-item input[type='checkbox']");
+    inputs = Array.from(
+      root.querySelectorAll(".task-list-item input[type='checkbox']"),
+    ).filter(function (input) {
+      return !input.closest(".nomad-pass");
+    });
     if (!inputs.length) {
       return;
     }

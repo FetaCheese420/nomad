@@ -703,6 +703,33 @@ class TestMotorNodeEstop:
             node.release()
             node.destroy_node()
 
+    def test_faulted_backend_refuses_estop_release(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+
+            def _failing_write(output: object) -> None:
+                del output
+                raise OSError('simulated sysfs failure')
+
+            monkeypatch.setattr(node._backend, 'write', _failing_write)
+            node._on_timer()
+            assert node._faulted is True
+            engage = _call_estop(node, True)
+            assert engage.success is True
+            release = _call_estop(node, False)
+            assert release.success is False
+            assert 'faulted' in release.message
+            assert node._estop_latched is True
+        finally:
+            node.release()
+            node.destroy_node()
+
     def test_dry_run_estop_does_not_open_hardware(self, ros_context: None) -> None:
         del ros_context
         node = MotorNode()

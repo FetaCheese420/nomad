@@ -113,10 +113,16 @@ Ld19Node::Ld19Node(const rclcpp::NodeOptions & options)
 
   std::string serial_error;
   if (!serial_.open(port_name_, baudrate_, &serial_error)) {
-    throw std::runtime_error(serial_error);
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "LD19 serial open failed on %s: %s; retrying until the port appears",
+      port_name_.c_str(),
+      serial_error.c_str());
+    serial_open_.store(false, std::memory_order_relaxed);
+  } else {
+    serial_open_.store(true, std::memory_order_relaxed);
+    last_scan_steady_ns_.store(steady_now_ns(), std::memory_order_relaxed);
   }
-  serial_open_.store(true, std::memory_order_relaxed);
-  last_scan_steady_ns_.store(steady_now_ns(), std::memory_order_relaxed);
 
   scan_pub_ = this->create_publisher<sensor_msgs::msg::LaserScan>(
     topic_name_, rclcpp::SensorDataQoS());
@@ -159,11 +165,17 @@ void Ld19Node::publish_scan(const CompletedScan & scan)
 {
   sensor_msgs::msg::LaserScan msg;
   const rclcpp::Time now = this->now();
-  const double stamp_seconds = first_ray_stamp_seconds(
-    now.seconds(), static_cast<double>(scan.scan_time));
-  msg.header.stamp = rclcpp::Time(
-    static_cast<int64_t>(std::llround(stamp_seconds * 1.0e9)),
-    now.get_clock_type());
+  rclcpp::Time stamp = now;
+  if (std::isfinite(scan.scan_time) && scan.scan_time > 0.0F) {
+    const rclcpp::Duration scan_duration =
+      rclcpp::Duration::from_seconds(static_cast<double>(scan.scan_time));
+    if (now.nanoseconds() > scan_duration.nanoseconds()) {
+      stamp = now - scan_duration;
+    } else {
+      stamp = rclcpp::Time(0, 0, now.get_clock_type());
+    }
+  }
+  msg.header.stamp = stamp;
   msg.header.frame_id = frame_id_;
   msg.angle_min = scan.angle_min;
   msg.angle_max = scan.angle_max;

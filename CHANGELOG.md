@@ -50,6 +50,10 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- Dashboard revocation now polls every 2 s even when a client sends no frames, and a revoked browser returns to the pairing gate after the session has opened.
+- Dashboard E-STOP engage and release both halt a held drive command. `hold` is rejected while the latch is set, and the phone pad stays disabled until the driver releases.
+- `ld19_node` stays up and retries when `/dev/ld19` is absent at startup.
+- Privacy checks now catch Tailscale `*.ts.net` names, CGNAT tailnet addresses, and commit names or messages in the checked range.
 - `nomad_health: pi5_host` reports WARN with `throttled_hex=unavailable` when `vcgencmd get_throttled` cannot be read, including a missing binary or a `/dev/vcio` permission error. An unreadable flag is no longer treated as healthy.
 - Ubuntu `/dev/vcio` is reachable by the unprivileged health node after the `video` udev rule. Runbooks no longer treat `sudo vcgencmd` as the permission fix.
 - LD19 `/diagnostics` returns to OK after a reconnect once scans are healthy again. `reconnect_count` stays a lifetime key-value. Disconnects and failed reconnects remain ERROR.

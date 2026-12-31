@@ -282,6 +282,8 @@ class SessionGate:
         self._extra_origins = list(extra_origins or [])
         self._failures: dict[str, list[float]] = {}
         self._lockouts: dict[str, float] = {}
+        self._audit_cache_key: tuple[int, int] | None = None
+        self._audit_cache: dict[str, str] | None = None
         self._ensure_state_dir()
 
     @property
@@ -336,6 +338,15 @@ class SessionGate:
             return 0.0
         remaining = until - self._clock()
         return remaining if remaining > 0.0 else 0.0
+
+    def active_lockout_count(self) -> int:
+        """Return how many peers are inside a lockout window right now."""
+        now = float(self._clock())
+        expired = [peer for peer, until in self._lockouts.items() if now >= until]
+        for peer in expired:
+            self._lockouts.pop(peer, None)
+            self._failures.pop(peer, None)
+        return len(self._lockouts)
 
     def record_failure(self, peer: str, reason: str) -> bool:
         """Count a failed pair or auth. Return True when this failure caused a lockout."""
@@ -486,12 +497,13 @@ class SessionGate:
         self._ensure_state_dir()
         fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o600)
         try:
-            os.chmod(self.lock_path, 0o600)
             fcntl.flock(fd, fcntl.LOCK_EX)
             self._rotate_audit_unlocked()
-            with self.audit_path.open('a', encoding='utf-8') as handle:
-                handle.write(line)
-            os.chmod(self.audit_path, 0o600)
+            audit_fd = os.open(self.audit_path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+            try:
+                os.write(audit_fd, line.encode('utf-8'))
+            finally:
+                os.close(audit_fd)
         finally:
             fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)
@@ -513,6 +525,15 @@ class SessionGate:
         if not self.audit_path.is_file():
             return counts
         try:
+            stat_result = self.audit_path.stat()
+            cache_key = (int(stat_result.st_mtime_ns), int(stat_result.st_size))
+        except OSError:
+            return counts
+        if cache_key == self._audit_cache_key and self._audit_cache is not None:
+            cached = dict(self._audit_cache)
+            cached['devices'] = counts['devices']
+            return cached
+        try:
             lines = self.audit_path.read_text(encoding='utf-8').splitlines()
         except OSError:
             return counts
@@ -530,6 +551,8 @@ class SessionGate:
         for key, value in tallies.items():
             counts[key] = str(value)
         counts['last_event'] = last_event
+        self._audit_cache_key = cache_key
+        self._audit_cache = dict(counts)
         return counts
 
     def _touch_unlocked(self, devices: list[DeviceRecord], device_id: str) -> DeviceRecord:
@@ -580,7 +603,6 @@ class SessionGate:
         self._ensure_state_dir()
         fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o600)
         try:
-            os.chmod(self.lock_path, 0o600)
             fcntl.flock(fd, fcntl.LOCK_EX)
             yield
         finally:
@@ -590,10 +612,12 @@ class SessionGate:
     def _write_json(self, path: Path, payload: dict[str, Any]) -> None:
         tmp = path.with_suffix(path.suffix + '.tmp')
         data = json.dumps(payload, indent=2, sort_keys=True) + '\n'
-        tmp.write_text(data, encoding='utf-8')
-        os.chmod(tmp, 0o600)
+        fd = os.open(tmp, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, data.encode('utf-8'))
+        finally:
+            os.close(fd)
         tmp.replace(path)
-        os.chmod(path, 0o600)
 
     def _read_json(self, path: Path) -> dict[str, Any] | None:
         if not path.is_file():
@@ -681,5 +705,8 @@ class SessionGate:
         if newline != -1:
             start = newline + 1
             kept = kept[start:]
-        self.audit_path.write_bytes(kept)
-        os.chmod(self.audit_path, 0o600)
+        fd = os.open(self.audit_path, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, kept)
+        finally:
+            os.close(fd)

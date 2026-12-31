@@ -6,9 +6,11 @@ Checks two gates:
    noreply addresses, RFC 2606 example domains, and ``nomad@nomad.local``),
    private key headers, common secret tokens, non-placeholder passwords or
    PSKs in YAML/netplan/config files, concrete RFC 1918 LAN addresses,
+   Tailscale CGNAT addresses, concrete ``*.ts.net`` tailnet names,
    non-placeholder Wi-Fi SSIDs, and street-address or postal-code patterns.
-2. Commit-email check: requires every checked commit's author and committer
-   email to match a GitHub noreply or GitHub bot noreply address.
+2. Commit check: requires every checked commit's author and committer email
+   to match a GitHub noreply or GitHub bot noreply address, and scans author
+   names, committer names, and commit messages with the tracked-file rules.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
-import subprocess
+import subprocess  # nosec B404
 import sys
 
 ZERO_SHA = '0' * 40
@@ -202,8 +204,22 @@ RFC1918_RE = re.compile(
     r')(?![\d.])'
 )
 
+# Tailscale CGNAT (RFC 6598). Placeholders such as 100.64.x.y do not match.
+CGNAT_RE = re.compile(
+    r'(?<![\d.])100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}(?![\d.])'
+)
+
+# Concrete MagicDNS names. Placeholders such as <tailnet-host>.ts.net are allowed.
+TAILNET_RE = re.compile(
+    r'(?<![A-Za-z0-9.-])'
+    r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+ts\.net'
+    r'(?![A-Za-z0-9.-])',
+    re.IGNORECASE,
+)
+TAILNET_PLACEHOLDER_RE = re.compile(r'^<[^<>]+>\.ts\.net$', re.IGNORECASE)
+
 STREET_ADDRESS_RE = re.compile(
-    r'(?<![\d.])\d{1,5}\s+(?:[A-Za-z][A-Za-z0-9\'.-]*\s+){0,4}'
+    r'(?<![A-Za-z\d.])\d{1,5}\s+(?:[A-Za-z][A-Za-z0-9\'-]*\s+){1,4}'
     r'(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|'
     r'Lane|Ln\.?|Drive|Dr\.?|Court|Ct\.?|Way|Place|Pl\.?|'
     r'Strasse|Straße|Platz|Gasse|Weg)\b',
@@ -450,6 +466,33 @@ def scan_text(rel_path: str, text: str) -> list[FileFinding]:
                     )
                 )
 
+        for match in CGNAT_RE.finditer(line):
+            address = match.group(0)
+            if _ipv4_octets_ok(address):
+                findings.append(
+                    FileFinding(
+                        path=rel_path,
+                        line=line_no,
+                        reason=(
+                            'concrete Tailscale CGNAT address '
+                            '(use a placeholder such as 100.64.x.y or <tailnet-ip>)'
+                        ),
+                    )
+                )
+
+        for match in TAILNET_RE.finditer(line):
+            host = match.group(0)
+            if TAILNET_PLACEHOLDER_RE.fullmatch(host) is None:
+                findings.append(
+                    FileFinding(
+                        path=rel_path,
+                        line=line_no,
+                        reason=(
+                            'concrete tailnet hostname (use a placeholder such as <tailnet-host>)'
+                        ),
+                    )
+                )
+
         if STREET_ADDRESS_RE.search(line):
             findings.append(
                 FileFinding(
@@ -482,7 +525,7 @@ def scan_text(rel_path: str, text: str) -> list[FileFinding]:
 
 
 def _run_git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 B607
         ['git', '-C', str(repo_root), *args],
         capture_output=True,
         check=False,
@@ -596,7 +639,7 @@ def check_commit_emails(repo_root: Path, shas: list[str]) -> list[CommitFinding]
     """Validate author and committer emails for every commit SHA in ``shas``."""
     if not shas:
         return []
-    proc = subprocess.run(
+    proc = subprocess.run(  # nosec B603 B607
         [
             'git',
             '-C',
@@ -604,7 +647,7 @@ def check_commit_emails(repo_root: Path, shas: list[str]) -> list[CommitFinding]
             'log',
             '--no-walk=unsorted',
             '--stdin',
-            '--format=%H%x00%ae%x00%ce%x1e',
+            '--format=%H%x00%ae%x00%ce%x00%an%x00%cn%x00%B%x1e',
         ],
         input=('\n'.join(shas) + '\n').encode('utf-8'),
         capture_output=True,
@@ -621,9 +664,9 @@ def check_commit_emails(repo_root: Path, shas: list[str]) -> list[CommitFinding]
         if not cleaned:
             continue
         parts = cleaned.split('\x00')
-        if len(parts) != 3:
+        if len(parts) != 6:
             raise RuntimeError(f'unexpected git log record format: {cleaned!r}')
-        sha, author_email, committer_email = parts
+        sha, author_email, committer_email, author_name, committer_name, message = parts
         if not is_allowed_commit_email(author_email):
             findings.append(
                 CommitFinding(
@@ -646,6 +689,19 @@ def check_commit_emails(repo_root: Path, shas: list[str]) -> list[CommitFinding]
                     ),
                 )
             )
+        for field, text in (
+            ('author-name', author_name),
+            ('committer-name', committer_name),
+            ('message', message),
+        ):
+            for file_finding in scan_text(f'commit:{sha[:12]}:{field}', text):
+                findings.append(
+                    CommitFinding(
+                        sha=sha,
+                        field=field,
+                        reason=file_finding.reason,
+                    )
+                )
     return findings
 
 

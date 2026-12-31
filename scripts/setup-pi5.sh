@@ -129,6 +129,41 @@ source /opt/ros/lyrical/setup.bash
 set -u
 rosdep update
 
+overlay_enabled_in_active_sections() {
+  local config="$1"
+  # Same [all]/[pi5] scope as read_os_prefix. An inactive [pi4] or [tryboot]
+  # entry must not count as enabled.
+  awk '
+    function trim(value) {
+      sub(/^[[:space:]]+/, "", value)
+      sub(/[[:space:]]+$/, "", value)
+      return value
+    }
+    BEGIN { active = 1; found = 0 }
+    {
+      line = $0
+      sub(/#.*/, "", line)
+      line = trim(line)
+      if (line == "") next
+      if (line ~ /^\[.*\]$/) {
+        section = trim(substr(line, 2, length(line) - 2))
+        section = tolower(section)
+        if (section == "all" || section == "pi5") {
+          active = 1
+        } else {
+          active = 0
+        }
+        next
+      }
+      if (!active) next
+      if (line ~ /^dtoverlay=pwm-4chan-pi5([[:space:]]|$)/) {
+        found = 1
+      }
+    }
+    END { exit found ? 0 : 1 }
+  ' "${config}"
+}
+
 read_os_prefix() {
   local config="$1"
   local raw=""
@@ -262,7 +297,7 @@ install_pwm_overlay() {
     echo "pwm-4chan-pi5.dtbo is missing from ${overlays} after install." >&2
     return 1
   fi
-  if grep -qE '^[[:space:]]*dtoverlay=pwm-4chan-pi5([[:space:]]|$)' "${config}"; then
+  if overlay_enabled_in_active_sections "${config}"; then
     echo "dtoverlay=pwm-4chan-pi5 already present in ${config}"
   elif grep -qE '^\[pi5\]' "${config}"; then
     rewritten="$(mktemp)"
@@ -281,7 +316,7 @@ install_pwm_overlay() {
   else
     printf '\n[pi5]\ndtoverlay=pwm-4chan-pi5\n' | sudo tee -a "${config}" >/dev/null
   fi
-  if ! grep -qE '^[[:space:]]*dtoverlay=pwm-4chan-pi5([[:space:]]|$)' "${config}"; then
+  if ! overlay_enabled_in_active_sections "${config}"; then
     echo "Failed to enable dtoverlay=pwm-4chan-pi5 under [pi5] in ${config}." >&2
     return 1
   fi

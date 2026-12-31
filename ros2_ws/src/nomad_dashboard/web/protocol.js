@@ -1,6 +1,9 @@
 /* Copyright 2026 FetaCheese420. SPDX-License-Identifier: MIT */
 
 export function decodeScan(buffer) {
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 24) {
+    return null;
+  }
   const view = new DataView(buffer);
   const magic = String.fromCharCode(
     view.getUint8(0),
@@ -9,9 +12,16 @@ export function decodeScan(buffer) {
     view.getUint8(3),
   );
   if (magic !== "NSCN") {
-    throw new Error("bad scan magic");
+    return null;
+  }
+  const version = view.getUint8(4);
+  if (version !== 1) {
+    return null;
   }
   const count = view.getUint16(6, true);
+  if (buffer.byteLength !== 24 + count * 4) {
+    return null;
+  }
   const angleMin = view.getFloat32(8, true);
   const angleIncrement = view.getFloat32(12, true);
   const rangeMin = view.getFloat32(16, true);

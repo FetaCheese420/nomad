@@ -101,6 +101,25 @@ def check_lock(stem: str, root: Path = ROOT) -> int:
     return errors
 
 
+PRECOMMIT_REV_RE = re.compile(r'^\s*rev:\s*(\S+)', re.MULTILINE)
+PRECOMMIT_SHA_RE = re.compile(r'^[0-9a-f]{40}$')
+
+
+def check_precommit_pins(root: Path = ROOT) -> int:
+    """Require remote pre-commit hooks to be pinned by commit SHA."""
+    path = root / '.pre-commit-config.yaml'
+    if not path.is_file():
+        fail('.pre-commit-config.yaml is missing')
+        return 1
+    errors = 0
+    for rev in PRECOMMIT_REV_RE.findall(path.read_text(encoding='utf-8')):
+        token = rev.split('#', 1)[0].strip().strip('\'"')
+        if PRECOMMIT_SHA_RE.fullmatch(token) is None:
+            fail(f'.pre-commit-config.yaml rev is not a 40-char commit SHA: {token}')
+            errors += 1
+    return errors
+
+
 def check_action_pins(root: Path = ROOT) -> int:
     """Require every third-party GitHub Action to be pinned by commit SHA."""
     errors = 0
@@ -178,6 +197,7 @@ def main(root: Path | None = None) -> int:
     errors += check_lock('requirements-docs', base)
     errors += check_lock('requirements-ci', base)
     errors += check_action_pins(base)
+    errors += check_precommit_pins(base)
     errors += check_actionlint_download(base)
     errors += check_discovery_env(base)
     return 1 if errors else 0

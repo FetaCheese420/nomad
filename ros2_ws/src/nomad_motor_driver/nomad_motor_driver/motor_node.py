@@ -303,7 +303,7 @@ class MotorNode(Node):
     def _force_zero_outputs(self) -> None:
         """Write zeros to the backend and publish zero ~/duty immediately."""
         self._controller.stop()
-        if self._backend is not None:
+        if self._backend is not None and not self._faulted:
             try:
                 self._backend.write(_ZERO_OUTPUT)
             except Exception as exc:
@@ -320,6 +320,10 @@ class MotorNode(Node):
             self.get_logger().warning('E-STOP latched; cmd_vel ignored until release')
             response.success = True
             response.message = 'estop latched'
+            return response
+        if self._faulted:
+            response.success = False
+            response.message = 'cannot release estop: PWM backend faulted (restart required)'
             return response
         self._estop_latched = False
         self.get_logger().info('E-STOP released; waiting for a fresh cmd_vel')

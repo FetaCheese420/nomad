@@ -28,7 +28,7 @@ import math
 from pathlib import Path
 import re
 import shutil
-import subprocess  # noqa: S404
+import subprocess  # noqa: S404  # nosec B404
 
 OK = 0
 WARN = 1
@@ -265,7 +265,7 @@ def read_throttled_hex(
 
         def _run(argv: list[str]) -> str | None:
             try:
-                completed = subprocess.run(  # noqa: S603
+                completed = subprocess.run(  # noqa: S603  # nosec B603
                     argv,
                     check=False,
                     capture_output=True,
@@ -345,8 +345,15 @@ def read_wifi_rssi_dbm(wireless_path: Path = Path('/proc/net/wireless')) -> floa
             rssi = float(fields[2].rstrip('.'))
         except ValueError:
             continue
-        if math.isfinite(rssi):
-            return rssi
+        if not math.isfinite(rssi):
+            continue
+        if rssi == 0.0:
+            return None
+        if 63.0 < rssi <= 255.0:
+            rssi -= 256.0
+        if rssi >= 0.0:
+            return None
+        return rssi
     return None
 
 

@@ -129,12 +129,4 @@ class TestSlamLifecycleWiring(unittest.TestCase):
         )
         missing = [token for token in required if token not in text]
         self.assertFalse(missing, f'bringup launch is missing slam lifecycle wiring: {missing}')
-
-    def test_slam_package_is_optional_in_this_job(self) -> None:
-        """The sil job skips slam_toolbox; the ros job installs it. Both must pass."""
-        try:
-            import slam_toolbox  # noqa: F401
-        except ImportError:
-            self.skipTest('slam_toolbox is not installed in this environment')
-        text = _LAUNCH.read_text(encoding='utf-8')
         self.assertIn('async_slam_toolbox_node', text)

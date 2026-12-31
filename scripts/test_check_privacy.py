@@ -239,6 +239,34 @@ class TrackedFileScanTests(unittest.TestCase):
         findings = check_privacy.scan_text('site.md', f'office {uk}\n')
         self.assertTrue(any('postal-code' in finding.reason for finding in findings))
 
+    def test_placeholder_tailnet_and_cgnat_are_allowed(self) -> None:
+        sample = '\n'.join(
+            [
+                'open http://<tailnet-host>:8787/',
+                'peer at 100.64.x.y',
+                'docs use <tailnet-host> as a name placeholder',
+            ]
+        )
+        self.assertEqual(check_privacy.scan_text('doc.md', sample), [])
+
+    def test_concrete_tailnet_and_cgnat_are_rejected(self) -> None:
+        host = 'nomad.tail12345' + '.ts.net'
+        findings = check_privacy.scan_text('doc.md', f'open http://{host}:8787/\n')
+        self.assertTrue(any('tailnet hostname' in finding.reason for finding in findings))
+        address = '100.' + '64.1.20'
+        findings = check_privacy.scan_text('hosts.txt', f'pi is at {address}\n')
+        self.assertTrue(any('CGNAT' in finding.reason for finding in findings))
+
+    def test_street_regex_does_not_span_sentence_boundaries(self) -> None:
+        self.assertEqual(
+            check_privacy.scan_text('board.md', '6 V rail. Drive the motor from the buck.\n'),
+            [],
+        )
+        self.assertEqual(
+            check_privacy.scan_text('board.md', 'GPIO17 drive stays low until enable.\n'),
+            [],
+        )
+
     def test_placeholder_postal_assignment_is_allowed(self) -> None:
         self.assertEqual(
             check_privacy.scan_text('cfg.yaml', 'postal_code: CHANGE_ME\n'),
@@ -321,6 +349,25 @@ class CommitEmailTests(unittest.TestCase):
             )
             self.assertEqual(rc, 1)
             self.assertIn('author email must match', stderr)
+
+    def test_commit_message_and_author_name_are_scanned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _git(repo, 'init', '-b', 'main')
+            base = _commit(repo, 'README.md', 'initial\n', message='base')
+            leak_host = 'nomad.tail99999' + '.ts.net'
+            head = _commit(
+                repo,
+                'doc.md',
+                'clean file\n',
+                author_name='Owner ' + leak_host,
+                message='see ' + leak_host,
+            )
+            rc, _, stderr = _run_main(
+                ['--repo-root', str(repo), '--base-sha', base, '--head-sha', head]
+            )
+            self.assertEqual(rc, 1)
+            self.assertIn('tailnet hostname', stderr)
 
     def test_push_before_sha_handles_normal_zero_and_force_push(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

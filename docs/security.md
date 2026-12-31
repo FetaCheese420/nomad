@@ -141,7 +141,7 @@ Status is **met**, **n/a**, or **deferred**. Deferred items name the residual ri
 | V7.2.2 | met | Each pairing issues a new credential. No static shared secret. |
 | V7.2.3 | met | `secrets.token_urlsafe(32)` is at least 128 bits. |
 | V7.2.4 | met | Pairing issues a new credential. Reconnect authenticates that credential; the WebSocket connection is the session. |
-| V7.4.1 | met | Revocation drops the hash. Connected sockets notice within 2 s. Forget-this-browser clears local storage. |
+| V7.4.1 | met | Revocation drops the hash. The dashboard polls paired devices every 2 s even when a socket sends no frames, then closes that socket. The browser clears local storage and returns to the pairing gate. Forget-this-browser also clears local storage. |
 | V7.4.2 | met | `devices revoke` removes that device. There is one operator role, not a user directory. |
 | V8.1.1 | met | Roles are documented here and in the dashboard runbook. |
 | V8.2.1 | met | Unpaired, observer, and driver permissions are enforced on the Pi. |
@@ -179,7 +179,7 @@ The dashboard publishes `nomad_dashboard: security` on `/diagnostics` at 1 Hz wi
 
 ## Bandit
 
-CI runs Bandit on `nomad_dashboard`. The intentional `0.0.0.0` bind is marked `# nosec B104` and is documented as LAN or Tailscale only.
+CI runs Bandit on the dashboard, motor driver, bringup, and `scripts/`. The intentional `0.0.0.0` bind is marked `# nosec B104` and is documented as LAN or Tailscale only.
 
 ## OWASP ZAP baseline
 
@@ -199,10 +199,11 @@ docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable \
 | Rule | Test |
 | --- | --- |
 | Unpaired client denied | `test_unpaired_client_gets_no_telemetry` |
-| Revoked device denied | `test_revoked_device_cannot_authenticate`, `test_pair_auth_revoke_and_reuse` |
+| Revoked device denied | `test_revoked_device_cannot_authenticate`, `test_pair_auth_revoke_and_reuse`, `test_passive_observer_is_disconnected_after_revoke` |
 | Reused pairing code | `test_pairing_code_is_single_use`, `test_reused_pairing_code_is_denied` |
 | Expired pairing code | `test_expired_pairing_code_is_rejected` |
 | Bad Origin | `test_bad_origin_is_rejected` |
 | Oversized or malformed frame | `test_oversized_frame_is_rejected`, `test_malformed_and_unknown_fields_are_rejected`, `test_oversized_frame_closes_or_errors` |
 | Lockout after repeated failures | `test_lockout_after_repeated_failures` (store and HTTP) |
 | Observer RELEASE denied | `test_observer_release_is_denied`, `test_observer_release_is_denied_over_websocket` |
+| E-STOP release does not resume a held drive | `test_estop_release_also_halts_drive`, `test_hold_is_rejected_while_estop_is_latched` |

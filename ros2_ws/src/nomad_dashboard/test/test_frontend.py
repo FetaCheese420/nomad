@@ -45,3 +45,11 @@ def test_frontend_renders_untrusted_strings_without_html_sinks() -> None:
         assert 'sessionStorage' not in text
         assert '?token=' not in text
         assert 'wsUrl(token)' not in text
+    app = (WEB / 'app.js').read_text(encoding='utf-8')
+    assert 'role === "driver" && !estopLatched' in app
+    assert 'clearCredential()' in app
+    assert 'if (!opened)' in app
+    protocol = (WEB / 'protocol.js').read_text(encoding='utf-8')
+    assert 'version !== 1' in protocol
+    lidar = (WEB / 'lidar.js').read_text(encoding='utf-8')
+    assert 'closestObstacle(scan, laserYaw)' in lidar
