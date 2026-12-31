@@ -216,8 +216,6 @@ TAILNET_RE = re.compile(
     r'(?![A-Za-z0-9.-])',
     re.IGNORECASE,
 )
-TAILNET_PLACEHOLDER_RE = re.compile(r'^<[^<>]+>\.ts\.net$', re.IGNORECASE)
-
 STREET_ADDRESS_RE = re.compile(
     r'(?<![A-Za-z\d.])\d{1,5}\s+(?:[A-Za-z][A-Za-z0-9\'-]*\s+){1,4}'
     r'(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|'
@@ -480,18 +478,14 @@ def scan_text(rel_path: str, text: str) -> list[FileFinding]:
                     )
                 )
 
-        for match in TAILNET_RE.finditer(line):
-            host = match.group(0)
-            if TAILNET_PLACEHOLDER_RE.fullmatch(host) is None:
-                findings.append(
-                    FileFinding(
-                        path=rel_path,
-                        line=line_no,
-                        reason=(
-                            'concrete tailnet hostname (use a placeholder such as <tailnet-host>)'
-                        ),
-                    )
+        if TAILNET_RE.search(line):
+            findings.append(
+                FileFinding(
+                    path=rel_path,
+                    line=line_no,
+                    reason='concrete tailnet hostname (use a placeholder such as <tailnet-host>)',
                 )
+            )
 
         if STREET_ADDRESS_RE.search(line):
             findings.append(

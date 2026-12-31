@@ -491,13 +491,15 @@ TEST(Ld19ProtocolTest, TimeIncrementUsesScanBinsMinusOneIntervals)
 
 TEST(Ld19ProtocolTest, FirstRayStampIsScanStartAndNeverNegativeOrFuture)
 {
-  EXPECT_NEAR(first_ray_stamp_seconds(10.0, 0.1), 9.9, 1e-12);
-  EXPECT_NEAR(first_ray_stamp_seconds(0.05, 0.1), 0.0, 1e-12);
-  EXPECT_NEAR(first_ray_stamp_seconds(10.0, 0.0), 10.0, 1e-12);
-  EXPECT_NEAR(first_ray_stamp_seconds(10.0, -0.1), 10.0, 1e-12);
-  EXPECT_NEAR(first_ray_stamp_seconds(-1.0, 0.1), 0.0, 1e-12);
-  EXPECT_LE(first_ray_stamp_seconds(10.0, 0.1), 10.0);
-  EXPECT_GE(first_ray_stamp_seconds(10.0, 0.1), 0.0);
+  EXPECT_EQ(first_ray_stamp_ns(10000000000LL, 0.125F), 9875000000LL);
+  EXPECT_EQ(first_ray_stamp_ns(50000000LL, 0.1F), 0);
+  EXPECT_EQ(first_ray_stamp_ns(10000000000LL, 0.0F), 10000000000LL);
+  EXPECT_EQ(first_ray_stamp_ns(10000000000LL, -0.1F), 10000000000LL);
+  EXPECT_EQ(first_ray_stamp_ns(-1, 0.1F), 0);
+  EXPECT_LE(first_ray_stamp_ns(10000000000LL, 0.1F), 10000000000LL);
+  EXPECT_GE(first_ray_stamp_ns(10000000000LL, 0.1F), 0);
+  EXPECT_NEAR(
+    static_cast<double>(first_ray_stamp_ns(10000000000LL, 0.1F)), 9900000000.0, 2.0);
 }
 
 }  // namespace nomad_ld19_driver

@@ -21,7 +21,6 @@
 #include "nomad_ld19_driver/ld19_node.hpp"
 
 #include <chrono>
-#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
@@ -165,17 +164,8 @@ void Ld19Node::publish_scan(const CompletedScan & scan)
 {
   sensor_msgs::msg::LaserScan msg;
   const rclcpp::Time now = this->now();
-  rclcpp::Time stamp = now;
-  if (std::isfinite(scan.scan_time) && scan.scan_time > 0.0F) {
-    const rclcpp::Duration scan_duration =
-      rclcpp::Duration::from_seconds(static_cast<double>(scan.scan_time));
-    if (now.nanoseconds() > scan_duration.nanoseconds()) {
-      stamp = now - scan_duration;
-    } else {
-      stamp = rclcpp::Time(0, 0, now.get_clock_type());
-    }
-  }
-  msg.header.stamp = stamp;
+  const int64_t stamp_ns = first_ray_stamp_ns(now.nanoseconds(), scan.scan_time);
+  msg.header.stamp = rclcpp::Time(stamp_ns, now.get_clock_type());
   msg.header.frame_id = frame_id_;
   msg.angle_min = scan.angle_min;
   msg.angle_max = scan.angle_max;

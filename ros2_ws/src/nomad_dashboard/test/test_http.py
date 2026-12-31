@@ -26,10 +26,13 @@ import asyncio
 import json
 from pathlib import Path
 import socket
+import threading
+import time
 from typing import Any
 
 from aiohttp import ClientSession, WSMsgType
 from aiohttp.test_utils import unused_port
+from nomad_dashboard import auth
 from nomad_dashboard.auth import LOCKOUT_FAILURES, SessionGate
 from nomad_dashboard.bridge import authorize_estop
 from nomad_dashboard.http_app import build_app
@@ -542,6 +545,133 @@ def test_auth_timeout_closes_idle_socket(tmp_path: Path, monkeypatch: pytest.Mon
                 reply = await _recv_json(ws)
                 assert reply['reason'] == 'auth timeout'
                 await ws.close()
+        finally:
+            await harness.stop()
+
+    asyncio.run(_run())
+
+
+def test_estop_stays_fast_while_pairing_hash_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def _run() -> None:
+        monkeypatch.setattr('nomad_dashboard.http_app.REVOKE_POLL_SEC', 0.05)
+        harness = Harness(tmp_path)
+        await harness.start()
+        started = threading.Event()
+        hold_seen = threading.Event()
+        real_hash = auth.hash_pairing_code
+        original_handle = harness.node.handle_client_message
+
+        def _slow_hash(normalized: str, salt: bytes) -> str:
+            started.set()
+            time.sleep(0.4)
+            return real_hash(normalized, salt)
+
+        def _handle(client_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+            if payload.get('type') == 'hold':
+                hold_seen.set()
+            return original_handle(client_id, payload)
+
+        harness.node.handle_client_message = _handle  # type: ignore[method-assign]
+        try:
+            async with ClientSession() as session:
+                driver, _credential = await _pair(session, harness, 'mac')
+                harness.gate.begin_pairing()
+                monkeypatch.setattr(auth, 'hash_pairing_code', _slow_hash)
+                attacker = await session.ws_connect(
+                    harness.url('/ws'), headers={'Origin': harness.origin}
+                )
+                await attacker.send_str(
+                    json.dumps({'type': 'pair', 'code': '000000', 'device_name': 'atk'})
+                )
+                assert await asyncio.to_thread(started.wait, 1.0)
+                began = time.monotonic()
+                await driver.send_str(json.dumps({'type': 'estop', 'engage': True}))
+                reply = await _recv_json(driver)
+                while reply.get('type') != 'estop_result':
+                    reply = await _recv_json(driver)
+                elapsed = time.monotonic() - began
+                assert reply['ok'] is True
+                assert elapsed < 0.15, elapsed
+                began = time.monotonic()
+                await driver.send_str(
+                    json.dumps(
+                        {'type': 'hold', 'linear_x': 0.2, 'angular_z': 0.0, 'speed_cap': 0.4}
+                    )
+                )
+                assert await asyncio.to_thread(hold_seen.wait, 1.0)
+                hold_elapsed = time.monotonic() - began
+                assert hold_elapsed < 0.15, hold_elapsed
+                await attacker.close()
+                await driver.close()
+        finally:
+            await harness.stop()
+
+    asyncio.run(_run())
+
+
+def test_preauth_cap_applies_before_lockout_lookup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def _run() -> None:
+        harness = Harness(tmp_path)
+        await harness.start()
+        original = harness.gate.is_locked
+
+        def _slow_locked(peer: str) -> bool:
+            time.sleep(0.25)
+            return original(peer)
+
+        monkeypatch.setattr(harness.gate, 'is_locked', _slow_locked)
+        pending: list[Any] = []
+        try:
+            async with ClientSession() as session:
+                for _ in range(4):
+                    pending.append(
+                        await session.ws_connect(
+                            harness.url('/ws'), headers={'Origin': harness.origin}
+                        )
+                    )
+                began = time.monotonic()
+                with pytest.raises(Exception) as caught:
+                    await session.ws_connect(
+                        harness.url('/ws'), headers={'Origin': harness.origin}
+                    )
+                elapsed = time.monotonic() - began
+                assert '429' in str(caught.value) or getattr(caught.value, 'status', None) == 429
+                assert elapsed < 0.1, elapsed
+        finally:
+            for ws in pending:
+                await ws.close()
+            await harness.stop()
+
+    asyncio.run(_run())
+
+
+def test_origin_denied_audit_runs_off_the_event_loop(tmp_path: Path) -> None:
+    async def _run() -> None:
+        harness = Harness(tmp_path)
+        await harness.start()
+        seen: list[int] = []
+        original = harness.gate.audit
+
+        def _audit(event: str, **fields: object) -> None:
+            if event == 'origin_denied':
+                seen.append(threading.get_ident())
+            original(event, **fields)
+
+        harness.gate.audit = _audit  # type: ignore[method-assign]
+        loop_thread = threading.get_ident()
+        try:
+            async with ClientSession() as session:
+                with pytest.raises(Exception) as caught:
+                    await session.ws_connect(
+                        harness.url('/ws'), headers={'Origin': 'http://evil.example'}
+                    )
+                assert '403' in str(caught.value) or getattr(caught.value, 'status', None) == 403
+            assert seen
+            assert seen[0] != loop_thread
         finally:
             await harness.stop()
 

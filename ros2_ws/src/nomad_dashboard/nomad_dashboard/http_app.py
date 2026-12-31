@@ -58,6 +58,12 @@ MAX_MESSAGES_PER_SEC = 50
 MAX_PREAUTH_PER_PEER = 4
 MAX_PREAUTH_GLOBAL = 16
 
+NODE_KEY = web.AppKey('node', object)
+WEB_ROOT_KEY = web.AppKey('web_root', Path)
+GATE_KEY = web.AppKey('gate', SessionGate)
+PREAUTH_KEY = web.AppKey('preauth', dict)
+PAIRING_LOCK_KEY = web.AppKey('pairing_lock', asyncio.Semaphore)
+
 
 def apply_security_headers(response: web.StreamResponse) -> web.StreamResponse:
     """Attach browser security headers to one response."""
@@ -86,7 +92,7 @@ def _peer(request: web.Request) -> str:
 
 
 async def _index(request: web.Request) -> web.FileResponse:
-    root: Path = request.app['web_root']
+    root: Path = request.app[WEB_ROOT_KEY]
     return web.FileResponse(root / 'index.html')
 
 
@@ -102,33 +108,32 @@ async def _close_with(ws: web.WebSocketResponse, payload: dict[str, Any], code: 
 
 
 async def _websocket(request: web.Request) -> web.WebSocketResponse:
-    node = request.app['node']
-    gate: SessionGate = request.app['gate']
+    node: Any = request.app[NODE_KEY]
+    gate: SessionGate = request.app[GATE_KEY]
     peer = _peer(request)
     if request.query_string:
         raise web.HTTPBadRequest(text='query strings are not allowed on /ws')
     origin = request.headers.get('Origin', '')
     if not gate.origin_allowed(origin):
-        gate.audit('origin_denied', peer=peer, origin=origin or '')
+        await asyncio.to_thread(gate.audit, 'origin_denied', peer=peer, origin=origin or '')
         raise web.HTTPForbidden(text='origin not allowed')
-    if await asyncio.to_thread(gate.is_locked, peer):
-        await asyncio.to_thread(gate.audit, 'lockout_reject', peer=peer)
-        raise web.HTTPForbidden(text='locked out')
 
-    preauth = request.app['preauth']
+    preauth = request.app[PREAUTH_KEY]
     peer_count = int(preauth['peers'].get(peer, 0))
     if preauth['total'] >= MAX_PREAUTH_GLOBAL or peer_count >= MAX_PREAUTH_PER_PEER:
         raise web.HTTPTooManyRequests(text='too many pending authentications')
     preauth['total'] += 1
     preauth['peers'][peer] = peer_count + 1
     counted = True
-
     ws = web.WebSocketResponse(
         heartbeat=20.0,
         max_msg_size=MAX_FRAME_BYTES,
         compress=False,
     )
     try:
+        if await asyncio.to_thread(gate.is_locked, peer):
+            await asyncio.to_thread(gate.audit, 'lockout_reject', peer=peer)
+            raise web.HTTPForbidden(text='locked out')
         await ws.prepare(request)
 
         try:
@@ -154,7 +159,7 @@ async def _websocket(request: web.Request) -> web.WebSocketResponse:
         device_id = ''
         try:
             if hello_msg['type'] == 'pair':
-                async with request.app['pairing_lock']:
+                async with request.app[PAIRING_LOCK_KEY]:
                     device, credential = await asyncio.to_thread(
                         gate.consume_pairing,
                         hello_msg['code'],
@@ -195,11 +200,13 @@ async def _websocket(request: web.Request) -> web.WebSocketResponse:
 
         window_start = asyncio.get_running_loop().time()
         window_count = 0
+        last_revoke_check = window_start
         try:
             while not ws.closed:
                 try:
                     msg = await asyncio.wait_for(ws.receive(), timeout=REVOKE_POLL_SEC)
                 except TimeoutError:
+                    last_revoke_check = asyncio.get_running_loop().time()
                     if await asyncio.to_thread(gate.device_by_id, device_id) is None:
                         await asyncio.to_thread(
                             gate.audit, 'revoke_disconnect', peer=peer, device_id=device_id
@@ -208,12 +215,6 @@ async def _websocket(request: web.Request) -> web.WebSocketResponse:
                         break
                     continue
                 now = asyncio.get_running_loop().time()
-                if await asyncio.to_thread(gate.device_by_id, device_id) is None:
-                    await asyncio.to_thread(
-                        gate.audit, 'revoke_disconnect', peer=peer, device_id=device_id
-                    )
-                    await _close_with(ws, {'type': 'error', 'reason': 'device revoked'}, 4003)
-                    break
                 if now - window_start >= 1.0:
                     window_start = now
                     window_count = 0
@@ -231,6 +232,18 @@ async def _websocket(request: web.Request) -> web.WebSocketResponse:
                         await _send(ws, {'type': 'error', 'reason': str(exc)})
                         continue
                     reply: dict[str, Any]
+                    engage_estop = payload['type'] == 'estop' and bool(payload['engage'])
+                    # Engage is fail-safe, so it is not delayed by a revocation disk read.
+                    if not engage_estop and now - last_revoke_check >= REVOKE_POLL_SEC:
+                        last_revoke_check = now
+                        if await asyncio.to_thread(gate.device_by_id, device_id) is None:
+                            await asyncio.to_thread(
+                                gate.audit, 'revoke_disconnect', peer=peer, device_id=device_id
+                            )
+                            await _close_with(
+                                ws, {'type': 'error', 'reason': 'device revoked'}, 4003
+                            )
+                            break
                     if payload['type'] == 'estop':
                         engage = bool(payload['engage'])
                         allowed, reason = node.authorize_client_estop(client_id, engage)
@@ -289,11 +302,11 @@ def _drop_preauth(preauth: dict[str, Any], peer: str) -> None:
 def build_app(node: Any, web_root: Path, gate: SessionGate) -> web.Application:
     """HTTP routes: static frontend plus the paired WebSocket."""
     app = web.Application(middlewares=[security_middleware])
-    app['node'] = node
-    app['web_root'] = web_root
-    app['gate'] = gate
-    app['preauth'] = {'total': 0, 'peers': {}}
-    app['pairing_lock'] = asyncio.Semaphore(1)
+    app[NODE_KEY] = node
+    app[WEB_ROOT_KEY] = web_root
+    app[GATE_KEY] = gate
+    app[PREAUTH_KEY] = {'total': 0, 'peers': {}}
+    app[PAIRING_LOCK_KEY] = asyncio.Semaphore(1)
     app.router.add_get('/', _index)
     app.router.add_get('/ws', _websocket)
     # colcon --symlink-install points share/web at the build tree.

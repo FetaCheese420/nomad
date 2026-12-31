@@ -18,6 +18,9 @@ export function laserYawFromTf(tf) {
 }
 
 function wrapAngle(angle) {
+  if (!Number.isFinite(angle)) {
+    return 0;
+  }
   const twoPi = Math.PI * 2;
   let wrapped = angle;
   while (wrapped <= -Math.PI) {

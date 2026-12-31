@@ -197,22 +197,20 @@ float laser_scan_time_increment(float scan_time, int scan_bins)
   return scan_time / static_cast<float>(scan_bins - 1);
 }
 
-double first_ray_stamp_seconds(double now_seconds, double scan_time_seconds)
+int64_t first_ray_stamp_ns(int64_t now_ns, float scan_time_sec)
 {
-  if (!std::isfinite(now_seconds) || now_seconds < 0.0) {
-    return 0.0;
+  if (now_ns < 0) {
+    return 0;
   }
-  if (!std::isfinite(scan_time_seconds) || scan_time_seconds <= 0.0) {
-    return now_seconds;
+  if (!std::isfinite(scan_time_sec) || scan_time_sec <= 0.0F) {
+    return now_ns;
   }
-  const double stamp = now_seconds - scan_time_seconds;
-  if (stamp < 0.0) {
-    return 0.0;
+  const auto scan_ns = static_cast<int64_t>(
+    std::llround(static_cast<double>(scan_time_sec) * 1'000'000'000.0));
+  if (now_ns > scan_ns) {
+    return now_ns - scan_ns;
   }
-  if (stamp > now_seconds) {
-    return now_seconds;
-  }
-  return stamp;
+  return 0;
 }
 
 bool is_angle_cropped(double angle_deg, const ScanConfig & config)

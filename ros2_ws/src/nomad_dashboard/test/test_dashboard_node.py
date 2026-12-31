@@ -22,16 +22,18 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
 from pathlib import Path
 import time
 
-from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped, Twist
 from nomad_dashboard.dashboard_node import DASHBOARD_DIAGNOSTIC_NAME, DashboardNode
 import pytest
 import rclpy
 from rclpy.parameter import Parameter
+from std_srvs.srv import SetBool
 from tf2_msgs.msg import TFMessage
 
 
@@ -211,3 +213,108 @@ def test_security_diagnostics_stamp_and_active_lockout(ros_context: None, tmp_pa
     finally:
         node.destroy_node()
         probe.destroy_node()
+
+
+def test_hold_is_rejected_while_estop_engage_is_pending(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    try:
+        node.register_client('driver', object())
+        claimed = node.handle_client_message('driver', {'type': 'claim'})
+        assert claimed['ok'] is True
+        node._estop_engage_pending = True
+        rejected = node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+        assert rejected == {'type': 'error', 'reason': 'estop latched'}
+    finally:
+        node.destroy_node()
+
+
+def test_cli_estop_diagnostics_halt_a_held_drive(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    probe = rclpy.create_node('dashboard_cli_estop_probe')
+    twists: list[Twist] = []
+    probe.create_subscription(Twist, '/cmd_vel', twists.append, 10)
+    try:
+        node.register_client('driver', object())
+        node.handle_client_message('driver', {'type': 'claim'})
+        node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+        assert _spin_until(
+            [node, probe],
+            lambda: any(msg.linear.x > 0.1 for msg in twists),
+            1.0,
+            heartbeat_node=node,
+        )
+        twists.clear()
+        status = DiagnosticStatus()
+        status.name = 'nomad_motor_driver: drive'
+        status.values = [KeyValue(key='estop_latched', value='true')]
+        msg = DiagnosticArray()
+        msg.status = [status]
+        node._on_diagnostics(msg)
+        assert node._guard.driver_id == 'driver'
+        # Heartbeats stay fresh, so a missing halt cannot hide behind the 0.30 s deadman.
+        assert _spin_until(
+            [node, probe],
+            lambda: bool(twists) and abs(twists[-1].linear.x) < 1e-6,
+            0.15,
+            heartbeat_node=node,
+        )
+        node.handle_client_message('driver', {'type': 'heartbeat'})
+        time.sleep(0.15)
+        rclpy.spin_once(node, timeout_sec=0.1)
+        rclpy.spin_once(probe, timeout_sec=0.1)
+        assert abs(twists[-1].linear.x) < 1e-6
+    finally:
+        node.destroy_node()
+        probe.destroy_node()
+
+
+class _PendingFuture:
+    """rclpy future stand-in that never completes."""
+
+    def add_done_callback(self, callback: object) -> None:
+        del callback
+
+
+class _TimeoutEstopClient:
+    """E-STOP client whose service call stays pending until the dashboard times out."""
+
+    def __init__(self) -> None:
+        self.removed: object | None = None
+        self.future = _PendingFuture()
+
+    def service_is_ready(self) -> bool:
+        return True
+
+    def wait_for_service(self, timeout_sec: float) -> bool:
+        del timeout_sec
+        return True
+
+    def call_async(self, request: SetBool.Request) -> _PendingFuture:
+        del request
+        return self.future
+
+    def remove_pending_request(self, future: object) -> None:
+        self.removed = future
+
+
+def test_estop_timeout_drops_the_pending_request(ros_context: None, tmp_path: Path) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    client = _TimeoutEstopClient()
+    node._estop_client = client  # type: ignore[assignment]
+    try:
+        reply = asyncio.run(node.call_estop(True))
+        assert reply['ok'] is False
+        assert reply['reason'] == 'estop call timed out'
+        assert client.removed is client.future
+        assert node._estop_engage_pending is False
+    finally:
+        node.destroy_node()

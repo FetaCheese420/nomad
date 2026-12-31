@@ -477,6 +477,35 @@ class TestMotorNodeRuntimeAndShutdown:
         with pytest.raises(RuntimeError, match='pwm write failed'):
             main([])
 
+    def test_main_reraises_take_message_error_while_context_is_alive(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            raise RuntimeError("Unable to convert call argument '0' to Python object")
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='Unable to convert call argument'):
+            main([])
+
+    def test_main_reraises_unrelated_runtime_error_during_shutdown(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            rclpy.shutdown()
+            raise RuntimeError('motor backend is not configured')
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='motor backend is not configured'):
+            main([])
+
 
 def _diag_map(status: object) -> dict[str, str]:
     return {item.key: item.value for item in status.values}  # type: ignore[attr-defined]

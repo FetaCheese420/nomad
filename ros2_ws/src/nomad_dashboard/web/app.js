@@ -101,7 +101,7 @@ function startHeartbeat() {
     return;
   }
   heartbeatTimer = setInterval(() => {
-    send({ type: "heartbeat" });
+    // set_hold already refreshes the deadman, so a separate heartbeat is redundant.
     send({
       type: "hold",
       linear_x: holdLinear,

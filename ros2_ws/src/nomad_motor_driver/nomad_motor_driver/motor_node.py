@@ -432,13 +432,14 @@ def main(args: list[str] | None = None) -> None:
     node: MotorNode | None = None
     try:
         node = MotorNode()
-        rclpy.spin(node)
+        try:
+            rclpy.spin(node)
+        except RuntimeError as exc:
+            # rclpy can raise this from take_message while SIGINT tears the context down.
+            if rclpy.ok() or 'Unable to convert call argument' not in str(exc):
+                raise
     except (KeyboardInterrupt, ExternalShutdownException, RCLError):
         pass
-    except RuntimeError as exc:
-        # rclpy can raise this from take_message while SIGINT tears the context down.
-        if rclpy.ok() and 'Unable to convert call argument' not in str(exc):
-            raise
     finally:
         if node is not None:
             node.release()

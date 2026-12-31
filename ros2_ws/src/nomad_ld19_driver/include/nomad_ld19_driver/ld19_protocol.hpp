@@ -99,8 +99,8 @@ float laser_scan_time_increment(float scan_time, int scan_bins);
 
 // sensor_msgs/LaserScan.header.stamp is the time of the first ray. Given the
 // publish time at the end of the scan, subtract scan_time and clamp so the
-// stamp is never negative or later than now_seconds.
-double first_ray_stamp_seconds(double now_seconds, double scan_time_seconds);
+// stamp is never negative or later than now_ns.
+int64_t first_ray_stamp_ns(int64_t now_ns, float scan_time_sec);
 
 class PacketStreamParser
 {

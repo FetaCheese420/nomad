@@ -50,21 +50,24 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
-- Dashboard revocation now polls every 2 s even when a client sends no frames, and a revoked browser returns to the pairing gate after the session has opened.
-- Dashboard E-STOP engage and release both halt a held drive command. `hold` is rejected while the latch is set, and the phone pad stays disabled until the driver releases.
-- `ld19_node` stays up and retries when `/dev/ld19` is absent at startup.
-- The motor driver exits cleanly when `SIGINT` races an incoming subscription message.
-- Privacy checks now catch Tailscale `*.ts.net` names, CGNAT tailnet addresses, and commit names or messages in the checked range.
 - `nomad_health: pi5_host` reports WARN with `throttled_hex=unavailable` when `vcgencmd get_throttled` cannot be read, including a missing binary or a `/dev/vcio` permission error. An unreadable flag is no longer treated as healthy.
 - Ubuntu `/dev/vcio` is reachable by the unprivileged health node after the `video` udev rule. Runbooks no longer treat `sudo vcgencmd` as the permission fix.
 - LD19 `/diagnostics` returns to OK after a reconnect once scans are healthy again. `reconnect_count` stays a lifetime key-value. Disconnects and failed reconnects remain ERROR.
 - Stage 0 netplan templates set `auth.key-management: "psk"` so Ubuntu 26.04/`brcmfmac` does not default WPA2-PSK APs to WPA3-SAE.
 - `ld19_node` reconnects after USB-UART `POLLHUP`/`EOF` instead of calling `rclcpp::shutdown()`.
-- `publish_scan()` uses `first_ray_stamp_seconds()` instead of duplicating the first-ray stamp math.
+- `publish_scan()` uses `first_ray_stamp_ns()` so the first-ray stamp stays in integer nanoseconds.
 - Synthetic LD19 bag `time_increment` is `scan_time / 449`.
 - `scripts/setup-pi5.sh` reads the normal-boot `os_prefix` from `[all]` / `[pi5]` and ignores the Ubuntu 26.04 `[tryboot]` slot.
 - Runbook `localStorage.setItem` no longer throws in private mode or over quota.
 - Gate logs in the Actions step summary use a 4-tilde fence.
+- Dashboard revocation now polls every 2 s even when a client sends no frames, and a revoked browser returns to the pairing gate after the session has opened.
+- Dashboard E-STOP engage and release both halt a held drive command. `hold` is rejected while the latch is set, and the phone pad stays disabled until the driver releases.
+- `ld19_node` stays up and retries when `/dev/ld19` is absent at startup.
+- The motor driver exits cleanly when `SIGINT` races an incoming subscription message, and it still raises that conversion error while the context is alive.
+- Privacy checks now catch Tailscale `*.ts.net` names, CGNAT tailnet addresses, and commit names or messages in the checked range.
+- Pairing-code hashing no longer holds the session store lock, and an active driver's E-STOP is not delayed by a revocation disk read on every frame.
+- Dashboard teleop coalesces pad motion to 20 Hz and sends one hold frame per heartbeat tick, so a phone or mouse stays under the 50 message/s cap.
+- E-STOP engage blocks `hold` as soon as the request starts, including while the motor service call is in flight, and a CLI latch stops a held drive command.
 
 ## [2026-12-20]
 
