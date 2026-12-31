@@ -165,6 +165,8 @@ class DashboardNode(Node):
         self._scan_times: list[float] = []
         self._estop_latched = False
         self._estop_engage_pending = False
+        self._estop_engage_waiters = 0
+        self._estop_engage_seq = 0
         self._estop_lock = threading.Lock()
         self._estop_call_lock: asyncio.Lock | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -519,63 +521,84 @@ class DashboardNode(Node):
         """Call the hard-wired motor E-STOP service. The browser cannot pick a name."""
         if self._estop_call_lock is None:
             self._estop_call_lock = asyncio.Lock()
-        async with self._estop_call_lock:
-            return await self._call_estop_locked(engage)
-
-    async def _call_estop_locked(self, engage: bool) -> dict[str, Any]:
         if engage:
             with self._lock:
+                self._estop_engage_waiters += 1
+                self._estop_engage_seq += 1
                 self._estop_engage_pending = True
             self.halt_drive()
-        try:
-            if not self._estop_client.service_is_ready():
-                ready = await asyncio.to_thread(self._wait_for_estop_service, 0.2)
-                if not ready:
+            try:
+                async with self._estop_call_lock:
+                    return await self._call_estop_locked(True)
+            finally:
+                with self._lock:
+                    self._estop_engage_waiters = max(0, self._estop_engage_waiters - 1)
+                    self._estop_engage_pending = self._estop_engage_waiters > 0
+        with self._lock:
+            if self._estop_engage_pending:
+                return {
+                    'type': 'estop_result',
+                    'ok': False,
+                    'reason': 'estop engage pending',
+                    'engage': False,
+                }
+            release_seq = self._estop_engage_seq
+        async with self._estop_call_lock:
+            with self._lock:
+                if self._estop_engage_pending or self._estop_engage_seq != release_seq:
                     return {
                         'type': 'estop_result',
                         'ok': False,
-                        'reason': 'estop service unavailable',
+                        'reason': 'estop engage superseded release',
+                        'engage': False,
                     }
-            request = SetBool.Request()
-            request.data = engage
-            loop = asyncio.get_running_loop()
-            done: asyncio.Future[Any] = loop.create_future()
+            return await self._call_estop_locked(False)
 
-            def _complete(fut: Any) -> None:
-                def _finish() -> None:
-                    if not done.done():
-                        done.set_result(fut)
+    async def _call_estop_locked(self, engage: bool) -> dict[str, Any]:
+        if not self._estop_client.service_is_ready():
+            ready = await asyncio.to_thread(self._wait_for_estop_service, 0.2)
+            if not ready:
+                return {
+                    'type': 'estop_result',
+                    'ok': False,
+                    'reason': 'estop service unavailable',
+                }
+        request = SetBool.Request()
+        request.data = engage
+        loop = asyncio.get_running_loop()
+        done: asyncio.Future[Any] = loop.create_future()
 
-                with suppress(RuntimeError):
-                    loop.call_soon_threadsafe(_finish)
+        def _complete(fut: Any) -> None:
+            def _finish() -> None:
+                if not done.done():
+                    done.set_result(fut)
 
-            with self._estop_lock:
-                future = self._estop_client.call_async(request)
-                future.add_done_callback(_complete)
-            try:
-                completed = await asyncio.wait_for(done, timeout=1.0)
-            except TimeoutError:
-                with suppress(Exception):
-                    self._estop_client.remove_pending_request(future)
-                return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
-            result = completed.result()
-            if result is None:
-                return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
-            if result.success:
-                with self._lock:
-                    self._estop_latched = engage
-                if engage:
-                    self.halt_drive()
-            return {
-                'type': 'estop_result',
-                'ok': bool(result.success),
-                'reason': result.message,
-                'engage': engage,
-            }
-        finally:
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(_finish)
+
+        with self._estop_lock:
+            future = self._estop_client.call_async(request)
+            future.add_done_callback(_complete)
+        try:
+            completed = await asyncio.wait_for(done, timeout=1.0)
+        except TimeoutError:
+            with suppress(Exception):
+                self._estop_client.remove_pending_request(future)
+            return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
+        result = completed.result()
+        if result is None:
+            return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
+        if result.success:
+            with self._lock:
+                self._estop_latched = engage
             if engage:
-                with self._lock:
-                    self._estop_engage_pending = False
+                self.halt_drive()
+        return {
+            'type': 'estop_result',
+            'ok': bool(result.success),
+            'reason': result.message,
+            'engage': engage,
+        }
 
     def _wait_for_estop_service(self, timeout_sec: float) -> bool:
         with self._estop_lock:

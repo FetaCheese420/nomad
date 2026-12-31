@@ -4287,11 +4287,11 @@
 	(footprint "C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "56f501d0-0bda-43a1-9b4a-51702bfde878")
-		(at 42.8 42.2)
+		(at 36.75 52.75 180)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C28"
-			(at 0 -1.43 0)
+			(at 0 -1.43 180)
 			(layer "F.SilkS")
 			(uuid "2622661c-20af-41ff-b8cb-47544b8754b6")
 			(effects
@@ -4302,7 +4302,7 @@
 			)
 		)
 		(property "Value" "1uF 16V X7R"
-			(at 0 1.43 0)
+			(at 0 1.43 180)
 			(layer "F.Fab")
 			(uuid "f59e85c5-8e86-4cdc-b446-c178a51d49b5")
 			(effects
@@ -4313,7 +4313,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "1011e8f7-e1e7-4254-b763-8c672fa36783")
@@ -4324,7 +4324,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "c8361c99-f5c1-4466-bf68-8b6f99bbd9d9")
@@ -4335,7 +4335,7 @@
 			)
 		)
 		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "d3b1bd5f-8a17-49b0-a28a-7f688627522c")
@@ -4391,7 +4391,7 @@
 			(uuid "95076b89-d758-4e9b-a3c3-c1938a53c9cb")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(uuid "d9dd2410-68bc-44e1-bc86-425dc9b070fe")
 			(effects
@@ -4402,7 +4402,7 @@
 			)
 		)
 		(pad "1" smd roundrect
-			(at -0.775 0)
+			(at -0.775 0 180)
 			(size 0.9 0.95)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -4410,7 +4410,7 @@
 			(uuid "babe7830-24ee-492b-811e-66c6dfdddd7e")
 		)
 		(pad "2" smd roundrect
-			(at 0.775 0)
+			(at 0.775 0 180)
 			(size 0.9 0.95)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -11511,11 +11511,11 @@
 	(footprint "L_Vishay_IHLP-3232"
 		(layer "F.Cu")
 		(uuid "b16c00d3-aafc-46e9-94e6-e18dc19b2479")
-		(at 67.099999 40.8)
+		(at 67.099999 40.8 180)
 		(descr "Inductor, Vishay, IHLP-3232, 8.18x8.18x4.0mm, (https://www.vishay.com/docs/34313/ihlp3232dz-11.pdf)")
 		(tags "shielded SMT")
 		(property "Reference" "L1"
-			(at 0 -5.04 0)
+			(at 0 5.04 180)
 			(layer "F.SilkS")
 			(uuid "ca4ac6f7-a0bd-408e-87cd-45503bff20dc")
 			(effects
@@ -11526,7 +11526,7 @@
 			)
 		)
 		(property "Value" "3.3uH"
-			(at 0 5.04 0)
+			(at 0 -5.04 180)
 			(layer "F.Fab")
 			(uuid "353cc995-c950-423d-86fb-e2711a3ce288")
 			(effects
@@ -11537,7 +11537,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "d2fdf288-353a-42fd-a3da-4c7d8f945bfd")
@@ -11548,7 +11548,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "7528b6bf-040c-4b29-818a-75161535fd83")
@@ -11559,7 +11559,7 @@
 			)
 		)
 		(property "KiLib_Generator" "inductor/SMD"
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "2173af06-85f0-4cd5-ab06-c85388617ae2")
@@ -11764,7 +11764,7 @@
 			(uuid "3899fdcc-5863-47ce-9a4a-bc212cd5dfe0")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(uuid "f89c1529-9a71-4a90-933e-e9eafea12f5a")
 			(effects
@@ -11775,7 +11775,7 @@
 			)
 		)
 		(pad "1" smd roundrect
-			(at -3.6195 0)
+			(at -3.6195 0 180)
 			(size 2.413 5.334)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.103605)
@@ -11783,7 +11783,7 @@
 			(uuid "f70917bd-8a96-4230-8d18-743e6efc696f")
 		)
 		(pad "2" smd roundrect
-			(at 3.6195 0)
+			(at 3.6195 0 180)
 			(size 2.413 5.334)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.103605)

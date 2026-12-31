@@ -318,3 +318,109 @@ def test_estop_timeout_drops_the_pending_request(ros_context: None, tmp_path: Pa
         assert node._estop_engage_pending is False
     finally:
         node.destroy_node()
+
+
+class _ControlledFuture:
+    """rclpy future stand-in completed manually by the test."""
+
+    def __init__(self) -> None:
+        self._callbacks: list[object] = []
+        self._result: SetBool.Response | None = None
+        self._done = False
+
+    def add_done_callback(self, callback: object) -> None:
+        if self._done and callable(callback):
+            callback(self)
+        else:
+            self._callbacks.append(callback)
+
+    def finish(self, response: SetBool.Response) -> None:
+        self._result = response
+        self._done = True
+        for callback in list(self._callbacks):
+            if callable(callback):
+                callback(self)
+
+    def result(self) -> SetBool.Response | None:
+        return self._result
+
+
+class _ScriptedEstopClient:
+    """E-STOP client whose first call stays pending until the test releases it."""
+
+    def __init__(self) -> None:
+        self.calls: list[bool] = []
+        self.futures: list[_ControlledFuture] = []
+
+    def service_is_ready(self) -> bool:
+        return True
+
+    def wait_for_service(self, timeout_sec: float) -> bool:
+        del timeout_sec
+        return True
+
+    def call_async(self, request: SetBool.Request) -> _ControlledFuture:
+        self.calls.append(bool(request.data))
+        future = _ControlledFuture()
+        self.futures.append(future)
+        if len(self.futures) > 1:
+            response = SetBool.Response()
+            response.success = True
+            response.message = 'ok'
+            future.finish(response)
+        return future
+
+    def remove_pending_request(self, future: object) -> None:
+        del future
+
+
+def test_estop_engage_halts_before_slow_release_and_aborts_queued_release(
+    ros_context: None, tmp_path: Path
+) -> None:
+    del ros_context
+    node = _node(tmp_path)
+    client = _ScriptedEstopClient()
+    node._estop_client = client  # type: ignore[assignment]
+    try:
+        node.register_client('driver', object())
+        node.handle_client_message('driver', {'type': 'claim'})
+        node.handle_client_message(
+            'driver',
+            {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+        )
+
+        async def _scenario() -> None:
+            slow_release = asyncio.create_task(node.call_estop(False))
+            await asyncio.sleep(0.01)
+            assert client.calls == [False]
+
+            queued_release = asyncio.create_task(node.call_estop(False))
+            await asyncio.sleep(0.01)
+
+            engage_task = asyncio.create_task(node.call_estop(True))
+            await asyncio.sleep(0.01)
+
+            assert node._estop_engage_pending is True
+            hold_reply = node.handle_client_message(
+                'driver',
+                {'type': 'hold', 'linear_x': 0.4, 'angular_z': 0.0, 'speed_cap': 0.4},
+            )
+            assert hold_reply == {'type': 'error', 'reason': 'estop latched'}
+
+            response = SetBool.Response()
+            response.success = True
+            response.message = 'released'
+            client.futures[0].finish(response)
+
+            _first_rel, second_rel, engage_reply = await asyncio.gather(
+                slow_release, queued_release, engage_task
+            )
+            assert second_rel['ok'] is False
+            assert engage_reply['ok'] is True
+            assert client.calls == [False, True]
+            assert node._estop_latched is True
+            assert node._estop_engage_pending is False
+
+        asyncio.run(_scenario())
+    finally:
+        node.destroy_node()

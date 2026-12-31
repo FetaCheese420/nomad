@@ -430,6 +430,12 @@ jobs:
             python3 -m unittest -v scripts/test_check_params.py || fail=1
           bash scripts/gate.sh "setup-pi5 unit tests" \
             python3 -m unittest -v scripts/test_setup_pi5.py || fail=1
+          bash scripts/gate.sh "JLC BOM unit tests" \
+            python3 -m unittest -v scripts/test_export_jlc_bom.py || fail=1
+          bash scripts/gate.sh "JLC BOM parity (v3)" \
+            python3 scripts/export_jlc_bom.py --check hardware/power-board-v3/bom.csv || fail=1
+          bash scripts/gate.sh "JLC BOM parity (v4)" \
+            python3 scripts/export_jlc_bom.py --check hardware/power-board-v4/bom.csv || fail=1
           exit "$fail"
 
   ruff:
