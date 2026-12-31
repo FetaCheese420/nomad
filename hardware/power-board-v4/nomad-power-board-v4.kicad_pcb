@@ -532,7 +532,7 @@
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "0dcd40e6-5d09-412c-9efb-5ab2f9f3bd9f")
-		(at 36.624999 58.774999)
+		(at 55.75 62.2)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R33"
@@ -2629,11 +2629,11 @@
 	(footprint "R_2512_RLP25_LowR"
 		(layer "F.Cu")
 		(uuid "35b77814-c504-404c-97a8-1981722e7177")
-		(at 75 50.4)
-		(descr "TA-I RLP25 land for R <= 4 mOhm. Pads 3.1 x 4.0 mm, inner gap 1.3 mm. Extra pads 1 and 2 are inner-edge Kelvin taps.")
+		(at 75 49.2)
+		(descr "TA-I RLP25 land for R <= 4 mOhm. Pads 3.1 x 4.0 mm, inner gap 1.3 mm. Kelvin sense traces leave the inner edges of pads 1 and 2.")
 		(tags "RLP25 2512 shunt kelvin")
 		(property "Reference" "RS2"
-			(at 0 -3.1 0)
+			(at 0 -3.4 0)
 			(layer "F.SilkS")
 			(uuid "49e4d4b5-b2b6-4652-8168-4bf1738b7048")
 			(effects
@@ -2644,7 +2644,7 @@
 			)
 		)
 		(property "Value" "2mOhm 1% 2W"
-			(at 0 3.1 0)
+			(at 0 3.4 0)
 			(layer "F.Fab")
 			(uuid "5cd1a884-69fd-4b39-8172-1bbcaf0c4ed3")
 			(effects
@@ -2677,10 +2677,10 @@
 			)
 		)
 		(attr smd)
-		(duplicate_pad_numbers_are_jumpers yes)
+		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start -3.4 -2.15)
-			(end 3.4 -2.15)
+			(start -3.4 -2.35)
+			(end 3.4 -2.35)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -2689,8 +2689,8 @@
 			(uuid "aa71bc8e-1c75-408a-a1a4-ddd87ce389ce")
 		)
 		(fp_line
-			(start -3.4 2.15)
-			(end 3.4 2.15)
+			(start -3.4 2.35)
+			(end 3.4 2.35)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -2699,8 +2699,8 @@
 			(uuid "50824665-cf6d-4abc-924e-7e6f87378ce1")
 		)
 		(fp_rect
-			(start -4.15 -2.4)
-			(end 4.15 2.4)
+			(start -4.15 -2.65)
+			(end 4.15 2.65)
 			(stroke
 				(width 0.05)
 				(type solid)
@@ -2737,20 +2737,6 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net "+5V1_FET")
 			(uuid "49236c8d-0cc1-4a87-aa82-be818ec54ca0")
-		)
-		(pad "1" smd rect
-			(at -0.95 2.35)
-			(size 0.7 0.6)
-			(layers "F.Cu" "F.Mask")
-			(net "+5V1_FET")
-			(uuid "6f550015-3b90-45dc-9704-8119d87dd80b")
-		)
-		(pad "2" smd rect
-			(at 0.95 2.35)
-			(size 0.7 0.6)
-			(layers "F.Cu" "F.Mask")
-			(net "+5V1_PI")
-			(uuid "fe2f14f3-48a4-4b10-ad70-d1caac950b4a")
 		)
 		(pad "2" smd rect
 			(at 2.2 0)
@@ -4301,7 +4287,7 @@
 	(footprint "C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "56f501d0-0bda-43a1-9b4a-51702bfde878")
-		(at 39.9 45.4)
+		(at 42.8 42.2)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C28"
@@ -4448,10 +4434,10 @@
 		(layer "F.Cu")
 		(uuid "5d3bf1eb-0dd9-4702-9365-c1cba34767fb")
 		(at 64 23.8)
-		(descr "PSA FMF25 land for 3 to 220 mOhm. Pad width 3.70 mm, pad length 1.60 mm, overall 7.60 mm, inner gap 4.40 mm. Extra pads 1 and 2 are inner-edge Kelvin taps.")
+		(descr "PSA FMF25 land for 3 to 220 mOhm. Pad width 3.70 mm, pad length 1.60 mm, overall 7.60 mm, inner gap 4.40 mm. Kelvin sense traces leave the inner edges of pads 1 and 2.")
 		(tags "FMF25 2512 shunt kelvin")
 		(property "Reference" "RS1"
-			(at 0 -2.9 0)
+			(at 0 -3.2 0)
 			(layer "F.SilkS")
 			(uuid "3b2b7d2f-7796-48fd-a037-b536fc7d8fe5")
 			(effects
@@ -4462,7 +4448,7 @@
 			)
 		)
 		(property "Value" "10mOhm 1% 2W"
-			(at 0 2.9 0)
+			(at 0 3.2 0)
 			(layer "F.Fab")
 			(uuid "a595c8ea-18e9-47ff-85d9-07384166c125")
 			(effects
@@ -4495,10 +4481,10 @@
 			)
 		)
 		(attr smd)
-		(duplicate_pad_numbers_are_jumpers yes)
+		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start -3.4 -2)
-			(end 3.4 -2)
+			(start -3.4 -2.2)
+			(end 3.4 -2.2)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -4507,8 +4493,8 @@
 			(uuid "5891ec94-a7d4-4655-aa10-d8af05e367d2")
 		)
 		(fp_line
-			(start -3.4 2)
-			(end 3.4 2)
+			(start -3.4 2.2)
+			(end 3.4 2.2)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -4517,8 +4503,8 @@
 			(uuid "e07567db-be35-44c7-b20c-4b7832d76e76")
 		)
 		(fp_rect
-			(start -4.2 -2.25)
-			(end 4.2 2.25)
+			(start -4.2 -2.5)
+			(end 4.2 2.5)
 			(stroke
 				(width 0.05)
 				(type solid)
@@ -4555,20 +4541,6 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net "VIN_20")
 			(uuid "dbb5b1b7-6478-48c7-a0f5-77b6d4b60843")
-		)
-		(pad "1" smd rect
-			(at -2.45 2.15)
-			(size 0.55 0.5)
-			(layers "F.Cu" "F.Mask")
-			(net "VIN_20")
-			(uuid "7770ed03-bcd9-4acc-8769-ad46421d0488")
-		)
-		(pad "2" smd rect
-			(at 2.45 2.15)
-			(size 0.55 0.5)
-			(layers "F.Cu" "F.Mask")
-			(net "VIN_BUCK")
-			(uuid "a3d552ff-888c-4338-96f6-d2bc4c6c7f04")
 		)
 		(pad "2" smd rect
 			(at 3 0)
@@ -5246,7 +5218,7 @@
 	(footprint "L_Vishay_IHLP-4040"
 		(layer "F.Cu")
 		(uuid "645eb332-ab6d-4717-825a-7f9d6fd396c5")
-		(at 48.5 49.2)
+		(at 44.9 49.2)
 		(descr "Inductor, Vishay, IHLP-4040, 10.3x10.3x5.4mm, (https://www.vishay.com/docs/34499/ihlp4040ed5a.pdf)")
 		(tags "shielded SMT")
 		(property "Reference" "L2"
@@ -6200,10 +6172,10 @@
 		(layer "F.Cu")
 		(uuid "6cf29811-b1f1-42eb-a075-ca386a3c02ed")
 		(at 74.2 55.2)
-		(descr "RALEC LR2512 2 W land for 4.1 to 75 mOhm. Pad length 2.11 mm, pad width 3.68 mm, gap 3.18 mm. Extra pads 1 and 2 are inner-edge Kelvin taps.")
+		(descr "RALEC LR2512 2 W land for 4.1 to 75 mOhm. Pad length 2.11 mm, pad width 3.68 mm, gap 3.18 mm. Kelvin sense traces leave the inner edges of pads 1 and 2.")
 		(tags "LR2512 2512 shunt kelvin")
 		(property "Reference" "RS3"
-			(at 0 -2.9 0)
+			(at 0 -3.1 0)
 			(layer "F.SilkS")
 			(uuid "7fc8d7f1-0b71-4f46-88c0-ba6eb5bf1c6c")
 			(effects
@@ -6214,7 +6186,7 @@
 			)
 		)
 		(property "Value" "5mOhm 1% 2W"
-			(at 0 2.9 0)
+			(at 0 3.1 0)
 			(layer "F.Fab")
 			(uuid "aa6a370d-e6c2-44d6-8a0a-68b52a6fafa5")
 			(effects
@@ -6247,10 +6219,10 @@
 			)
 		)
 		(attr smd)
-		(duplicate_pad_numbers_are_jumpers yes)
+		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start -3.3 -2)
-			(end 3.3 -2)
+			(start -3.3 -2.15)
+			(end 3.3 -2.15)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -6259,8 +6231,8 @@
 			(uuid "926432e2-11ed-4bf1-9364-43fb39090b99")
 		)
 		(fp_line
-			(start -3.3 2)
-			(end 3.3 2)
+			(start -3.3 2.15)
+			(end 3.3 2.15)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -6307,20 +6279,6 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net "+6V_PRE")
 			(uuid "d0828ea2-b705-40b4-8d92-37c6d747aefa")
-		)
-		(pad "1" smd rect
-			(at -1.85 2.15)
-			(size 0.6 0.5)
-			(layers "F.Cu" "F.Mask")
-			(net "+6V_PRE")
-			(uuid "48cee802-5bc6-4cb7-8cc1-3efdf8f33354")
-		)
-		(pad "2" smd rect
-			(at 1.85 2.15)
-			(size 0.6 0.5)
-			(layers "F.Cu" "F.Mask")
-			(net "+6V")
-			(uuid "2a3df560-a7a1-4557-8591-b21c17bfd4b8")
 		)
 		(pad "2" smd rect
 			(at 2.645 0)
@@ -7176,11 +7134,11 @@
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "7905cdb4-ed3a-44bd-8b13-aa539b979826")
-		(at 78.2 61.5)
+		(at 29.4 49.63 90)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R36"
-			(at 0 -1.43 0)
+			(at 0 -1.43 90)
 			(layer "F.SilkS")
 			(uuid "b911f540-e36e-4858-9f1d-dfef2b7d7d3a")
 			(effects
@@ -7191,7 +7149,7 @@
 			)
 		)
 		(property "Value" "100k 1%"
-			(at 0 1.43 0)
+			(at 0 1.43 90)
 			(layer "F.Fab")
 			(uuid "2d8162f4-bf05-44a4-91d6-acc8d202aea5")
 			(effects
@@ -7202,7 +7160,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "32ddb0e7-fd43-4be5-8355-2c2e5c42e909")
@@ -7213,7 +7171,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "73bf6c55-39f5-4a7b-8e99-fb78102ae432")
@@ -7224,7 +7182,7 @@
 			)
 		)
 		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "e8e8063a-c759-4c03-afae-9e243cfc318d")
@@ -7280,7 +7238,7 @@
 			(uuid "8728a727-fa23-417c-94f3-bfdd7912fdf9")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.Fab")
 			(uuid "c9855166-3b1e-4b39-9a28-d2426844c56a")
 			(effects
@@ -7291,7 +7249,7 @@
 			)
 		)
 		(pad "1" smd roundrect
-			(at -0.825 0)
+			(at -0.825 0 90)
 			(size 0.8 0.95)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -7299,7 +7257,7 @@
 			(uuid "22e00c26-e293-46c6-9364-316548bcf76a")
 		)
 		(pad "2" smd roundrect
-			(at 0.825 0)
+			(at 0.825 0 90)
 			(size 0.8 0.95)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -8879,7 +8837,7 @@
 	(footprint "C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "918237ef-feed-4b5d-8cc5-20b4bc766e84")
-		(at 71.2 41.2)
+		(at 68 54.5)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C51"
@@ -11553,7 +11511,7 @@
 	(footprint "L_Vishay_IHLP-3232"
 		(layer "F.Cu")
 		(uuid "b16c00d3-aafc-46e9-94e6-e18dc19b2479")
-		(at 63.2 40.8)
+		(at 67.099999 40.8)
 		(descr "Inductor, Vishay, IHLP-3232, 8.18x8.18x4.0mm, (https://www.vishay.com/docs/34313/ihlp3232dz-11.pdf)")
 		(tags "shielded SMT")
 		(property "Reference" "L1"
@@ -13004,7 +12962,7 @@
 	(footprint "R_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "c5a31969-474f-451c-84fc-281dff130f03")
-		(at 78.8 46.2 90)
+		(at 59.2 37.4 90)
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R73"
@@ -13151,7 +13109,7 @@
 		(layer "F.Cu")
 		(uuid "c829dec8-7558-4012-95d6-571e488ca357")
 		(at 75.2 43.4)
-		(descr "onsemi WDFN8 3.3x3.3 mm, 0.65 mm pitch, CASE 511AB. Signal pads 0.42 x 0.66 mm. Drain copper is the CASE 511AB soldering footprint, 2.37 x 2.30 mm, from x=-0.57 to x=+1.80, leaving 0.57 mm to pads 1-4. Paste on the drain pad is four apertures, about 65 percent coverage. Pins 1-3 source, pin 4 gate, pins 5-8 and the exposed pad drain.")
+		(descr "onsemi WDFN8 3.3x3.3 mm, 0.65 mm pitch, CASE 511AB. Signal pads 0.42 x 0.66 mm. Drain copper is the CASE 511AB soldering footprint, 2.37 x 2.30 mm, from x=-0.57 to x=+1.80, leaving 0.57 mm to pads 1-4. Paste on the drain is four apertures, about 63 percent coverage. Pads 5-8 are copper and mask only. Pins 1-3 source, pin 4 gate, pins 5-8 and the exposed pad drain.")
 		(tags "WDFN 0.65 NTTFS015 CASE 511AB")
 		(property "Reference" "Q8"
 			(at 0 -2.8 0)
@@ -13200,7 +13158,7 @@
 			)
 		)
 		(attr smd)
-		(duplicate_pad_numbers_are_jumpers yes)
+		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -1.9 -1.85)
 			(end 1.9 -1.85)
@@ -13399,7 +13357,7 @@
 		(pad "5" smd roundrect
 			(at 1.47 0.975)
 			(size 0.66 0.42)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(roundrect_rratio 0.2)
 			(net "+5V1_FET")
 			(uuid "38867813-ea3b-4746-a5a3-c6713693a8dd")
@@ -13407,7 +13365,7 @@
 		(pad "6" smd roundrect
 			(at 1.47 0.325)
 			(size 0.66 0.42)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(roundrect_rratio 0.2)
 			(net "+5V1_FET")
 			(uuid "6e13234c-cfc3-4275-913e-725e86cff556")
@@ -13415,7 +13373,7 @@
 		(pad "7" smd roundrect
 			(at 1.47 -0.325)
 			(size 0.66 0.42)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(roundrect_rratio 0.2)
 			(net "+5V1_FET")
 			(uuid "6820c924-696d-4c0b-b8cc-bdc49be52c38")
@@ -13423,7 +13381,7 @@
 		(pad "8" smd roundrect
 			(at 1.47 -0.975)
 			(size 0.66 0.42)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(roundrect_rratio 0.2)
 			(net "+5V1_FET")
 			(uuid "662595cb-3dac-4f07-a7e8-efe0970ac011")
@@ -15534,7 +15492,7 @@
 	(footprint "C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "ea9dccf9-8392-454d-b755-d5d1be1b8c06")
-		(at 39.9 43.4)
+		(at 39.4 42.2)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C27"
@@ -16376,52 +16334,28 @@
 		(uuid "add5bf61-6be8-4282-b861-fad7973927bd")
 	)
 	(via
-		(at 38.4 49)
+		(at 73.075 32.45)
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
 		(net "GND")
-		(uuid "151ca8a9-1286-4ed3-a82b-25efc68cc7f6")
+		(uuid "0ae16721-baaa-428e-bba1-cdecee5bc7e9")
 	)
 	(via
-		(at 71.4 36.4)
+		(at 74.395 34.15)
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
 		(net "GND")
-		(uuid "3904b669-1e7d-4d66-bbe3-7f8035433405")
+		(uuid "2de6cc96-4de9-49f8-aef8-d882eace50f8")
 	)
 	(via
-		(at 74.6 39.6)
+		(at 76.975 31.58)
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
 		(net "GND")
-		(uuid "b3a47c74-6d82-4982-85c2-f4d0bc20a9cb")
-	)
-	(via
-		(at 80.4 36.4)
-		(size 0.6)
-		(drill 0.3)
-		(layers "F.Cu" "B.Cu")
-		(net "GND")
-		(uuid "b7b69daa-bb04-403b-b393-8f5aa1c4a9eb")
-	)
-	(via
-		(at 30.6 49)
-		(size 0.6)
-		(drill 0.3)
-		(layers "F.Cu" "B.Cu")
-		(net "GND")
-		(uuid "cc4a2473-c4c8-4c78-8a8b-15781d75f2c5")
-	)
-	(via
-		(at 74.6 33.2)
-		(size 0.6)
-		(drill 0.3)
-		(layers "F.Cu" "B.Cu")
-		(net "GND")
-		(uuid "e48cb8e8-1d05-4cac-93c4-bfc03b480e60")
+		(uuid "b2d0e5e9-1606-4c0f-a0a8-4d73ba05b107")
 	)
 	(embedded_fonts no)
 )
