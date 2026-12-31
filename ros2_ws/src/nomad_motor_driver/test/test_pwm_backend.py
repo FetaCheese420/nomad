@@ -92,6 +92,9 @@ def _create_channel_files(chip_dir: Path, channel: int) -> Path:
         attr_path = ch_dir / attr
         if not attr_path.exists():
             attr_path.write_text('0\n', encoding='utf-8')
+    polarity_path = ch_dir / 'polarity'
+    if not polarity_path.exists():
+        polarity_path.write_text('normal\n', encoding='utf-8')
     return ch_dir
 
 
@@ -320,12 +323,32 @@ class TestSysfsPwmBackend:
                 assert _read_attr(chip_dir, ch, 'period') == '50000'
                 assert _read_attr(chip_dir, ch, 'duty_cycle') == '0'
                 assert _read_attr(chip_dir, ch, 'enable') == '0'
-                # Verify enable=0 and duty_cycle=0 happen before period write.
+                # Verify enable=0, polarity=normal, and duty_cycle=0 happen before period write.
                 idx_enable = backend.write_log.index((f'pwm{ch}/enable', '0'))
+                idx_polarity = backend.write_log.index((f'pwm{ch}/polarity', 'normal'))
                 idx_duty = backend.write_log.index((f'pwm{ch}/duty_cycle', '0'))
                 idx_period = backend.write_log.index((f'pwm{ch}/period', '50000'))
-                assert idx_enable < idx_period
+                assert idx_enable < idx_polarity < idx_period
                 assert idx_duty < idx_period
+        finally:
+            backend.stop()
+
+    def test_start_forces_normal_polarity_when_previously_inversed(self, tmp_path: Path) -> None:
+        chip_dir = _create_fake_pwm_chip(tmp_path, 0, pre_export=True)
+        for ch in range(4):
+            (chip_dir / f'pwm{ch}' / 'polarity').write_text('inversed\n', encoding='utf-8')
+        backend = _RecordingSysfsPwmBackend(
+            PwmChannels(0, 1, 2, 3),
+            pwm_hz=DEFAULT_PWM_HZ,
+            sysfs_root=tmp_path,
+        )
+        backend.start()
+        try:
+            for ch in range(4):
+                assert _read_attr(chip_dir, ch, 'polarity') == 'normal'
+                idx_enable = backend.write_log.index((f'pwm{ch}/enable', '0'))
+                idx_polarity = backend.write_log.index((f'pwm{ch}/polarity', 'normal'))
+                assert idx_enable < idx_polarity
         finally:
             backend.stop()
 

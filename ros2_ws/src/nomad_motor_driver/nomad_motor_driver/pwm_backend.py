@@ -473,8 +473,12 @@ class SysfsPwmBackend:
                     raise
         self._managed_channels.add(channel)
         self._wait_for_channel_ready(ch_dir)
-        # Zero enable and duty_cycle before period so shrinking period never raises EINVAL.
+        # Zero enable and force normal polarity before period so shrinking period never raises
+        # EINVAL and a previously inverted channel cannot idle or drive active-low.
         self._write_sysfs(ch_dir / 'enable', '0')
+        polarity_path = ch_dir / 'polarity'
+        if polarity_path.is_file():
+            self._write_sysfs(polarity_path, 'normal')
         self._write_sysfs(ch_dir / 'duty_cycle', '0')
         self._write_sysfs(ch_dir / 'period', str(self._period_ns))
         self._write_sysfs(ch_dir / 'duty_cycle', '0')
@@ -483,13 +487,18 @@ class SysfsPwmBackend:
 
     def _wait_for_channel_ready(self, ch_dir: Path) -> None:
         required = (ch_dir / 'period', ch_dir / 'duty_cycle', ch_dir / 'enable')
+        polarity_path = ch_dir / 'polarity'
         deadline = time.monotonic() + self._export_timeout_sec
         while True:
-            if all(p.is_file() and os.access(p, os.W_OK) for p in required):
+            polarity_ok = not polarity_path.exists() or (
+                polarity_path.is_file() and os.access(polarity_path, os.W_OK)
+            )
+            if polarity_ok and all(p.is_file() and os.access(p, os.W_OK) for p in required):
                 return
             if time.monotonic() >= deadline:
+                checks = (*required, polarity_path) if polarity_path.exists() else required
                 missing_or_ro = [
-                    str(p) for p in required if not (p.is_file() and os.access(p, os.W_OK))
+                    str(p) for p in checks if not (p.is_file() and os.access(p, os.W_OK))
                 ]
                 raise PermissionError(
                     f'PWM sysfs attributes not writable after export: {missing_or_ro}. '
