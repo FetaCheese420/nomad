@@ -439,6 +439,73 @@ class TestMotorNodeRuntimeAndShutdown:
         assert released == [True]
         assert not rclpy.ok()
 
+    def test_main_exits_cleanly_when_take_message_races_shutdown(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+        released: list[bool] = []
+        orig_release = MotorNode.release
+
+        def _tracked_release(self: MotorNode) -> None:
+            released.append(True)
+            orig_release(self)
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            rclpy.shutdown()
+            raise RuntimeError("Unable to convert call argument '0' to Python object")
+
+        monkeypatch.setattr(MotorNode, 'release', _tracked_release)
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+
+        main([])
+        assert released == [True]
+        assert not rclpy.ok()
+
+    def test_main_reraises_runtime_error_while_context_is_alive(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            raise RuntimeError('pwm write failed')
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='pwm write failed'):
+            main([])
+
+    def test_main_reraises_take_message_error_while_context_is_alive(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            raise RuntimeError("Unable to convert call argument '0' to Python object")
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='Unable to convert call argument'):
+            main([])
+
+    def test_main_reraises_unrelated_runtime_error_during_shutdown(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        rclpy.try_shutdown()
+
+        def _spin_and_die(node: MotorNode) -> None:
+            del node
+            rclpy.shutdown()
+            raise RuntimeError('motor backend is not configured')
+
+        monkeypatch.setattr(motor_node.rclpy, 'spin', _spin_and_die)
+        with pytest.raises(RuntimeError, match='motor backend is not configured'):
+            main([])
+
 
 def _diag_map(status: object) -> dict[str, str]:
     return {item.key: item.value for item in status.values}  # type: ignore[attr-defined]
@@ -699,6 +766,33 @@ class TestMotorNodeEstop:
             fourth = _call_estop(node, False)
             assert third.success and fourth.success
             assert node._estop_latched is False
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_faulted_backend_refuses_estop_release(
+        self,
+        ros_context: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        node = MotorNode()
+        try:
+            assert node._backend is not None
+
+            def _failing_write(output: object) -> None:
+                del output
+                raise OSError('simulated sysfs failure')
+
+            monkeypatch.setattr(node._backend, 'write', _failing_write)
+            node._on_timer()
+            assert node._faulted is True
+            engage = _call_estop(node, True)
+            assert engage.success is True
+            release = _call_estop(node, False)
+            assert release.success is False
+            assert 'faulted' in release.message
+            assert node._estop_latched is True
         finally:
             node.release()
             node.destroy_node()

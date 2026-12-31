@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 
@@ -192,7 +192,7 @@ def check_v2_pin_map(schematic: Path) -> list[str]:
     errors: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         netlist = Path(tmp) / 'v2.net'
-        completed = subprocess.run(
+        completed = subprocess.run(  # nosec B603
             [
                 kicad_cli,
                 'sch',

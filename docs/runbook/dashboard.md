@@ -51,7 +51,7 @@ ros2 run nomad_dashboard devices list
 ros2 run nomad_dashboard devices revoke <device-id>
 ```
 
-`list` prints id, name, created, and last-seen. After revoke, that browser's next reconnect fails authentication and the pairing form returns. A socket that is already open drops within about 2 seconds.
+`list` prints id, name, created, and last-seen. After revoke, that browser's next reconnect fails authentication and the pairing form returns. A socket that is already open, including a passive observer that sends no frames, drops on the next 2 s revocation poll. The page clears the stored credential and returns to the pairing gate.
 
 ## Confirm lockout
 
@@ -81,7 +81,7 @@ asyncio.run(main())
 PY
 ```
 
-The sixth attempt should fail with `locked out`. Wait 300 seconds before another loopback check. The Mac and phone stay usable. `~/.config/nomad/dashboard/audit.log` should show `auth_fail` and `lockout`. The dashboard `/diagnostics` entry `nomad_dashboard: security` counts those events.
+The sixth attempt should fail with `locked out`. Wait 300 seconds before another loopback check. The Mac and phone stay usable. `~/.config/nomad/dashboard/audit.log` should show `auth_fail` and `lockout`. The dashboard `/diagnostics` entry `nomad_dashboard: security` is WARN while that lockout is active and returns to OK after the 300 s window. Lifetime `lockout` counts stay on the diagnostic as informational key-values.
 
 ## Confirm the Origin check
 
@@ -117,8 +117,8 @@ The handshake should fail. The audit log should show `origin_denied`. Opening `h
 ## E-STOP
 
 1. Hold the pad so duty is nonzero in dry run.
-2. Tap **E-STOP**. Any paired browser may engage it. Duty goes to zero immediately. Drive diagnostics show `estop_latched=true` and WARN `E-STOP latched`. Further pad holds do not move duty.
-3. Tap **RELEASE** on the driver browser. Duty stays zero until you hold the pad again. An observer sees RELEASE disabled and the note **Only the driver can release**. The Pi rejects an observer RELEASE with `only the active driver may release E-STOP`.
+2. Tap **E-STOP**. Any paired browser may engage it. Duty goes to zero immediately. Drive diagnostics show `estop_latched=true` and WARN `E-STOP latched`. The pad is disabled while the latch is set. Further pad holds do not move duty, and the Pi rejects a `hold` with `estop latched`.
+3. Tap **RELEASE** on the driver browser. Release also clears any held command. Duty stays zero until you hold the pad again. An observer sees RELEASE disabled and the note **Only the driver can release**. The Pi rejects an observer RELEASE with `only the active driver may release E-STOP`.
 
 If the driver disconnects while E-STOP is latched, the latch stays engaged. The seat is free, and RELEASE stays unavailable until a new driver taps **Take drive**. Disconnect does not release the motor latch. Releasing the drive seat without closing the tab has the same effect: the latch stays set, and a driver must take the seat before RELEASE works. A reconnecting browser starts as an observer.
 

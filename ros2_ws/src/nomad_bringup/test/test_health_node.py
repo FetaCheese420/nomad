@@ -232,6 +232,26 @@ class TestHostFallbackAndPrivacy:
         )
         assert read_wifi_rssi_dbm(path) == pytest.approx(-42.0)
 
+    def test_wireless_reader_rejects_unassociated_zero(self, tmp_path: Path) -> None:
+        path = tmp_path / 'wireless'
+        path.write_text(
+            'Inter-| sta-|   Quality        |   Discarded packets\n'
+            ' face | tus | link level noise |  nwid  crypt   frag\n'
+            ' wlan0: 0000   0.  0.  -256\n',
+            encoding='utf-8',
+        )
+        assert read_wifi_rssi_dbm(path) is None
+
+    def test_wireless_reader_converts_unsigned_level(self, tmp_path: Path) -> None:
+        path = tmp_path / 'wireless'
+        path.write_text(
+            'Inter-| sta-|   Quality        |   Discarded packets\n'
+            ' face | tus | link level noise |  nwid  crypt   frag\n'
+            ' wlan0: 0000   70.  214.  -256\n',
+            encoding='utf-8',
+        )
+        assert read_wifi_rssi_dbm(path) == pytest.approx(-42.0)
+
     def test_privacy_fields_are_absent(self) -> None:
         host = evaluate_host(_healthy_host())
         tf_status = evaluate_tf(TfSample(laser_tf_ok=True, odom_tf_age_sec=None), use_slam=False)

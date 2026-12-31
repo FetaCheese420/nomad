@@ -622,6 +622,57 @@ TEST(Ld19NodeTest, PtyDiagnosticsStayErrorWhileReconnectFails)
   driver->stop();
 }
 
+TEST(Ld19NodeTest, MissingPortStartsReconnectLoop)
+{
+  RclcppGuard guard;
+  rclcpp::NodeOptions options;
+  options.parameter_overrides({
+    rclcpp::Parameter("port_name", "/dev/nomad-ld19-missing"),
+    rclcpp::Parameter("topic_name", "scan_missing"),
+    rclcpp::Parameter("serial_timeout_ms", 1000),
+  });
+  std::shared_ptr<Ld19Node> driver;
+  EXPECT_NO_THROW(driver = std::make_shared<Ld19Node>(options));
+  ASSERT_TRUE(driver);
+
+  auto probe = std::make_shared<rclcpp::Node>("ld19_missing_probe");
+  std::mutex diag_mutex;
+  diagnostic_msgs::msg::DiagnosticStatus::SharedPtr latest;
+  auto qos = rclcpp::QoS(rclcpp::KeepLast(10)).reliable().durability_volatile();
+  auto sub = probe->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
+    "/diagnostics",
+    qos,
+    [&](diagnostic_msgs::msg::DiagnosticArray::SharedPtr msg) {
+      for (const auto & status : msg->status) {
+        if (status.name == kLidarDiagnosticName) {
+          std::lock_guard<std::mutex> lock(diag_mutex);
+          latest = std::make_shared<diagnostic_msgs::msg::DiagnosticStatus>(status);
+        }
+      }
+    });
+
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(driver);
+  executor.add_node(probe);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+  while (std::chrono::steady_clock::now() < deadline) {
+    executor.spin_some();
+    {
+      std::lock_guard<std::mutex> lock(diag_mutex);
+      if (latest && latest->level == diagnostic_msgs::msg::DiagnosticStatus::ERROR) {
+        break;
+      }
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  {
+    std::lock_guard<std::mutex> lock(diag_mutex);
+    ASSERT_TRUE(latest);
+    EXPECT_EQ(latest->level, diagnostic_msgs::msg::DiagnosticStatus::ERROR);
+  }
+  driver->stop();
+}
+
 TEST(Ld19NodeTest, StopDuringReconnectDoesNotHang)
 {
   RclcppGuard guard;

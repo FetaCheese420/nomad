@@ -17,7 +17,22 @@ export function laserYawFromTf(tf) {
   return yawFromQuat(hit.qz, hit.qw);
 }
 
-export function closestObstacle(scan) {
+function wrapAngle(angle) {
+  if (!Number.isFinite(angle)) {
+    return 0;
+  }
+  const twoPi = Math.PI * 2;
+  let wrapped = angle;
+  while (wrapped <= -Math.PI) {
+    wrapped += twoPi;
+  }
+  while (wrapped > Math.PI) {
+    wrapped -= twoPi;
+  }
+  return wrapped;
+}
+
+export function closestObstacle(scan, laserYaw = 0) {
   let best = null;
   for (let i = 0; i < scan.ranges.length; i += 1) {
     const range = scan.ranges[i];
@@ -25,7 +40,7 @@ export function closestObstacle(scan) {
       continue;
     }
     if (best === null || range < best.range) {
-      const angle = scan.angleMin + i * scan.angleIncrement;
+      const angle = wrapAngle(scan.angleMin + i * scan.angleIncrement + laserYaw);
       best = { range, angle, index: i };
     }
   }
@@ -77,7 +92,7 @@ export function drawLidar(canvas, scan, footprint, laserYaw) {
     return null;
   }
 
-  const closest = closestObstacle(scan);
+  const closest = closestObstacle(scan, laserYaw);
   for (let i = 0; i < scan.ranges.length; i += 1) {
     const range = scan.ranges[i];
     if (!Number.isFinite(range) || range < scan.rangeMin || range > scan.rangeMax) {

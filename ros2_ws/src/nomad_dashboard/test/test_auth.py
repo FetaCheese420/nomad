@@ -24,7 +24,10 @@ from __future__ import annotations
 
 from pathlib import Path
 import stat
+import threading
+import time
 
+from nomad_dashboard import auth
 from nomad_dashboard.auth import (
     AuthError,
     LOCKOUT_FAILURES,
@@ -129,3 +132,71 @@ def test_cli_pair_and_revoke(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     assert device.device_id in listed
     devices_main(['--state-dir', str(tmp_path), 'revoke', device.device_id])
     assert gate.device_by_id(device.device_id) is None
+
+
+def test_pairing_hash_does_not_block_device_lookup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = _gate(tmp_path)
+    code = gate.begin_pairing()
+    device, _credential = gate.consume_pairing(code, 'mac', 'peer-a')
+    gate.begin_pairing()
+    started = threading.Event()
+
+    def _slow_hash(normalized: str, salt: bytes) -> str:
+        del normalized, salt
+        started.set()
+        time.sleep(0.35)
+        return '00' * 32
+
+    monkeypatch.setattr(auth, 'hash_pairing_code', _slow_hash)
+
+    def _consume_bad_code() -> None:
+        try:
+            gate.consume_pairing('000000', 'phone', 'peer-b')
+        except AuthError:
+            return
+
+    worker = threading.Thread(target=_consume_bad_code, daemon=True)
+    worker.start()
+    assert started.wait(1.0)
+    began = time.monotonic()
+    found = gate.device_by_id(device.device_id)
+    elapsed = time.monotonic() - began
+    worker.join(2.0)
+    assert found is not None
+    assert elapsed < 0.15
+
+
+def test_lockout_state_survives_concurrent_diagnostics_reads(tmp_path: Path) -> None:
+    gate = SessionGate(tmp_path, port=8787)
+    errors: list[BaseException] = []
+    stop = threading.Event()
+
+    def _writer(peer: str) -> None:
+        try:
+            for _ in range(40):
+                gate.record_failure(peer, 'stress')
+                gate.record_success(peer)
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    def _reader() -> None:
+        try:
+            while not stop.is_set():
+                gate.active_lockout_count()
+                gate.audit_summary()
+                gate.is_locked('peer-0')
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    readers = [threading.Thread(target=_reader) for _ in range(3)]
+    writers = [threading.Thread(target=_writer, args=(f'peer-{index}',)) for index in range(4)]
+    for thread in readers + writers:
+        thread.start()
+    for thread in writers:
+        thread.join(5.0)
+    stop.set()
+    for thread in readers:
+        thread.join(2.0)
+    assert errors == []

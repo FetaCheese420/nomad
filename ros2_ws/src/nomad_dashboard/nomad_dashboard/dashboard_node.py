@@ -33,6 +33,7 @@ client may engage it. Only the active driver may release it.
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 import json
 from pathlib import Path
 import threading
@@ -67,10 +68,12 @@ from nomad_dashboard.safety import (
 from nomad_dashboard.scan_codec import encode_scan
 import rclpy
 from rclpy.clock import Clock, ClockType
+from rclpy.exceptions import InvalidHandle
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.subscription import RCLError
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float32MultiArray
 from std_srvs.srv import SetBool
@@ -160,6 +163,10 @@ class DashboardNode(Node):
         self._tf_static: list[dict[str, Any]] = []
         self._tf_dynamic: list[dict[str, Any]] = []
         self._scan_times: list[float] = []
+        self._estop_latched = False
+        self._estop_engage_pending = False
+        self._estop_lock = threading.Lock()
+        self._estop_call_lock: asyncio.Lock | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
 
         self._cmd_pub = self.create_publisher(Twist, CMD_VEL_TOPIC, _CMD_VEL_QOS)
@@ -253,14 +260,28 @@ class DashboardNode(Node):
             return {'type': 'status', **self._status_fields()}
         if kind == 'hold':
             with self._lock:
-                self._guard.set_hold(
-                    client_id,
-                    payload.get('linear_x'),
-                    payload.get('angular_z'),
-                    payload.get('speed_cap', DEFAULT_SPEED_CAP),
-                    now,
-                )
-                tick = self._guard.tick(now)
+                if self._estop_latched or self._estop_engage_pending:
+                    driver = self._guard.driver_id
+                    if driver is not None:
+                        self._guard.stop_hold(driver)
+                    tick = self._guard.tick(now)
+                    latched = True
+                else:
+                    latched = False
+                    self._guard.set_hold(
+                        client_id,
+                        payload.get('linear_x'),
+                        payload.get('angular_z'),
+                        payload.get('speed_cap', DEFAULT_SPEED_CAP),
+                        now,
+                    )
+                    tick = self._guard.tick(now)
+            if latched:
+                if tick.publish:
+                    self._publish_twist(tick.linear_x, tick.angular_z)
+                else:
+                    self.publish_zero()
+                return {'type': 'error', 'reason': 'estop latched'}
             if tick.publish:
                 self._publish_twist(tick.linear_x, tick.angular_z)
             return {'type': 'ack'}
@@ -305,25 +326,23 @@ class DashboardNode(Node):
         with self._lock:
             driver = self._guard.driver_id
             scan_hz = self._scan_hz_locked()
+            latched = self._estop_latched or self._estop_engage_pending
+            diag = self._latest_diag
         dry_run = None
-        estop = None
         temp = None
         rssi = None
-        with self._lock:
-            diag = self._latest_diag
         if isinstance(diag, dict):
             for status in diag.get('statuses', []):
                 values = status.get('values', {})
                 if status.get('name') == 'nomad_motor_driver: drive':
                     dry_run = values.get('dry_run')
-                    estop = values.get('estop_latched')
                 if status.get('name') == 'nomad_health: pi5_host':
                     temp = values.get('soc_temp_c')
                     rssi = values.get('wifi_rssi_dbm')
         return {
             'driver_present': driver is not None,
             'dry_run': dry_run,
-            'estop_latched': estop,
+            'estop_latched': 'true' if latched else 'false',
             'soc_temp_c': temp,
             'wifi_rssi_dbm': rssi,
             'battery': 'not measured',
@@ -374,12 +393,21 @@ class DashboardNode(Node):
                     'values': {item.key: item.value for item in status.values},
                 }
             )
+        became_latched = False
         with self._lock:
             for status in statuses:
                 self._diag_by_name[str(status['name'])] = status
+                if status.get('name') == 'nomad_motor_driver: drive':
+                    estop = status.get('values', {}).get('estop_latched')
+                    if estop in {'true', 'false', True, False}:
+                        latched = estop in {'true', True}
+                        became_latched = latched and not self._estop_latched
+                        self._estop_latched = latched
             merged = [self._diag_by_name[name] for name in sorted(self._diag_by_name)]
             payload = {'type': 'diagnostics', 'statuses': merged}
             self._latest_diag = payload
+        if became_latched:
+            self.halt_drive()
         self._broadcast_json(payload)
         self._broadcast_json(self._status_payload())
 
@@ -407,9 +435,13 @@ class DashboardNode(Node):
     def _on_tf(self, msg: TFMessage) -> None:
         entries = [self._tf_entry(item) for item in msg.transforms]
         with self._lock:
-            self._tf_dynamic = entries
+            known = {(item['parent'], item['child']): item for item in self._tf_dynamic}
+            for item in entries:
+                known[(item['parent'], item['child'])] = item
+            self._tf_dynamic = list(known.values())
             static = list(self._tf_static)
-        self._broadcast_json({'type': 'tf', 'static': static, 'dynamic': entries})
+            dynamic = list(self._tf_dynamic)
+        self._broadcast_json({'type': 'tf', 'static': static, 'dynamic': dynamic})
 
     def _on_tf_static(self, msg: TFMessage) -> None:
         entries = [self._tf_entry(item) for item in msg.transforms]
@@ -433,17 +465,22 @@ class DashboardNode(Node):
         status = DiagnosticStatus()
         status.name = DASHBOARD_DIAGNOSTIC_NAME
         status.hardware_id = DASHBOARD_HARDWARE_ID
-        lockouts = int(summary.get('lockout', '0') or '0')
-        status.level = DiagnosticStatus.WARN if lockouts else DiagnosticStatus.OK
-        status.message = 'lockout recorded' if lockouts else 'paired'
+        active = self.gate.active_lockout_count()
+        status.level = DiagnosticStatus.WARN if active else DiagnosticStatus.OK
+        status.message = 'lockout active' if active else 'paired'
         values = []
         for key, value in summary.items():
             item = KeyValue()
             item.key = key
             item.value = value
             values.append(item)
+        active_item = KeyValue()
+        active_item.key = 'active_lockouts'
+        active_item.value = str(active)
+        values.append(active_item)
         status.values = values
         array = DiagnosticArray()
+        array.header.stamp = self.get_clock().now().to_msg()
         array.status = [status]
         self._diag_pub.publish(array)
 
@@ -455,7 +492,10 @@ class DashboardNode(Node):
 
     def publish_zero(self) -> None:
         """Publish a single zero twist. Used on shutdown."""
-        self._publish_twist(0.0, 0.0)
+        if not rclpy.ok():
+            return
+        with suppress(InvalidHandle, RCLError):
+            self._publish_twist(0.0, 0.0)
 
     def authorize_client_estop(self, client_id: str, engage: bool) -> tuple[bool, str]:
         """Engage is open to every paired client. Release is limited to the active driver."""
@@ -464,7 +504,7 @@ class DashboardNode(Node):
         return authorize_estop(client_id, driver, engage)
 
     def halt_drive(self) -> None:
-        """Stop any held command and publish zero. Used when E-STOP engages."""
+        """Stop any held command and publish zero. Used on E-STOP engage and release."""
         with self._lock:
             driver = self._guard.driver_id
             if driver is not None:
@@ -477,30 +517,69 @@ class DashboardNode(Node):
 
     async def call_estop(self, engage: bool) -> dict[str, Any]:
         """Call the hard-wired motor E-STOP service. The browser cannot pick a name."""
-        if not self._estop_client.service_is_ready():
-            ready = await asyncio.to_thread(self._estop_client.wait_for_service, 0.2)
-            if not ready:
-                return {
-                    'type': 'estop_result',
-                    'ok': False,
-                    'reason': 'estop service unavailable',
-                }
-        request = SetBool.Request()
-        request.data = engage
-        future = self._estop_client.call_async(request)
-        waited = 0.0
-        while not future.done() and waited < 1.0:
-            await asyncio.sleep(0.02)
-            waited += 0.02
-        if not future.done() or future.result() is None:
-            return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
-        result = future.result()
-        return {
-            'type': 'estop_result',
-            'ok': bool(result.success),
-            'reason': result.message,
-            'engage': engage,
-        }
+        if self._estop_call_lock is None:
+            self._estop_call_lock = asyncio.Lock()
+        async with self._estop_call_lock:
+            return await self._call_estop_locked(engage)
+
+    async def _call_estop_locked(self, engage: bool) -> dict[str, Any]:
+        if engage:
+            with self._lock:
+                self._estop_engage_pending = True
+            self.halt_drive()
+        try:
+            if not self._estop_client.service_is_ready():
+                ready = await asyncio.to_thread(self._wait_for_estop_service, 0.2)
+                if not ready:
+                    return {
+                        'type': 'estop_result',
+                        'ok': False,
+                        'reason': 'estop service unavailable',
+                    }
+            request = SetBool.Request()
+            request.data = engage
+            loop = asyncio.get_running_loop()
+            done: asyncio.Future[Any] = loop.create_future()
+
+            def _complete(fut: Any) -> None:
+                def _finish() -> None:
+                    if not done.done():
+                        done.set_result(fut)
+
+                with suppress(RuntimeError):
+                    loop.call_soon_threadsafe(_finish)
+
+            with self._estop_lock:
+                future = self._estop_client.call_async(request)
+                future.add_done_callback(_complete)
+            try:
+                completed = await asyncio.wait_for(done, timeout=1.0)
+            except TimeoutError:
+                with suppress(Exception):
+                    self._estop_client.remove_pending_request(future)
+                return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
+            result = completed.result()
+            if result is None:
+                return {'type': 'estop_result', 'ok': False, 'reason': 'estop call timed out'}
+            if result.success:
+                with self._lock:
+                    self._estop_latched = engage
+                if engage:
+                    self.halt_drive()
+            return {
+                'type': 'estop_result',
+                'ok': bool(result.success),
+                'reason': result.message,
+                'engage': engage,
+            }
+        finally:
+            if engage:
+                with self._lock:
+                    self._estop_engage_pending = False
+
+    def _wait_for_estop_service(self, timeout_sec: float) -> bool:
+        with self._estop_lock:
+            return bool(self._estop_client.wait_for_service(timeout_sec=timeout_sec))
 
     def _broadcast_json(self, payload: dict[str, Any]) -> None:
         loop = self._loop

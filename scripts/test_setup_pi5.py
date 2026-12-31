@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for read_os_prefix() in scripts/setup-pi5.sh."""
+"""Unit tests for read_os_prefix() and overlay_enabled_in_active_sections()."""
 
 from __future__ import annotations
 
@@ -39,6 +39,34 @@ def _read_os_prefix(config: Path) -> str:
         text=True,
     )
     return proc.stdout
+
+
+def _extract_overlay_enabled() -> str:
+    lines = SETUP_SCRIPT.read_text(encoding='utf-8').splitlines(keepends=True)
+    start = next(
+        i
+        for i, line in enumerate(lines)
+        if line.startswith('overlay_enabled_in_active_sections()')
+    )
+    end = next(i for i in range(start + 1, len(lines)) if lines[i] in {'}\n', '}'})
+    return ''.join(lines[start : end + 1])
+
+
+def _overlay_enabled(config: Path) -> bool:
+    helper = _extract_overlay_enabled()
+    proc = subprocess.run(
+        [
+            'bash',
+            '-c',
+            helper + '\noverlay_enabled_in_active_sections "$1"\n',
+            'bash',
+            str(config),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return proc.returncode == 0
 
 
 def _write_config(directory: Path, text: str) -> Path:
@@ -99,6 +127,38 @@ class TestReadOsPrefix(unittest.TestCase):
     def test_missing_config_returns_empty(self) -> None:
         missing = Path('/no/such/nomad-config.txt')
         self.assertEqual(_read_os_prefix(missing), '')
+
+
+class TestOverlayEnabled(unittest.TestCase):
+    """Only [all], [pi5], and the top-level block enable the PWM overlay."""
+
+    def test_pi5_section_enables_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _write_config(Path(raw), '[pi5]\ndtoverlay=pwm-4chan-pi5\n')
+            self.assertTrue(_overlay_enabled(config))
+
+    def test_all_section_enables_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _write_config(Path(raw), '[all]\ndtoverlay=pwm-4chan-pi5\n')
+            self.assertTrue(_overlay_enabled(config))
+
+    def test_top_level_enables_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _write_config(Path(raw), 'dtoverlay=pwm-4chan-pi5\n[pi4]\narm_64bit=1\n')
+            self.assertTrue(_overlay_enabled(config))
+
+    def test_pi4_and_tryboot_entries_are_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _write_config(
+                Path(raw),
+                '[pi4]\ndtoverlay=pwm-4chan-pi5\n\n[tryboot]\ndtoverlay=pwm-4chan-pi5\n',
+            )
+            self.assertFalse(_overlay_enabled(config))
+
+    def test_commented_overlay_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            config = _write_config(Path(raw), '[pi5]\n# dtoverlay=pwm-4chan-pi5\n')
+            self.assertFalse(_overlay_enabled(config))
 
 
 if __name__ == '__main__':

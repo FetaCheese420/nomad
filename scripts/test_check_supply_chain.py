@@ -73,6 +73,18 @@ class TestCheckSupplyChain(unittest.TestCase):
             )
             self.assertGreater(check_supply_chain.check_kicad_image(root), 0)
 
+    def test_repo_precommit_hooks_are_sha_pinned(self) -> None:
+        self.assertEqual(check_supply_chain.check_precommit_pins(ROOT), 0)
+
+    def test_mutable_precommit_tag_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / '.pre-commit-config.yaml').write_text(
+                'repos:\n  - repo: https://example.invalid/hooks\n    rev: v1.0.0\n',
+                encoding='utf-8',
+            )
+            self.assertGreater(check_supply_chain.check_precommit_pins(root), 0)
+
     def test_deprecated_localhost_env_fails(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
