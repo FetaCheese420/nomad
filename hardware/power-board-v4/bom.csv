@@ -2,6 +2,7 @@ Ref,Qty,Value,MPN,LCSC,Footprint,UnitPriceUSD,ExtPriceUSD,PriceSource,PriceDate,
 C1,1,1uF 50V X7R,CL21B105KBFNNNE,C28323,Capacitor_SMD:C_0805_2012Metric,0.0165,0.0165,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C28323.html
 C4,1,220nF 50V X7R,CL10B224KB8NNNC,C64705,Capacitor_SMD:C_0603_1608Metric,0.0083,0.0083,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C64705.html
 C10,1,10uF 50V X7R,CL32B106KBJNNNE,C138687,Capacitor_SMD:C_1210_3225Metric,0.1116,0.1116,LCSC Samsung product page,2026-12-31,no,https://www.lcsc.com/product-detail/C138687.html
+C11,1,10uF 50V X7R,CL32B106KBJNNNE,C138687,Capacitor_SMD:C_1210_3225Metric,0.1116,0.1116,LCSC Samsung product page,2026-12-31,no,https://www.lcsc.com/product-detail/C138687.html
 C12,1,100nF 50V X7R,CC0603KRX7R9BB104,C14663,Capacitor_SMD:C_0603_1608Metric,0.0040,0.0040,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C14663.html
 C13,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
 C14,1,22uF 25V X7R,GRM32ER71E226KE15L,C21397,Capacitor_SMD:C_1210_3225Metric,0.2732,0.2732,LCSC 5+; MOQ 5,2026-12-31,no,https://www.murata.com/en-us/products/productdetail?partno=GRM32ER71E226KE15%23
@@ -36,9 +37,9 @@ Q1,1,DMP4015SSS-13,DMP4015SSS-13,C508210,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,1.1
 Q7,1,MMBT3906,MMBT3906 2A(RANGE:100-300),C2143,Package_TO_SOT_SMD:SOT-23,0.0117,0.0117,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C2143.html
 Q8,1,NTTFS015P03P8ZTWG,NTTFS015P03P8ZTWG,C893905,nomad_v4:WDFN-8_3.3x3.3mm_P0.65mm,1.5432,1.5432,LCSC 1+; LCSC stock 100; JLC stock 100,2026-12-31,no,https://www.onsemi.com/pdf/datasheet/nttfs015p03p8z-d.pdf
 Q9,1,MMBT3906,MMBT3906 2A(RANGE:100-300),C2143,Package_TO_SOT_SMD:SOT-23,0.0117,0.0117,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C2143.html
-RS1,1,10mOhm 1% 2W,FMF25FPJR010-LH,C105366,Resistor_SMD:R_2512_6332Metric,0.0568,0.0568,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C105366.html
-RS2,1,2mOhm 1% 2W,RLP25FEER002,C160590,Resistor_SMD:R_2512_6332Metric,0.0597,0.0597,LCSC 10+; MOQ 10,2026-12-31,no,https://www.lcsc.com/product-detail/C160590.html
-RS3,1,5mOhm 1% 2W,LR2512-22R005F4,C108931,Resistor_SMD:R_2512_6332Metric,0.1213,0.1213,LCSC 5+; MOQ 5,2026-12-31,no,https://www.lcsc.com/product-detail/C108931.html
+RS1,1,10mOhm 1% 2W,FMF25FPJR010-LH,C105366,nomad_v4:R_2512_FMF25,0.0568,0.0568,LCSC 10+; MOQ 10; PSA,2026-12-31,no,https://www.lcsc.com/product-detail/C105366.html
+RS2,1,2mOhm 1% 2W,RLP25FEER002,C160590,nomad_v4:R_2512_RLP25_LowR,0.0597,0.0597,LCSC 10+; MOQ 10; TA-I Tech,2026-12-31,no,https://www.lcsc.com/product-detail/C160590.html
+RS3,1,5mOhm 1% 2W,LR2512-22R005F4,C108931,nomad_v4:R_2512_LR2512_5m,0.1213,0.1213,LCSC 5+; MOQ 5; RALEC,2026-12-31,no,https://www.lcsc.com/product-detail/C108931.html
 R6,1,100k 1%,0603WAF1003T5E,C25803,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25803.html
 R7,1,150k 1%,0603WAF1503T5E,C22807,Resistor_SMD:R_0603_1608Metric,0.0017,0.0017,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C22807.html
 R20,1,76.8k 0.1%,RT0603BRE0776K8L,C705879,Resistor_SMD:R_0603_1608Metric,0.0224,0.0224,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C705879.html
@@ -57,9 +58,9 @@ R61,1,1.00k 1%,0603WAF1001T5E,C21190,Resistor_SMD:R_0603_1608Metric,0.0015,0.001
 R62,1,1.00k 1%,0603WAF1001T5E,C21190,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C21190.html
 R70,1,1.00k 1%,0603WAF1001T5E,C21190,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C21190.html
 R71,1,1.50k 1%,0603WAF1501T5E,C22843,Resistor_SMD:R_0603_1608Metric,0.0016,0.0016,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C22843.html
-R72,1,100k 1%,0603WAF1003T5E,C25803,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25803.html
+R72,1,22k 1%,0603WAF2202T5E,C31850,Resistor_SMD:R_0603_1608Metric,0.0019,0.0019,JLCPCB 1-999; JLC stock 2542269,2026-12-31,no,https://www.lcsc.com/product-detail/C31850.html
 R73,1,10.0k 1%,0603WAF1002T5E,C25804,Resistor_SMD:R_0603_1608Metric,0.0014,0.0014,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25804.html
-R74,1,2.20k 1%,0603WAF2201T5E,C4190,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C4190.html
+R74,1,10.0k 1%,0805W8F1002T5E,C17414,Resistor_SMD:R_0805_2012Metric,0.0031,0.0031,JLCPCB 1-999; JLC stock 33725346; 125 mW,2026-12-31,no,https://www.lcsc.com/product-detail/C17414.html
 R75,1,12.4k 1%,RC0603FR-0712K4L,C137798,Resistor_SMD:R_0603_1608Metric,0.0021,0.0021,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C137798.html
 R76,1,10.0k 1%,0603WAF1002T5E,C25804,Resistor_SMD:R_0603_1608Metric,0.0014,0.0014,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25804.html
 R80,1,10.0k 1%,0603WAF1002T5E,C25804,Resistor_SMD:R_0603_1608Metric,0.0014,0.0014,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25804.html
@@ -69,11 +70,11 @@ U3,1,LMR33630ADDAR,LMR33630ADDAR,C841384,Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P
 U4,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
 U5,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
 U6,1,INA226AIDGSR,INA226AIDGSR,C49851,Package_SO:TSSOP-10_3x3mm_P0.5mm,0.6713,0.6713,LCSC 1+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/ina226.pdf
-U7,1,TL431AIDBZR,TL431AIDBZR,C23892,Package_TO_SOT_SMD:SOT-23,0.0903,0.0903,LCSC 5+,2026-12-31,no,https://www.ti.com/lit/ds/symlink/tl431.pdf
+U7,1,ATL431AIDBZR,ATL431AIDBZR,C134067,Package_TO_SOT_SMD:SOT-23,0.1769,0.1769,JLCPCB 1-49; JLC stock 53143,2026-12-31,no,https://www.ti.com/lit/ds/symlink/atl431.pdf
 Q10,1,MMBT3904,MMBT3904(RANGE:100-300),C20526,Package_TO_SOT_SMD:SOT-23,0.0102,0.0102,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C20526.html
 Q11,1,MMBT3906,MMBT3906 2A(RANGE:100-300),C2143,Package_TO_SOT_SMD:SOT-23,0.0117,0.0117,LCSC 50+; MOQ 50,2026-12-31,no,https://www.lcsc.com/product-detail/C2143.html
 R34,1,100k 1%,0603WAF1003T5E,C25803,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25803.html
 R35,1,20.0k 1%,0603WAF2002T5E,C4184,Resistor_SMD:R_0603_1608Metric,0.0017,0.0017,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C4184.html
 R36,1,100k 1%,0603WAF1003T5E,C25803,Resistor_SMD:R_0603_1608Metric,0.0015,0.0015,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25803.html
 R77,1,10.0k 1%,0603WAF1002T5E,C25804,Resistor_SMD:R_0603_1608Metric,0.0014,0.0014,LCSC 100+; MOQ 100,2026-12-31,no,https://www.lcsc.com/product-detail/C25804.html
-TOTAL,77,,,,,,17.4939,USD sum of extended prices. EUR at 0.9379 EUR/USD from the v3 ECB 2026-12-29 rate = 16.41 EUR,2026-12-31,no,
+TOTAL,78,,,,,,17.6941,USD sum of extended prices. EUR at 0.9379 EUR/USD from the v3 ECB 2026-12-29 rate = 16.60 EUR,2026-12-31,no,

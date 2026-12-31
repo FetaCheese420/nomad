@@ -3453,7 +3453,7 @@
 						(justify left)
 					)
 				)
-				(property "Footprint" "nomad_v3:Texas_RPA0010A"
+				(property "Footprint" "nomad_v4:Texas_RPA0010A"
 					(at 0 0 0)
 					(show_name no)
 					(do_not_autoplace no)
@@ -5134,7 +5134,7 @@
 			(at 317.5 44.45 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+		(property "Footprint" "nomad_v4:R_2512_FMF25"
 			(at 317.5 38.1 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -5300,6 +5300,49 @@
 			(project "nomad-power-board-v4"
 				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
 					(reference "U2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 12.7 114.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c11a0e11-4b2d-4f11-9c8a-1d6e5f0a4c11")
+		(property "Reference" "C11"
+			(at 12.7 107.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "10uF 50V X7R"
+			(at 12.7 120.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+			(at 12.7 114.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 12.7 114.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 12.7 114.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(pin "1" (uuid "c11a0e11-4b2d-4f11-9c8a-1d6e5f0a4c12"))
+		(pin "2" (uuid "c11a0e11-4b2d-4f11-9c8a-1d6e5f0a4c13"))
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "C11")
 					(unit 1)
 				)
 			)
@@ -5926,7 +5969,7 @@
 			(at 177.8 146.05 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100k 1%"
+		(property "Value" "22k 1%"
 			(at 177.8 158.75 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -6056,11 +6099,11 @@
 			(at 241.3 107.95 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "2.20k 1%"
+		(property "Value" "10.0k 1%"
 			(at 241.3 120.64999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 241.3 114.3 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -6099,7 +6142,7 @@
 			(at 254.0 133.35 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "TL431AIDBZR"
+		(property "Value" "ATL431AIDBZR"
 			(at 254.0 146.04999999999998 0)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -6233,7 +6276,7 @@
 			(at 317.5 120.64999999999999 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+		(property "Footprint" "nomad_v4:R_2512_RLP25_LowR"
 			(at 317.5 114.3 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -7123,7 +7166,7 @@
 			(at 177.8 196.85 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+		(property "Footprint" "nomad_v4:R_2512_LR2512_5m"
 			(at 177.8 190.5 0)
 			(hide yes)
 			(effects (font (size 1.27 1.27)))
@@ -8138,6 +8181,8 @@
 	(label "BOOT_5V" (at 60.9600 121.9200 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1f1f149a-7400-4c7f-a6a2-12a33ef896d2"))
 	(label "VIN_BUCK" (at 60.9600 119.3800 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a103f502-2d8e-49d0-bc98-a8564a3c6af6"))
 	(global_label "GND" (shape passive) (at 60.9600 129.5400 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c2928979-a04b-4ee0-bc6a-5c4094d23585") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 60.9600 129.5400 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(label "VIN_BUCK" (at 12.7000 110.4900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c11a0e11-4b2d-4f11-9c8a-1d6e5f0a4c14"))
+	(global_label "GND" (shape passive) (at 12.7000 118.1100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c11a0e11-4b2d-4f11-9c8a-1d6e5f0a4c15") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 12.7000 118.1100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "VIN_BUCK" (at 25.4000 110.4900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8a4e3364-cf6c-4117-b34d-53b7f042bcf2"))
 	(global_label "GND" (shape passive) (at 25.4000 118.1100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3789c1dd-a548-439e-8dfe-617898d62992") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 25.4000 118.1100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
 	(label "VIN_BUCK" (at 38.1000 110.4900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b2e3c6f0-c9ec-4047-932d-54fd23308111"))

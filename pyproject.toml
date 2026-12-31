@@ -16,6 +16,7 @@ select = ["E", "F", "I", "UP", "B", "S", "SIM"]
 "**/test_*.py" = ["S101"]
 "**/sil/**" = ["S101", "S404", "S603", "S607"]
 "scripts/**" = ["S404", "S603", "S607"]
+"hardware/**" = ["S404", "S603", "S607"]
 "tools/**" = ["S404", "S603", "S607"]
 "ros2_ws/src/nomad_motor_driver/test/conftest.py" = ["S101"]
 

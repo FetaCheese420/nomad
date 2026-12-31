@@ -22,7 +22,7 @@ Out of scope: PD source chip, eFuse, input back-to-back FET, motor polarity diod
 | 2 | 5 V / 5 A to the Pi on USB-C, advertise 3 A | U2 TPS56637 at 5.118 V. R24 and C17 are the series feedforward network. J2 Rp resistors are 10 kΩ. Set `PSU_MAX_CURRENT=5000`. |
 | 3 | 6 V motor rail | U3 LMR33630. The switch current limits are peak and valley inductor limits, not a calibrated motor-current limit. |
 | 4 | Input OVP turns Q1 off | Q7, DZ1 BZX84C24LT1G, R70 1.00 kΩ, R77 10.0 kΩ, R71 1.50 kΩ. |
-| 5 | Pi output OVP | Q8 NTTFS015P03P8ZTWG, Q9, U7 TL431AIDBZR. Trip window is about 5.40 V to 5.87 V. |
+| 5 | Pi output OVP | Q8 NTTFS015P03P8ZTWG, Q9, U7 ATL431AIDBZR. Trip window is about 5.45 V to 5.76 V. |
 | 6 | GPIO17 enables the motor rail, default off | Q10, Q11, R32 10.0 kΩ, R33 100 kΩ, R34 100 kΩ, R35 20.0 kΩ, R36 100 kΩ. |
 | 7 | Three status LEDs | D10 from `VIN_20`, D11 from the Pi rail, D12 from the motor rail. |
 | 8 | Sense all three rails | U4, U5, U6 INA226 at 0x40, 0x41, and 0x44. Shared ALERT on GPIO24. |
@@ -56,11 +56,13 @@ TI SLVSED5C gives these clamp maxima:
 
 | Condition | Clamp maximum |
 | --- | --- |
-| 40 A, 8/20 µs, VIN = 0 V, 27 °C | 27.7 V |
-| 40 A, 8/20 µs, 27 °C, second table row | 28.0 V |
+| 24 A, 8/20 µs, VIN = 0 V, 27 °C | 27.7 V |
+| 40 A, 8/20 µs, VIN = 0 V, 27 °C | 28.0 V |
 | 35 A, 8/20 µs, VIN biased at VRWM, 125 °C | 28.35 V |
 
 28.35 V is under the CH224A VBUS, PG, VHV, and CC absolute maximum of 32 V, the TPS56637 VIN absolute maximum of 32 V, the LMR33630 VIN absolute maximum of 38 V, the INA226 bus and common-mode range of 36 V and absolute maximum of 40 V, Q1 at 40 V, and C1 at 50 V. It is above the TPS56637 recommended maximum of 28 V. That 0.35 V excursion is recorded in D-03. INA226 U4 and both bucks sit behind Q1, so they see the clamp only after Q1 is on. Capacitance is 105 pF, so C1 plus D1 stays well under the 10 µF attach limit while Q1 is off.
+
+D1 is a transient clamp on `VIN_PD`. IBR absolute maximum is 18 mA DC. A sustained voltage above VBR, 24.6 V minimum, cooks D1 even after Q1 opens. F1 does not open quickly at 5 A. A D1 that fails short still clamps `VIN_PD`. The Anker 737 offers 28 V only on an EPR request, and the CH224A 20 V configuration does not make that request. The input OVP sweep is done with D1 unpopulated, or with the supply limited to 10 mA or less. See D-03 and D-12.
 
 SMAJ22A is rejected because its clamp is 35.5 V at 11.3 A, above the CH224A 32 V absolute maximum. SMAJ18A is rejected because VRWM is 18.0 V, below 21 V. SMAJ20A is rejected because VRWM is 20.0 V, below 21 V, and its clamp is 32.4 V, above 32 V.
 
@@ -108,7 +110,7 @@ A shorted buck high-side switch puts about 20 V on the Q8 source. A 20 V contrac
 
 The owner target was about 5 mΩ at the actual gate voltage. No part that was in LCSC and JLC stock on 2026-12-31 met both that resistance and the fault ratings. NTTFS015 is 12 mΩ maximum at -4.5 V and 7.5 mΩ maximum at -10 V. See D-21 for the rejected parts.
 
-Q9 turns Q8 off by pulling the gate to the source. Total gate charge is 37 nC at -4.5 V. At 1 mA, 5 mA, and 10 mA that charge takes 37 µs, 7.4 µs, and 3.7 µs. During a normal trip the Q9 base current through R73 is only a few tenths of a milliamp, so the turn-off time is tens of microseconds unless the transistor beta is high. During the 20 V fault the same resistor sees a larger voltage, and the FET ratings cover the interval before the gate reaches the source. Turn-on through R72 is slow: about 51 µA at 5.12 V, and Ciss 2706 pF gives a time constant near 0.27 ms. That is acceptable for a switch that is normally on.
+Q9 turns Q8 off by pulling the gate to the source. Total gate charge is 37 nC at -4.5 V. At 1 mA, 5 mA, and 10 mA that charge takes 37 µs, 7.4 µs, and 3.7 µs. During a normal trip the Q9 base current through R73 is only a few tenths of a milliamp, so the turn-off time is tens of microseconds unless the transistor beta is high. During the 20 V fault the same resistor sees a larger voltage, and the FET ratings cover the interval before the gate reaches the source. Turn-on through R72 is about 233 µA at 5.12 V. That is acceptable for a switch that is normally on. R72 is 22 kΩ so a small Q9 leakage current moves the gate less than the old 100 kΩ pull-down did.
 
 ## Trip windows
 
@@ -118,9 +120,13 @@ The old 100 kΩ base resistor let Q7 turn on near a few microamps. The datasheet
 
 Cold floor at -40 °C: the 1 mA minimum, the knee correction, and 22.0 mV/K give a VZ bound of about 21.20 V. That is still above 21 V before VEB is added. The trip itself is higher. Hot trip at +85 °C: 25.60 V + 22.0 mV/K × 60 K = 26.92 V, plus VEB. A 0.85 V VEB puts that near 27.77 V, under the TPS56637 28 V recommended maximum. At the 28.35 V clamp, zener current is about 5.7 mA and zener dissipation is about 128 mW. See D-12 and D-14.
 
+The 25 °C trip window overlaps the TVS2200 VBR minimum of 24.6 V. A window entirely below 24.6 V is not feasible without a cold false trip at 21 V. BZX84C22LT1G VZ minimum at 1 mA is 20.7 V, and 20.0 mV/K over 65 K puts that near 19.4 V. The C24 window stays.
+
+C4 discharges through R71 in about 550 µs. A fast step toward 28 V can reach `VIN_BUCK` during that interval, still under the 32 V absolute maximum. R71 stays 1.50 kΩ so Q1 |VGS| stays under 0.58 V while OVP holds Q1 off.
+
 With Q7 saturated, R71 at 1.50 kΩ, PG at 0 V, and VCE(sat) at 0.3 V, |VGS| of Q1 stays under 0.58 V at 28.35 V in the 1% worst case. The DMP4015SSS threshold minimum is 1.5 V at 25 °C. The old 10 kΩ R71 left |VGS| near 1.4 V to 1.6 V, at that minimum. During the trip, PG has to sink about 185 µA at 28.35 V. The normal on-state PG current stays about 80 µA. At the 28.35 V clamp the normal on-state |VGS| is 11.34 V, inside ±25 V.
 
-Pi OVP uses TL431AIDBZR because a 5.1 V zener window can fall through the 5.204 V rail maximum when hot. Conservative TL431 window: 5.397 V to 5.866 V. Rail maximum is 5.204 V. The 6.0 V ceiling is the Pi 4 inlet absolute maximum. The Pi 5 datasheet does not publish that limit. See D-20.
+Pi OVP uses ATL431AIDBZR because a 5.1 V zener window can fall through the 5.204 V rail maximum when hot, and because TL431 Figure 6-4 still draws hundreds of microamps when REF is near 2.3 V. Conservative ATL431 window: 5.450 V to 5.755 V. Rail maximum is 5.204 V. The 6.0 V ceiling is the Pi 4 inlet absolute maximum. The Pi 5 datasheet does not publish that limit. R74 is 10.0 kΩ 0805, so a 28.35 V fault stays under the 125 mW rating. See D-20 and D-22.
 
 ## Motor rail current
 
@@ -159,7 +165,9 @@ The board does not put more than 3.3 V on SDA, SCL, GPIO17, or ALERT. Those nets
 
 ## BOM
 
-`bom.csv` has 77 parts. The extended total is 17.4939 USD, about 16.41 EUR at the same 0.9379 EUR/USD rate used for v3. PCB and shipping are excluded. Every passive has an LCSC number. D1 is priced from JLCPCB because LCSC retail stock was 0. `jlc-cpl.csv` is the placement file. Mid X and Mid Y are the KiCad coordinates. Rotation adds the JLC offset from the matthewlai/JLCKicadTools `cpl_rotations_db.csv` table: SOT-23 -90°, and SOIC, TSSOP, and SSOP +270°. Packages that table does not list, including WSON-6 and WDFN-8, keep the KiCad rotation. Check the JLC assembly preview before ordering.
+`bom.csv` has 78 parts. The extended total is 17.6941 USD, about 16.60 EUR at the same 0.9379 EUR/USD rate used for v3. PCB and shipping are excluded. Every passive has an LCSC number. D1 and U7 are priced from JLCPCB.
+
+`jlc-cpl.csv` is generated by `python3 hardware/power-board-v4/export_jlc_cpl.py`. The script starts from `kicad-cli pcb export pos`, which already negates KiCad Y, so Mid Y is negative and matches the Gerber origin. SOIC, SSOP, TSSOP, WSON-6, and WDFN-8 add 270°. SOT-23 adds 180°. HSOP-8 stays at the native angle. J3 and J4 use the pad centroid. Check the JLC 3D assembly preview at order time. See D-45.
 
 ## Bring-up
 
@@ -170,18 +178,21 @@ The board does not put more than 3.3 V on SDA, SCL, GPIO17, or ALERT. Those nets
 5. Scope CH224A PG and `VIN_20` from the 5 V attach through the 20 V contract. Q1 must stay off until PG asserts, and `VIN_20` must stay near 0 V during the 5 V attach.
 6. Connect the Pi through a short 5 A cable. Set `PSU_MAX_CURRENT=5000`. Confirm `i2cdetect` shows 0x40, 0x41, and 0x44.
 7. Leave GPIO17 low. `+6V` must stay off. Drive GPIO17 high. D12 must light and `+6V` must be about 6.0 V.
-8. Load the Pi rail at 5 A. After a thermal soak, with the board and cable warm, measure the Pi inlet. It must stay above 4.63 V. Also measure Q8 drop, the board copper drop, and the drop from the J2 pads to the Pi inlet.
-9. Raise `+5V1_PRE` and confirm the Pi OVP opens between the rail maximum and 6.0 V. The 6.0 V figure is the Pi 4 ceiling. The Pi 5 datasheet does not publish an inlet absolute maximum.
-10. Raise `VIN_PD` with a current-limited supply and confirm input OVP turns Q1 off above 21 V and below the buck limits. During the trip, measure Q1 |VGS| and confirm it stays well below 1.0 V. Measure PG current while OVP holds Q1 off.
-11. Repeat the input OVP sweep cold, at or below 0 °C if a chamber is available, and again near -40 °C if it is available. The cold trip must stay above 21 V. Hold 21 V cold and confirm Q1 stays on.
+8. Load the Pi rail at 5 A. After a thermal soak, with the board and cable warm, measure the Pi inlet. It must stay above 4.63 V. Also measure Q8 drop, the board copper drop, and the drop from the J2 pads to the Pi inlet. Realistic Pi load is under 3 A. The board still has to survive this 5 A step.
+9. Raise `+5V1_PRE` and confirm the Pi OVP opens between the rail maximum and 6.0 V. At the normal 5.12 V rail, confirm Q8 |VGS| stays near 5.1 V. The 6.0 V figure is the Pi 4 ceiling. The Pi 5 datasheet does not publish an inlet absolute maximum.
+10. Leave D1 unpopulated, or limit the supply to 10 mA or less. Raise `VIN_PD` and confirm input OVP turns Q1 off above 21 V and below the buck limits. During the trip, measure Q1 |VGS| and confirm it stays well below 1.0 V. Measure PG current while OVP holds Q1 off. A supply that can push more than 18 mA into a populated D1 will cook D1 once `VIN_PD` passes VBR.
+11. Repeat the input OVP sweep cold, at or below 0 °C if a chamber is available, and again near -40 °C if it is available. Keep D1 unpopulated, or keep the supply at 10 mA or less. The cold trip must stay above 21 V. Hold 21 V cold and confirm Q1 stays on.
 12. Command both motors to stall at 50% duty. Confirm the motor rail sags or hiccups and the Pi rail stays up. This checks the switch limits. It does not calibrate a motor-current limit.
+13. Run the Pi rail at 5 A and the motor rail at 3 A for 30 minutes. Read U2 and U3 with an IR camera or a thermocouple. U2 must stay under 150 °C and U3 must stay under 125 °C. Stop the test if either package reaches those limits.
 
 ## Accepted risks
 
 - Q1 body diode can back-feed J1 if `VIN_20` is still up after the cable is removed.
 - The 28.35 V TVS clamp is above the TPS56637 28 V recommended maximum. It stays under the 32 V absolute maximum.
+- D1 is a transient clamp on `VIN_PD`. A sustained overvoltage above 24.6 V cooks D1. A fail-short D1 still protects the parts behind it.
 - J3 has no polarity protection.
-- The PCB is placed and not routed. Placement packs courtyards. Routing still has to keep the Pi path inside the copper budget and Kelvin-connect the shunts.
+- The PCB is placed and not routed. Placement packs courtyards. Routing still has to keep the Pi path inside the copper budget and join the shunt Kelvin taps to the INA226 inputs.
+- The stack stays 1 oz outer copper. A 2 oz outer stack was not quoted. See D-46.
 - Items that could not be verified are listed at the end of [`DECISIONS.md`](DECISIONS.md).
 
 ## Checks
