@@ -638,7 +638,7 @@ jobs:
       - name: ERC, DRC, and schematic renders
         run: |
           set -euo pipefail
-          mkdir -p kicad-artifacts/svg-v1 kicad-artifacts/svg-v2 kicad-artifacts/svg-v3
+          mkdir -p kicad-artifacts/svg-v1 kicad-artifacts/svg-v2 kicad-artifacts/svg-v3 kicad-artifacts/svg-v4
           kicad-cli version
           # Full report is an artifact. Errors fail the job. Warnings do not,
           # while the boards are still unplaced.
@@ -664,6 +664,9 @@ jobs:
           check_board v3 \
             hardware/power-board-v3/nomad-power-board-v3.kicad_sch \
             hardware/power-board-v3/nomad-power-board-v3.kicad_pcb
+          check_board v4 \
+            hardware/power-board-v4/nomad-power-board-v4.kicad_sch \
+            hardware/power-board-v4/nomad-power-board-v4.kicad_pcb
           # ERC does not compare symbol pins with footprint pads. The PCBs are
           # still unplaced, so --schematic-parity is not meaningful yet.
           python3 scripts/check_kicad_footprints.py

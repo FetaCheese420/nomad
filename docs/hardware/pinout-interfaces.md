@@ -18,12 +18,12 @@ Assigned motor PWM pins are GPIOs 12, 13, 18, and 19. They are not wired yet. Co
 | Motor pack | — | 3S → fuse → VB+/VB− | Not connected |
 | 5VO | — | leave open | Do not connect |
 | Header UART | GPIO 14/15 | unused | LD19 is USB |
-| Power-board I2C | GPIO 2/3 | v1: INA226 at 0x40, PCA9685 at 0x41 only if the turret section is fitted, DNP motor-rail INA226 at 0x44, and J11 Qwiic on the same bus. v2: INA226 module at 0x40 through J8 pins 3 and 4. | Power-board design, not Phase 1 wiring |
-| Motor-rail enable request | GPIO 17, pin 11 | v1: J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and the watchdog latch armed. The amber LED lights only when the 6.0 V enable pin is high. v2: J8 pin 5. GPIO17 high enables the motor buck. The J6 E-STOP is a mechanical contact and does not use this pin. | Power-board design, not Phase 1 wiring |
+| Power-board I2C | GPIO 2/3 | v1: INA226 at 0x40, PCA9685 at 0x41 only if the turret section is fitted, DNP motor-rail INA226 at 0x44, and J11 Qwiic on the same bus. v2: INA226 module at 0x40 through J8 pins 3 and 4. v4: J4 pin 3 SDA and pin 4 SCL. INA226 devices at 0x40, 0x41, and 0x44. | Power-board design, not Phase 1 wiring |
+| Motor-rail enable request | GPIO 17, pin 11 | v1: J4 pin 5. The 6.0 V rail also needs the J10 E-STOP closed and the watchdog latch armed. The amber LED lights only when the 6.0 V enable pin is high. v2: J8 pin 5. GPIO17 high enables the motor buck. The J6 E-STOP is a mechanical contact and does not use this pin. v4: J4 pin 5. GPIO17 high enables the motor buck through 1 kΩ. The rail is off when the pin floats. | Power-board design, not Phase 1 wiring |
 | Turret OE | GPIO 27, pin 13 | v1 J5, only if the turret section is fitted. Pulled high, outputs off. Firmware must set PCA9685 OUTNE to high-impedance before driving OE low. v2 has no turret. | Power-board design, not Phase 1 wiring |
 | USB-PD power-good | GPIO 22, pin 15 | v1 J4 pin 7. CH224A PG, active low, pulled up on the board. The yellow-green PD LED is driven by a FET from that same net and does not replace the pull-up. v2 does not use this pin. | Power-board design, not Phase 1 wiring |
 | Watchdog heartbeat | GPIO 23, pin 16 | v1 J4 pin 8. TPS3431 WDI. Firmware toggle is a follow-up. v2 does not use this pin. | Power-board design, not Phase 1 wiring |
-| Input Alert | GPIO 24, pin 18 | v1 J4 pin 6. INA226 Alert, active low. Use as a bus-undervoltage warning. v2 does not use this pin. | Power-board design, not Phase 1 wiring |
+| Input Alert | GPIO 24, pin 18 | v1 J4 pin 6. INA226 Alert, active low. Use as a bus-undervoltage warning. v2 does not use this pin. v4 J4 pin 6. The three INA226 Alert pins are wire-ORed onto this one GPIO. | Power-board design, not Phase 1 wiring |
 | Watchdog re-arm | GPIO 25, pin 22 | v1 J4 pin 9. A rising edge re-arms the motor watchdog latch after the heartbeat is healthy. Firmware pulse is a follow-up. v2 does not use this pin. | Power-board design, not Phase 1 wiring |
 
 ## Pi 5 40-pin header

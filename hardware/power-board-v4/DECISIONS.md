@@ -1,0 +1,568 @@
+# Power board v4 design decisions
+
+Each entry is one decision. The index maps every fitted reference to the decision that chose it. Owner-specified means the 31 Dec 2026 feature set or the v4 costing base. Agent choice means the owner left the part, value, or topology open.
+
+Author: FetaCheese420.
+
+## Refdes index
+
+| Refdes | Decisions |
+| --- | --- |
+| C1 | D-04 |
+| C4 | D-10 |
+| C10 | D-18 |
+| C12 | D-18 |
+| C13 | D-15 |
+| C14 | D-15 |
+| C15 | D-15 |
+| C16 | D-15 |
+| C17 | D-16 |
+| C20 | D-29 |
+| C22 | D-29 |
+| C23 | D-25 |
+| C24 | D-25 |
+| C25 | D-25 |
+| C26 | D-25 |
+| C27 | D-29 |
+| C28 | D-29 |
+| C41 | D-37 |
+| C51 | D-37 |
+| C61 | D-37 |
+| D1 | D-03 |
+| DZ1 | D-12, D-13 |
+| D2 | D-27 |
+| D10 | D-39, D-40 |
+| D11 | D-39 |
+| D12 | D-39 |
+| F1 | D-02 |
+| H1 | D-43 |
+| H2 | D-43 |
+| H3 | D-43 |
+| H4 | D-43 |
+| J1 | D-01, D-44 |
+| J2 | D-23, D-24, D-44 |
+| J3 | D-42, D-44 |
+| J4 | D-41 |
+| L1 | D-15 |
+| L2 | D-25 |
+| Q1 | D-09, D-11 |
+| Q7 | D-12 |
+| Q8 | D-19, D-21 |
+| Q9 | D-19, D-20 |
+| RS1 | D-34 |
+| RS2 | D-34 |
+| RS3 | D-34 |
+| R6 | D-10 |
+| R7 | D-10 |
+| R20 | D-16 |
+| R21 | D-16 |
+| R22 | D-17 |
+| R23 | D-17 |
+| R24 | D-16 |
+| R30 | D-26 |
+| R31 | D-26 |
+| R32 | D-30, D-31 |
+| R33 | D-30, D-31 |
+| R50 | D-23 |
+| R51 | D-23 |
+| R60 | D-40 |
+| R61 | D-39 |
+| R62 | D-39 |
+| R70 | D-14 |
+| R71 | D-14 |
+| R72 | D-19 |
+| R73 | D-20, D-22 |
+| R74 | D-20, D-22 |
+| R75 | D-20, D-22 |
+| R76 | D-20, D-22 |
+| R80 | D-36 |
+| U1 | D-06, D-07, D-08 |
+| U2 | D-15 |
+| U3 | D-25 |
+| U4 | D-33, D-35 |
+| U5 | D-33, D-35 |
+| U6 | D-33, D-35 |
+| U7 | D-20 |
+
+## Input
+
+### D-01 USB-C sink receptacle
+
+- **Requirement / why it exists**: One cable from the Anker 737 enters the board on USB-C.
+- **Decision**: J1 is GCT USB4105-GF-A. VBUS is `VBUS_RAW`. CC1 and CC2 go to CH224A. USB2 data and SBU pins are open. Shield and GND pins go to GND.
+- **Alternatives considered**: A barrel jack or a screw terminal would drop USB-PD. A 24-pin receptacle adds unused SuperSpeed pads.
+- **Evidence**: USB4105 drawing. v3 already uses this receptacle and the local NPTH footprint.
+- **Risk accepted**: The plug only mates if the receptacle faces the board edge. A reversed placement blocks the cable.
+- **How to verify**: `scripts/check_usb_c_orientation.py` checks the v4 mating face on X = 20 mm. Bench: plug the Anker cable and confirm it seats without hitting the enclosure.
+- **Owner-specified or agent choice**: Owner-specified input. Receptacle reuse is an agent choice.
+
+### D-02 Input fuse
+
+- **Requirement / why it exists**: The base board keeps an input fuse ahead of the TVS.
+- **Decision**: F1 is Littelfuse 0451005.MRL, 5 A, 125 V DC, between `VBUS_RAW` and `VIN_PD`.
+- **Alternatives considered**: A 3 A fuse is closer to the continuous current, but the 20 V contract can draw a short peak above 3 A while both rails start. No fuse leaves a shorted TVS on the cable.
+- **Evidence**: Continuous input is about 2.5 A at 20 V for the Pi rail plus a 3 A motor rail. 75% of 5 A is 3.75 A. Same fuse as v3.
+- **Risk accepted**: A stiff short can pass more than 5 A until the fuse opens. The fuse is not a current limiter.
+- **How to verify**: Confirm F1 is in series before D1 on the schematic. Bench: measure input current at 5 A Pi load plus a motor stall and confirm it stays below 3.75 A after startup.
+- **Owner-specified or agent choice**: Owner-specified base feature.
+
+### D-03 Input TVS
+
+- **Requirement / why it exists**: The base board keeps an input TVS. The costing set names SMAJ22A.
+- **Decision**: D1 is SMAJ22A from `VIN_PD` to GND, cathode on `VIN_PD`.
+- **Alternatives considered**: TVS2200DRVR clamps lower, but it was the scarce v3 part. SMAJ5.0A is the wrong voltage. No TVS leaves CH224A and Q1 exposed to cable spikes.
+- **Evidence**: SMAJ datasheet: VRWM 22 V, VBR 24.40 V to 26.90 V at 1 mA, VC 35.5 V at 11.3 A. CH224A VBUS absolute maximum is 32 V. DMP4015SSS is 40 V. INA226 recommended common-mode maximum is 36 V.
+- **Risk accepted**: 35.5 V is above the CH224A 32 V absolute maximum. A full SMAJ pulse can exceed the PD controller rating. The INA226 sits behind Q1, so it sees the clamp only after Q1 is on.
+- **How to verify**: Check D1 cathode is on `VIN_PD` and anode is GND. Bench: do not apply a surge on the first board. Measure `VIN_PD` during a normal 20 V contract and confirm it stays near 20 V.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-04 Attach capacitance
+
+- **Requirement / why it exists**: USB-C sink bulk at attach must stay at or below 10 µF.
+- **Decision**: C1 is 1 µF 50 V X7R from `VIN_PD` to GND. Buck input capacitors sit behind Q1.
+- **Alternatives considered**: 10 µF on `VIN_PD` uses the whole attach budget once TVS and FET capacitance are counted. No local capacitor leaves CH224A without a nearby bypass.
+- **Evidence**: USB Type-C cSnkBulk maximum is 10 µF. After the contract, cSnkBulkPd may rise to 100 µF. C1 plus D1 and Q1 Coss is well below 10 µF while Q1 is off.
+- **Risk accepted**: If Q1 turns on at 5 V attach, the buck capacitors appear on VBUS and the attach limit fails.
+- **How to verify**: Confirm C10, C12, C20, and C22 are on `VIN_BUCK`, not `VIN_PD`. Bench: measure `VIN_20` during a 5 V attach and confirm it stays near 0 V until PG asserts.
+- **Owner-specified or agent choice**: Agent choice. The 10 µF limit is a USB-C requirement.
+
+### D-05 No input reverse-polarity FET
+
+- **Requirement / why it exists**: USB-C VBUS polarity is fixed by the receptacle. The owner asked to keep the board simple.
+- **Decision**: There is no series diode and no reverse-polarity FET on the input.
+- **Alternatives considered**: A series Schottky drops voltage and dissipates heat at 3 A. A second FET pair blocks back-feed, which is D-11.
+- **Evidence**: USB-C pinout. The costing base has no polarity part.
+- **Risk accepted**: A damaged cable or a non-compliant source is not blocked by a polarity circuit.
+- **How to verify**: Schematic has no diode between F1 and Q1 except D1 to GND. Bench: confirm `VIN_PD` is positive relative to GND with the cable plugged.
+- **Owner-specified or agent choice**: Owner-specified simplicity. The omission is recorded because a reviewer will look for it.
+
+## PD
+
+### D-06 CH224A requests 20 V
+
+- **Requirement / why it exists**: The sink must request 20 V from the Anker 737.
+- **Decision**: U1 is CH224A. CFG1 is tied to GND. CFG2 and CFG3 are open. That is the 20 V setting `0 1 1`.
+- **Alternatives considered**: CH224K is the older pin-compatible part. A PD trigger board adds a second cable path. Requesting 15 V leaves less UVLO margin and less buck headroom.
+- **Evidence**: CH224A datasheet configuration table, and the v3 wiring that already requests 20 V. Anker 737 PDOs include 20 V at 5 A.
+- **Risk accepted**: If 20 V is unavailable, fallback behavior and PG timing are not fully stated in the extracted datasheet.
+- **How to verify**: Confirm U1 pin 9 is GND and pins 2 and 3 have no-connect marks. Bench: measure `VIN_PD` after attach and confirm 20 V.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-07 CFG1 tied directly to GND
+
+- **Requirement / why it exists**: The 20 V setting needs CFG1 low.
+- **Decision**: U1 pin 9 is wired to GND with no resistor.
+- **Alternatives considered**: A pull-down resistor adds a part and is unnecessary for a hard strap.
+- **Evidence**: v3 ties CFG1 to GND. CH224A treats CFG1 as a configuration pin, not a high-current pin.
+- **Risk accepted**: A solder bridge from CFG1 to a neighbor can change the requested voltage.
+- **How to verify**: Netlist: U1 pin 9 is GND. Bench: if the contract is not 20 V, check CFG1 before changing firmware.
+- **Owner-specified or agent choice**: Agent choice. v3 reuse.
+
+### D-08 DP and DM left open
+
+- **Requirement / why it exists**: The board is a power sink. It does not use USB data.
+- **Decision**: U1 pins 4 and 5 are no-connect. J1 D+, D-, SBU1, and SBU2 are no-connect.
+- **Alternatives considered**: Tying DP and DM together is a BC1.2 habit and is not required for this PD sink.
+- **Evidence**: CH224A DP and DM absolute maximum is 3.8 V. Leaving them open avoids a 5 V data-line fault.
+- **Risk accepted**: Some sources use data-line signaling for legacy charging. This board relies on CC and PD.
+- **How to verify**: ERC shows those pins unconnected. Bench: the 20 V contract must succeed with data pins open.
+- **Owner-specified or agent choice**: Agent choice.
+
+## Soft-start
+
+### D-09 Single P-FET load switch
+
+- **Requirement / why it exists**: The base board uses one 40 V P-FET, gated by CH224A PG, so the bucks stay off VBUS at attach.
+- **Decision**: Q1 is DMP4015SSS-13. Pins 1-3 are the source on `VIN_PD`. Pins 5-8 are the drain on `VIN_20`. PG low turns Q1 on.
+- **Alternatives considered**: AO4407A is 30 V and has less VGS margin at the SMAJ clamp. A back-to-back pair is D-11.
+- **Evidence**: Diodes DMP4015SSS: 40 V, VGS ±25 V, RDS(on) max 11 mΩ at -10 V and 15 mΩ at -4.5 V. VGS(th) -1.5 V to -2.5 V.
+- **Risk accepted**: One body diode can feed `VIN_PD` from `VIN_20` if the cable is removed while `VIN_20` is still up.
+- **How to verify**: Netlist source and drain nets. Bench: at 5 V attach, `VIN_20` stays low. After the 20 V contract, `VIN_20` rises and Q1 VGS is about -8 V.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-10 Soft-start gate network
+
+- **Requirement / why it exists**: PG sink current is not published. The gate network must turn Q1 on without demanding a large PG current, and it must turn Q1 off when PG releases.
+- **Decision**: R6 is 100 kΩ from Q1 gate to `VIN_PD`. R7 is 150 kΩ from Q1 gate to `PD_PG`. C4 is 220 nF from Q1 gate to `VIN_PD`.
+- **Alternatives considered**: The v3 network used 33 kΩ and 47 kΩ because a transistor drove the gate. Those values ask PG for about 250 µA. A smaller R6 turns Q1 off sooner but lowers on-state VGS.
+- **Evidence**: At 20 V, divider current is 20 / 250 kΩ = 80 µA. |VGS| = 20 × 100/250 = 8.0 V. At the 35.5 V clamp, |VGS| = 14.2 V, inside ±25 V. Turn-off time constant is R6 × C4 = 22 ms.
+- **Risk accepted**: Attach VGS peak is not simulated on this revision. If C4 is too small, an attach ramp can enhance Q1 before PG asserts.
+- **How to verify**: Check the three values on the schematic. Bench: scope Q1 VGS during a 5 V attach and during the 5 V to 20 V ramp. Peak |VGS| must stay below 1.5 V while PG is high.
+- **Owner-specified or agent choice**: Agent choice. The costing note asked to keep PG current near 80 µA.
+
+### D-11 No second FET for back-feed
+
+- **Requirement / why it exists**: The owner chose the single-FET base. v3 used a back-to-back pair to block back-feed.
+- **Decision**: Q6 is omitted. Q1 body diode is the only reverse path from `VIN_20` to `VIN_PD`.
+- **Alternatives considered**: Restoring the v3 pair blocks back-feed and doubles the switch drop. That drop is not in the Pi inlet budget, but it is extra loss and two more gate parts.
+- **Evidence**: Costing base and the first-principles review both accept one P-FET. DMP4015SSS body diode is intrinsic to the SO-8 device.
+- **Risk accepted**: Unplugging J1 while a buck or a held-up `VIN_20` is present can put voltage back onto the receptacle.
+- **How to verify**: Schematic has one DMP4015SSS on the input switch. Bench: after unplug, measure J1 VBUS and confirm it falls. If it stays up, the body diode is feeding the connector.
+- **Owner-specified or agent choice**: Owner-specified base. The back-feed risk is an agent record.
+
+## Input OVP
+
+### D-12 Discrete input overvoltage cutoff
+
+- **Requirement / why it exists**: Input OVP is a PNP plus a zener near 24 V that turns Q1 off.
+- **Decision**: Q7 is MMBT3906. DZ1 is BZX84C24. Q7 emitter is `VIN_PD`. DZ1 cathode is the Q7 base. DZ1 anode is GND.
+- **Alternatives considered**: A supervisor IC adds cost and a supply pin. A 22 V zener can trip inside the 20 V contract tolerance. No input OVP leaves a failed PD contract able to pass 28 V toward the bucks. TPS56637 recommended VIN is 28 V.
+- **Evidence**: BZX84C24 grade C VZ is 22.80 V to 25.60 V at 5 mA. SZ is +18.4 mV/K to +22.0 mV/K. Trip is about VZ + VEB. At 25 °C that is roughly 23.4 V to 26.3 V.
+- **Risk accepted**: At -40 °C, VZ minimum falls by about 22 mV/K × 65 K = 1.43 V, to about 21.37 V, plus a cold VEB. The low-current knee is not the 5 mA test point. At high temperature the trip can sit above the SMAJ breakdown, so the TVS may conduct first.
+- **How to verify**: Check Q7 emitter is `VIN_PD` and DZ1 polarity. Bench: raise a current-limited supply on `VIN_PD` with PG held in the on state and record the voltage where `VIN_20` collapses. Repeat cold and hot if the chamber is available.
+- **Owner-specified or agent choice**: Owner-specified topology. Zener grade and trip estimate are agent work.
+
+### D-13 Input OVP senses VIN_PD
+
+- **Requirement / why it exists**: OVP must turn Q1 off. The sense point has to see the input even when Q1 is on.
+- **Decision**: DZ1 and Q7 sense `VIN_PD`, the source side of Q1.
+- **Alternatives considered**: Sensing `VIN_20` cannot see an overvoltage until Q1 is already on, and it cannot turn Q1 off if the sense node collapses with the switch.
+- **Evidence**: Q1 source is `VIN_PD`. The OVP collector pulls the Q1 gate toward that source.
+- **Risk accepted**: A fault that raises only `VIN_20` is not an input-OVP event. The bucks still see that node.
+- **How to verify**: Netlist: DZ1 cathode and Q7 emitter are `VIN_PD`. Bench: the trip test in D-12.
+- **Owner-specified or agent choice**: Agent choice.
+
+### D-14 Input OVP resistor values
+
+- **Requirement / why it exists**: The PNP needs a base-emitter resistor, and the collector needs a path to the Q1 gate that can override the PG pull-down.
+- **Decision**: R70 is 100 kΩ from Q7 base to emitter. R71 is 10 kΩ from Q7 collector to Q1 gate.
+- **Alternatives considered**: No R70 leaves the base floating when the zener is off. A collector resistor much larger than 10 kΩ lets R7 hold the gate down while OVP is trying to turn Q1 off.
+- **Evidence**: When PG is low, R7 holds the gate about 8 V below `VIN_PD`. R71 at 10 kΩ can pull the gate up with under 1 mA. R70 keeps Q7 off until zener current develops VEB.
+- **Risk accepted**: Zener current at the trip knee is small. If R70 steals that current, the trip moves up.
+- **How to verify**: Values on the schematic. Bench: during the D-12 trip, Q1 gate must rise to `VIN_PD` and `VIN_20` must fall.
+- **Owner-specified or agent choice**: Agent choice. The costing note named R70 100 kΩ and left R71 as the collector resistor.
+
+## 5 V buck
+
+### D-15 TPS56637 Pi buck
+
+- **Requirement / why it exists**: The Pi rail is 5 V at 5 A.
+- **Decision**: U2 is TPS56637RPAR. L1 is 3.3 µH. MODE is open, which selects forced PWM.
+- **Alternatives considered**: A 3 A buck cannot supply the Pi 5 A request. A module is larger and was the v2 approach.
+- **Evidence**: TPS56637 is the v3 5 V buck. v3 README records the 5 A role. MODE open is the v3 setting.
+- **Risk accepted**: Forced PWM has higher light-load loss. The Pi rail is not a light-load rail in normal use.
+- **How to verify**: U2 value and L1 value. Bench: load J2 at 5 A and confirm the rail stays in regulation after the drop budget.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-16 5.118 V feedback
+
+- **Requirement / why it exists**: The Pi inlet must stay above 4.63 V at 5 A after the series drops.
+- **Decision**: R20 is 76.8 kΩ 0.1% and R21 is 10.2 kΩ 0.1%. R24 is 20.0 kΩ and C17 is 100 pF, in series from `+5V1_PRE` to `FB_5V` on net `FF_5V`. Nominal output is 0.6 × (1 + 76.8/10.2) = 5.118 V.
+- **Alternatives considered**: A 5.00 V setpoint leaves less inlet margin. 1% feedback widens the rail window into the OVP and inlet calculations.
+- **Evidence**: TPS56637 VFB is 0.591 V to 0.609 V from -40 °C to 150 °C. With 0.1% resistors the rail window used here is 5.032 V to 5.204 V, the same window as v3.
+- **Risk accepted**: The window is a calculation. DC bias of the output capacitors and load regulation are not measured yet.
+- **How to verify**: Feedback values and 0.1% BOM lines. Netlist: R24 is between `+5V1_PRE` and `FF_5V`, and C17 is between `FF_5V` and `FB_5V`. Bench: measure `+5V1_PRE` at no load and at 5 A.
+- **Owner-specified or agent choice**: Agent choice. The 5 V / 5 A rail is owner-specified. The setpoint reuses v3 because the inlet budget needs the 5.032 V minimum.
+
+### D-17 Pi buck UVLO near 17 V
+
+- **Requirement / why it exists**: A 5 V attach or a 15 V fallback must not start the Pi buck.
+- **Decision**: R22 is 133 kΩ and R23 is 10.0 kΩ from `VIN_BUCK` to U2 EN.
+- **Alternatives considered**: Tying EN to VIN starts the buck at 5 V. A lower divider can start on a 15 V fallback.
+- **Evidence**: v3 used the same divider. TPS56637 EN rising is 1.26 V maximum. Start is about 1.18 V × (133+10)/10 = 16.9 V typical, and about 18.0 V at the maximum rising threshold.
+- **Risk accepted**: The rising minimum is not published. If the actual rising threshold is well below typical, a high 15 V fallback could start the buck.
+- **How to verify**: Divider values. Bench: apply 15 V on `VIN_BUCK` and confirm `+5V1_PRE` stays off. Apply 20 V and confirm it starts.
+- **Owner-specified or agent choice**: Agent choice. v3 reuse.
+
+### D-18 One 10 µF input capacitor on the Pi buck
+
+- **Requirement / why it exists**: The buck needs local input capacitance. The costing base used one 10 µF part.
+- **Decision**: C10 is 10 µF 50 V and C12 is 100 nF, both on `VIN_BUCK`. The v3 second 10 µF capacitor is omitted.
+- **Alternatives considered**: Two 10 µF capacitors match v3 and add one part. The input shunt and the shared `VIN_BUCK` node already sit next to both bucks.
+- **Evidence**: Costing base part count. C10 is the same CL32B106KBJNNNE as v3.
+- **Risk accepted**: Input ripple can be higher than v3. DC bias reduces the effective capacitance.
+- **How to verify**: BOM has one C10 and no C11. Bench: scope `VIN_BUCK` at 5 A Pi load and confirm the TPS56637 input stays above its UVLO.
+- **Owner-specified or agent choice**: Agent choice.
+
+## Pi OVP
+
+### D-19 Series P-FET on the Pi rail
+
+- **Requirement / why it exists**: Pi output OVP is a series P-FET with a cutoff circuit.
+- **Decision**: Q8 is the series P-FET. Source is `+5V1_PRE`. Drain is `+5V1_FET`. R72 100 kΩ pulls the gate to GND, so Q8 is on while the cutoff is idle. Q9 turns Q8 off by pulling the gate up to the source.
+- **Alternatives considered**: A high-side load-switch IC is the v3 approach and missed the inlet budget. A low-side switch lifts the Pi ground.
+- **Evidence**: Costing Pi OVP path. Q8 must pass 5 A.
+- **Risk accepted**: Q8 body diode can feed `+5V1_PRE` if the Pi is powered from another source. The bring-up rule is to power the Pi only from J2.
+- **How to verify**: Q8 source and drain nets. Bench: with the rail at 5.12 V, Q8 VGS is about -5.1 V and J2 is powered. Force the trip and confirm J2 falls.
+- **Owner-specified or agent choice**: Owner-specified topology. The default-on gate resistor is an agent choice.
+
+### D-20 TL431 Pi OVP reference
+
+- **Requirement / why it exists**: The owner allowed a TL431 if it tightens the trip window enough to matter.
+- **Decision**: U7 is TL431AIDBZR. R75 12.4 kΩ and R76 10.0 kΩ set the reference. R74 2.20 kΩ feeds the cathode. R73 10.0 kΩ drives Q9 from the cathode.
+- **Alternatives considered**: BZX84C5V1 plus VEB has a wide window. At +85 °C the C5V1 minimum can fall by about 0.16 V, and a hot VEB can put the trip near 5.07 V, below the 5.204 V rail maximum. That false trip is why the zener was rejected. A supervisor IC is tighter still and adds a part the owner did not require.
+- **Evidence**: TI SLVS543S section 6.9, TL431AI: Vref 2.470 V to 2.520 V at 25 °C, VI(dev) 34 mV maximum for SOT-23, Iref 4 µA maximum, Imin 0.7 mA maximum. Conservative full-temperature Vref used here is 2.436 V to 2.554 V. With 1% resistors, trip minimum is 2.436 × (1 + 12.276/10.10) = 5.397 V. Trip maximum is 2.554 × (1 + 12.524/9.90) + 6.5 µA × 12.524 kΩ = 5.866 V. Both sit above 5.204 V and below 6.0 V. Cathode current through R74 is about 1.3 mA when tripped, above 0.7 mA.
+- **Risk accepted**: VI(dev) is a span, not a guaranteed offset from the 25 °C limits. The 2.436 V to 2.554 V band is the conservative reading used for the window. TL431 stability with the Q9 load is not simulated.
+- **How to verify**: Divider values and U7 pinout: pin 1 cathode, pin 2 REF, pin 3 anode. Bench: raise `+5V1_PRE` slowly and record the voltage where J2 turns off. The trip must stay above the measured rail maximum and below 6.0 V.
+- **Owner-specified or agent choice**: Agent choice. The owner allowed TL431 when the window needs it.
+
+### D-21 Q8 is DMP4015SSS
+
+- **Requirement / why it exists**: Worst-case Pi inlet voltage at 5 A must stay above 4.63 V.
+- **Decision**: Q8 is DMP4015SSS-13, the same 40 V FET as Q1. RDS(on) maximum used in the budget is 15 mΩ at -4.5 V.
+- **Alternatives considered**: AO4407A is cheaper. The AOS datasheet gives RDS(on) maximum 13 mΩ at -10 V and 17 mΩ at -6 V, and no maximum at -4.5 V or -5 V. At 5.1 V gate drive the missing maximum cannot close the inlet budget. A 20 mΩ assumption leaves 4.647 V, only 17 mV above 4.63 V, before FET heating.
+- **Evidence**: Diodes DMP4015SSS RDS(on) table. Inlet budget in the README: 5.032 - 5 × (0.015 + 0.002 + 0.015 + 0.040) = 4.672 V.
+- **Risk accepted**: 15 mΩ is the -4.5 V maximum at the datasheet temperature. RDS(on) rises when the FET is hot. The 42 mV margin can disappear in a soak test.
+- **How to verify**: Q8 BOM line is DMP4015SSS-13. Bench: at 5 A, measure Q8 drop and the Pi inlet. Inlet must stay above 4.63 V after the board and cable are warm.
+- **Owner-specified or agent choice**: Agent choice. The costing example used about 15 mΩ and did not lock AO4407A.
+
+### D-22 Pi OVP divider and bias
+
+- **Requirement / why it exists**: The TL431 trip must sit between the rail maximum and 6.0 V, and the cathode must have enough current to regulate.
+- **Decision**: R75 12.4 kΩ, R76 10.0 kΩ, R74 2.20 kΩ, R73 10.0 kΩ, R72 100 kΩ.
+- **Alternatives considered**: 11.5 kΩ / 10.0 kΩ lowers the trip toward the rail. 13.3 kΩ / 10.0 kΩ raises the maximum trip toward 6.0 V. A larger R74 starves the TL431.
+- **Evidence**: The D-20 calculation. Nominal trip is 2.495 × (1 + 12.4/10.0) = 5.589 V.
+- **Risk accepted**: 1% resistors are assumed. A wrong stuffed value moves the trip.
+- **How to verify**: BOM values. Bench: the D-20 trip measurement.
+- **Owner-specified or agent choice**: Agent choice.
+
+## Pi output
+
+### D-23 J2 advertises 3 A
+
+- **Requirement / why it exists**: The Pi output is USB-C. The port advertises 3 A. The Pi uses `PSU_MAX_CURRENT=5000`.
+- **Decision**: J2 is USB4105-GF-A. R50 and R51 are 10.0 kΩ from `+5V1_PI` to CC1 and CC2.
+- **Alternatives considered**: A 5 A advertisement needs a PD source controller, which the owner excluded. No Rp leaves the Pi looking for a default USB source.
+- **Evidence**: USB-C Rp for 3 A is 10 kΩ to 5 V. v3 used the same pair.
+- **Risk accepted**: The advertisement is 3 A. 5 A depends on the Pi override and a 5 A cable.
+- **How to verify**: R50 and R51 values. Bench: confirm the Pi boots with `PSU_MAX_CURRENT=5000` and a short 5 A cable.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-24 No PD source chip
+
+- **Requirement / why it exists**: The owner excluded a PD source chip on the Pi port.
+- **Decision**: J2 has Rp resistors only. There is no source controller.
+- **Alternatives considered**: A source controller can advertise 5 A and adds cost and firmware pins.
+- **Evidence**: Owner feature set.
+- **Risk accepted**: A Pi without `PSU_MAX_CURRENT=5000` may limit itself to 3 A.
+- **How to verify**: Schematic has no source controller. Bench: the D-23 boot check.
+- **Owner-specified or agent choice**: Owner-specified.
+
+## 6 V buck
+
+### D-25 LMR33630 motor buck
+
+- **Requirement / why it exists**: The motor rail is 6 V for the Cytron MDD3A. The buck current-limits the rail.
+- **Decision**: U3 is LMR33630ADDAR. L2 is 10 µH. Output capacitors are C23 through C26, four 22 µF parts.
+- **Alternatives considered**: A 2 A buck cannot cover one motor stall. A second TPS56637 can make 6 V, but the v3 motor buck is already the LMR33630.
+- **Evidence**: LMR33630 high-side peak current limit is 3.85 A minimum, 4.5 A typical, 5.05 A maximum. Two 6 V motors stall at 2.3 A each, 4.6 A together, so a dual stall current-limits.
+- **Risk accepted**: A dual stall sags the 6 V rail. Firmware still caps duty at 50%. The Pi rail stays up because the motor buck has its own limit.
+- **How to verify**: U3 and L2 values. Bench: command a dual stall at 50% duty and confirm the Pi rail stays up while the motor rail current-limits.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-26 6.00 V feedback
+
+- **Requirement / why it exists**: The motor rail setpoint is 6 V.
+- **Decision**: R30 is 100 kΩ and R31 is 20.0 kΩ. Nominal output is 1.0 × (1 + 100/20) = 6.00 V, using the LMR33630 1.0 V reference.
+- **Alternatives considered**: 6.2 V reduces MDD3A margin. The motors are 6 V parts.
+- **Evidence**: v3 used the same divider. LMR33630 feedback reference is 1.0 V.
+- **Risk accepted**: 1% resistors widen the rail. The motor TVS is SMAJ6.5A, so the rail must stay below that standoff in normal regulation.
+- **How to verify**: Divider values. Bench: measure `+6V` at no load and at 3 A.
+- **Owner-specified or agent choice**: Agent choice. v3 reuse.
+
+### D-27 Motor-rail TVS
+
+- **Requirement / why it exists**: The base board keeps SMAJ6.5A on the 6 V rail.
+- **Decision**: D2 is SMAJ6.5A from `+6V` to GND, near J3.
+- **Alternatives considered**: SMAJ6.0A can conduct in normal regulation. No TVS leaves the MDD3A exposed to a cable spike.
+- **Evidence**: SMAJ6.5A VRWM 6.5 V. v3 used the same part on the motor rail.
+- **Risk accepted**: The TVS is a pulse clamp, not a continuous regulator.
+- **How to verify**: D2 polarity and net. Bench: `+6V` stays below 6.5 V in normal regulation.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-28 No motor regen Schottky
+
+- **Requirement / why it exists**: v3 fitted a Schottky that a later review judged unnecessary for this motor load.
+- **Decision**: There is no Schottky from `+6V` to `VIN_BUCK`.
+- **Alternatives considered**: A Schottky can carry regen into the input capacitors. It also adds a part and a leakage path.
+- **Evidence**: v3 review note that the motor regen diode was not required for the MDD3A case used there. D2 still clamps `+6V`.
+- **Risk accepted**: Regen can lift `+6V` until D2 conducts. It does not have a dedicated path back to 20 V.
+- **How to verify**: Schematic has no diode from `+6V` to `VIN_BUCK`. Bench: spin a motor and watch `+6V` stay inside the D2 clamp.
+- **Owner-specified or agent choice**: Agent choice.
+
+### D-29 Motor buck support parts
+
+- **Requirement / why it exists**: LMR33630 needs boot, VCC, and input capacitors.
+- **Decision**: C20 10 µF and C22 220 nF on `VIN_BUCK`. C27 100 nF boot. C28 1 µF on VCC. These match the v3 motor buck.
+- **Alternatives considered**: A smaller input bank saves area and raises ripple.
+- **Evidence**: v3 motor-buck values. LMR33630 datasheet application circuit.
+- **Risk accepted**: DC bias reduces ceramic capacitance.
+- **How to verify**: BOM values. Bench: the rail starts when EN is high and `VIN_BUCK` is 20 V.
+- **Owner-specified or agent choice**: Agent choice. v3 reuse.
+
+## Enable
+
+### D-30 GPIO17 drives the motor-buck enable
+
+- **Requirement / why it exists**: GPIO17 enables the 6 V buck through a series resistor and a pull-down. The rail is off by default.
+- **Decision**: J4 pin 5 is GPIO17. R32 is 1.00 kΩ from GPIO17 to `EN_MOT`. R33 is 10.0 kΩ from `EN_MOT` to GND. `EN_MOT` drives U3 EN.
+- **Alternatives considered**: The v3 transistor pair inverts and level-shifts. The owner asked for the direct resistor path. An always-on motor rail violates the default-off requirement.
+- **Evidence**: LMR33630 EN rising threshold is 1.20 V to 1.26 V. With GPIO17 at 3.3 V, EN is 3.3 × 10/11 = 3.0 V. With GPIO17 low or floating, R33 holds EN low. LMR33630 has no internal EN pull-up.
+- **Risk accepted**: See D-32 for the unpowered-board case.
+- **How to verify**: Netlist from J4 pin 5 through R32 to U3 EN, with R33 to GND. Bench: with GPIO17 floating, `+6V` stays off. With GPIO17 high, `+6V` starts.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-31 Enable resistor values
+
+- **Requirement / why it exists**: The series resistor limits GPIO current. The pull-down sets the default.
+- **Decision**: R32 1.00 kΩ and R33 10.0 kΩ.
+- **Alternatives considered**: A larger pull-down raises the high-level EN voltage and slows the off edge. No pull-down leaves EN floating, which the LMR33630 datasheet forbids.
+- **Evidence**: EN high is 3.0 V, above 1.26 V. GPIO current into the divider is 3.3 / 11 kΩ = 0.30 mA.
+- **Risk accepted**: A Pi internal pull on GPIO17 can fight R33. Firmware must drive the pin, and the floating case must still leave the rail off.
+- **How to verify**: Values. Bench: leave J4 pin 5 open and confirm `+6V` is off.
+- **Owner-specified or agent choice**: Agent choice. The costing note named these values.
+
+### D-32 No enable clamp
+
+- **Requirement / why it exists**: LMR33630 EN absolute maximum is VIN + 0.3 V. GPIO17 can be high while the board input is unpowered.
+- **Decision**: There is no clamp diode on `EN_MOT`. The bring-up rule is: do not drive GPIO17 high while J1 is unpowered.
+- **Alternatives considered**: A Schottky from EN to `VIN_BUCK` protects the pin and adds a part the owner did not specify. A series resistor alone does not keep EN below 0.3 V when VIN is 0 V.
+- **Evidence**: LMR33630 EN absolute maximum -0.3 V to VIN + 0.3 V. Divider output with VIN at 0 V and GPIO at 3.3 V is 3.0 V.
+- **Risk accepted**: Driving GPIO17 high on an unpowered board can exceed the EN rating.
+- **How to verify**: Schematic has no clamp on `EN_MOT`. Bench procedure keeps GPIO17 low until 20 V is present.
+- **Owner-specified or agent choice**: Agent choice. The owner specified the series resistor and pull-down.
+
+## Sensing
+
+### D-33 Three INA226 monitors
+
+- **Requirement / why it exists**: Current and voltage sensing is required on the 20 V input, the 5 V Pi rail, and the 6 V motor rail.
+- **Decision**: U4 measures the input after Q1. U5 measures the Pi rail after Q8. U6 measures the motor rail. All three are INA226AIDGSR on one I2C bus.
+- **Alternatives considered**: One input monitor leaves the output rails unmeasured. INA219 has a lower common-mode range and is a poor fit for 20 V.
+- **Evidence**: INA226 SBOS547C: bus voltage 0 V to 36 V, common-mode 0 V to 36 V independent of VS, VS 2.7 V to 5.5 V.
+- **Risk accepted**: The monitors are dark until the Pi 3.3 V rail is up. They cannot supervise startup before the Pi boots.
+- **How to verify**: Three INA226 symbols and the shunt order. Bench: `i2cdetect` shows 0x40, 0x41, and 0x44 after the Pi boots.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-34 Shunt values
+
+- **Requirement / why it exists**: The owner suggested 10 mΩ, 2 mΩ, and 5 mΩ and asked for a re-derivation.
+- **Decision**: RS1 is 10 mΩ on the input. RS2 is 2 mΩ on the Pi rail. RS3 is 5 mΩ on the motor rail. All three are 2512, 1%, 2 W.
+- **Alternatives considered**: 5 mΩ on the Pi rail drops 25 mV at 5 A and spends 0.125 V of a 0.127 V series budget. 10 mΩ on the motor rail drops 46 mV at 4.6 A and dissipates 0.21 W. 2 mΩ on the input gives only 5 mV at 2.5 A, close to the INA226 offset.
+- **Evidence**: INA226 shunt range is ±81.92 mV. LSB is 2.5 µV. Offset is ±10 µV. RS1 at 5 A is 50 mV and 0.25 W. RS2 at 5 A is 10 mV, 0.05 W, LSB 1.25 mA, offset ±5 mA. RS3 at 4.6 A is 23 mV and 0.106 W. All three stay inside ±81.92 mV and 2 W.
+- **Risk accepted**: RS2 resolution is coarse. A 2-terminal 2512 needs Kelvin traces at the pads, or copper resistance adds to the reading.
+- **How to verify**: Shunt values and order in the power path. Bench: compare INA226 current with a meter at 1 A and at the rail maximum.
+- **Owner-specified or agent choice**: Agent choice after re-derivation. The chosen values match the suggestion.
+
+### D-35 INA226 address straps
+
+- **Requirement / why it exists**: Three devices share one bus and need different addresses.
+- **Decision**: U4 is 0x40, A1 = GND and A0 = GND. U5 is 0x41, A1 = GND and A0 = VS. U6 is 0x44, A1 = VS and A0 = GND. Straps go to GND or to the INA226 VS pin. There are no strap resistors.
+- **Alternatives considered**: Resistor straps add six parts. Address 0x45 needs both pins at VS and is unused.
+- **Evidence**: SBOS547C address table: A1/A0 GND/GND = 0x40, GND/VS = 0x41, VS/GND = 0x44.
+- **Risk accepted**: A wrong strap collides with another monitor. v1 already used 0x40 and 0x44, so firmware addresses stay familiar.
+- **How to verify**: Netlist straps. Bench: `i2cdetect -y 1` shows exactly those three addresses.
+- **Owner-specified or agent choice**: Agent choice.
+
+### D-36 Shared ALERT on GPIO24
+
+- **Requirement / why it exists**: Three ALERT pins are open-drain and wire-ORed to one GPIO with one pull-up. The owner left the GPIO open.
+- **Decision**: U4, U5, and U6 ALERT pins join `ALERT`. R80 is 10.0 kΩ from `ALERT` to `3V3_PI`. J4 pin 6 carries ALERT. The Pi pin is GPIO24, header pin 18.
+- **Alternatives considered**: Three GPIO pins use more header pins. GPIO22 and GPIO23 are v1 functions and are unused on v4, but GPIO24 is the v1 INA226 alert pin.
+- **Evidence**: SBOS547C: Alert is open-drain. v1 README: Alert pull-up 10 kΩ, GPIO24.
+- **Risk accepted**: One GPIO cannot say which monitor asserted. Firmware must read all three status registers.
+- **How to verify**: One pull-up, three alert pins on `ALERT`, J4 pin 6. Bench: force a bus undervoltage limit and confirm GPIO24 falls.
+- **Owner-specified or agent choice**: Shared pull-up is owner-specified. GPIO24 is an agent choice.
+
+### D-37 INA226 supply is Pi 3.3 V
+
+- **Requirement / why it exists**: The monitors are powered from Pi 3V3.
+- **Decision**: J4 pin 1 is `3V3_PI`. Each INA226 has a 100 nF bypass: C41, C51, and C61.
+- **Alternatives considered**: A local 3.3 V regulator lets the monitors run before the Pi boots and adds parts. The owner specified Pi 3V3.
+- **Evidence**: INA226 VS range 2.7 V to 5.5 V. Pi 3.3 V is inside that range.
+- **Risk accepted**: No telemetry exists until the Pi has booted from the 5 V rail.
+- **How to verify**: VS pins are `3V3_PI`. Bench: monitors answer on I2C only after the Pi is powered.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-38 No extra I2C pull-ups
+
+- **Requirement / why it exists**: SDA and SCL go to the Pi. Extra pull-ups can overload the open-drain drivers.
+- **Decision**: J4 pin 3 is SDA and pin 4 is SCL. The board has no I2C pull-up resistors.
+- **Alternatives considered**: 2.2 kΩ pull-ups on the board, in parallel with the Pi pull-ups, raise the sink current.
+- **Evidence**: v1 README: Pi 5 I2C1 already has pull-ups. Confirm the fitted Pi value before adding more.
+- **Risk accepted**: A Pi image or carrier without I2C pull-ups leaves the bus idle.
+- **How to verify**: No resistor from SDA or SCL to 3V3. Bench: `i2cdetect` succeeds on the Pi that will fly.
+- **Owner-specified or agent choice**: Agent choice. v1 reuse.
+
+## LEDs
+
+### D-39 Three status LEDs
+
+- **Requirement / why it exists**: Status LEDs are required for PD OK, the Pi rail, and the motor rail.
+- **Decision**: D10, D11, and D12 are KT-0603R. D11 is fed from `+5V1_PI` through R61 1.00 kΩ. D12 is fed from `+6V` through R62 1.00 kΩ.
+- **Alternatives considered**: One LED cannot show three rails. A GPIO LED needs firmware and a Pi pin.
+- **Evidence**: v3 used the same LED part. At 5.1 V, R61 current is about 3 mA. At 6 V, R62 current is about 4 mA.
+- **Risk accepted**: LED current is part of the rail load. It is small next to 5 A.
+- **How to verify**: LED nets. Bench: D11 lights only when J2 is powered. D12 lights only when the motor rail is on.
+- **Owner-specified or agent choice**: Owner-specified.
+
+### D-40 PD LED is fed from VIN_20
+
+- **Requirement / why it exists**: The PD OK LED must not depend on an unpublished PG sink current.
+- **Decision**: D10 is fed from `VIN_20` through R60 10.0 kΩ. It lights when Q1 has turned on, not when PG itself sinks LED current.
+- **Alternatives considered**: Driving D10 from PG, as v3 did, needs PG to sink about 2 mA. That current is unverified.
+- **Evidence**: At 20 V, R60 current is about 1.8 mA. PG only has to sink the R7 current, about 80 µA.
+- **Risk accepted**: D10 shows that `VIN_20` is up. It does not prove the negotiated voltage is 20 V if Q1 were on at a lower voltage.
+- **How to verify**: R60 is on `VIN_20`. Bench: D10 stays off at 5 V attach and lights after the 20 V contract.
+- **Owner-specified or agent choice**: Agent choice.
+
+## Connectors
+
+### D-41 J4 pinout
+
+- **Requirement / why it exists**: The Pi connector carries GND, GPIO17, 3V3, SDA, SCL, and ALERT. The owner listed the signals and left the pin order open.
+- **Decision**: J4 is JST B6B-XH-A. Pin 1 `3V3_PI`, pin 2 GND, pin 3 SDA, pin 4 SCL, pin 5 GPIO17, pin 6 ALERT.
+- **Alternatives considered**: The v1 10-pin order does not fit six signals. Putting GPIO17 on pin 1 matches v3 and splits the power pins.
+- **Evidence**: v1 J4 pin 1 is 3V3 and pin 6 is Alert. This order keeps those two positions.
+- **Risk accepted**: A cable built to the v3 2-pin order will not fit J4. The pinout is in the README.
+- **How to verify**: J4 pin nets. Bench: continuity from J4 to the named Pi header pins before power is applied.
+- **Owner-specified or agent choice**: Signal list is owner-specified. Pin order is an agent choice.
+
+### D-42 J3 has no polarity protection
+
+- **Requirement / why it exists**: The owner excluded polarity protection on the motor terminal and excluded an eFuse.
+- **Decision**: J3 is the Phoenix MKDS 1,5/2-5,08 terminal. Pin 1 is `+6V`. Pin 2 is GND. There is no series diode.
+- **Alternatives considered**: A series diode drops voltage at motor current. An eFuse is the part v4 removed to recover the Pi inlet budget.
+- **Evidence**: Owner feature set. MDD3A supply is 6 V.
+- **Risk accepted**: A reversed motor cable reverse-biases the MDD3A input. The board does not block that.
+- **How to verify**: J3 nets and no series diode. Bench: confirm polarity with a meter before connecting the MDD3A.
+- **Owner-specified or agent choice**: Owner-specified.
+
+## Layout
+
+### D-43 Board size and stack
+
+- **Requirement / why it exists**: The three-rail board target is about 72 × 48 mm, 4 layers.
+- **Decision**: Outline is 72 × 48 mm, from (20, 20) to (92, 68). Stack is 4 layers, 1.6 mm, JLCPCB JLC04161H-7628, 1 oz outer copper and 0.5 oz inner copper. H1-H4 are M3 holes.
+- **Alternatives considered**: 70 × 45 mm was the motor-only estimate. Two layers cannot hold the 5 A return and the ground plane as cleanly.
+- **Evidence**: Owner message accepting about 72 × 48 mm with all three rails. v3 used the same stack.
+- **Risk accepted**: Placement is legal and not a finished floorplan. The owner routes the board. Copper drop still has to stay inside the 15 mΩ budget.
+- **How to verify**: PCB outline coordinates. Bench: after routing, measure the Pi path resistance.
+- **Owner-specified or agent choice**: Size target is owner-specified. The exact outline origin is an agent choice so the USB check can use fixed edges.
+
+### D-44 USB-C orientation and unrouted placement
+
+- **Requirement / why it exists**: The board is placed and not routed, like v3. USB-C receptacles must face outward.
+- **Decision**: J1 is at (23.675, 44) rotated -90°. J2 is at (88.325, 44) rotated +90°. Mating faces sit on X = 20 mm and X = 92 mm. J3 is on the top edge, rotated 180°. J4 is on the bottom edge.
+- **Alternatives considered**: Inboard USB connectors cannot mate. A routed board is outside this revision.
+- **Evidence**: USB4105 mating line is local y = +3.675 mm. The orientation script checks both boards.
+- **Risk accepted**: courtyard packing is legal, and several parts are not yet beside the IC they serve. Routing still has to shorten the 5 A path, the buck loops, and the shunt Kelvin connections.
+- **How to verify**: `scripts/check_usb_c_orientation.py`. Visual check that J3 wire openings face the top edge. Bench: plugs mate after routing and assembly.
+- **Owner-specified or agent choice**: Placed-not-routed is owner-specified. Connector coordinates are an agent choice.
+
+## Unverified / open questions
+
+- CH224A PG sink current is not in the extracted datasheet. D-10 keeps the calculated PG current at 80 µA. The first board still has to show that PG can pull R7 low.
+- CH224A PG behavior at 5 V attach and on a 15 V fallback is not confirmed. D-04 and D-17 depend on Q1 staying off until the 20 V contract, and on the bucks staying off at 15 V.
+- Q1 attach VGS was not simulated on this revision. D-10 needs a scope capture.
+- BZX84C24 trip at the actual zener current, including the cold knee, is not measured. D-12 uses the 5 mA limits and the temperature coefficient.
+- TL431 trip window uses a conservative reading of VI(dev). D-20 needs a measured trip on the first board.
+- DMP4015SSS RDS(on) at temperature is not measured. D-21 margin is 42 mV before heating.
+- SMAJ22A clamp at 35.5 V is above the CH224A 32 V absolute maximum. D-03 records that.
+- INA226 at the SMAJ clamp is inside 36 V only while the clamp stays at or below 35.5 V. A hotter or higher-current pulse is not checked.
+- LMR33630 EN can see 3.0 V while VIN is 0 V. D-32 accepts that only with the bring-up rule.
+- Pi 5 absolute maximum inlet voltage is not published. The 6.0 V ceiling used here is the Pi 4 figure.
+- Copper drop of 15 mΩ and cable drop of 40 mΩ are budgets, not measurements.
+- Several passive MPNs are unlocked, and the MMBT3906 unit price is an estimate. BOM total is 15.48 USD, about 14.52 EUR, above the earlier 13.8 EUR sketch because Q8 is the 40 V FET and the TL431 path is fitted.
+- The PCB is placed and not routed. Silkscreen overlaps are warnings. Kelvin routing of RS1, RS2, and RS3 is still required.
+- JLC rotation in `jlc-cpl.csv` is the KiCad orientation. Some packages need a JLC rotation offset before assembly.

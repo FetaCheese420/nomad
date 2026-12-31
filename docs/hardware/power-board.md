@@ -1,10 +1,11 @@
 # Power board v1
 
-Three KiCad 10 designs live in the repository. None is fabricated, and none replaces the Phase 1 wiring.
+Four KiCad 10 designs live in the repository. None is fabricated, and none replaces the Phase 1 wiring.
 
 - **v1** is the complex integrated board in [`hardware/power-board/`](https://github.com/FetaCheese420/nomad/tree/main/hardware/power-board).
 - **v2** is the simple carrier in [`hardware/power-board-v2/`](https://github.com/FetaCheese420/nomad/tree/main/hardware/power-board-v2). See [Power board v2](power-board-v2.md).
 - **v3** is the low-cost integrated board in [`hardware/power-board-v3/`](https://github.com/FetaCheese420/nomad/tree/main/hardware/power-board-v3). See [Power board v3](power-board-v3.md).
+- **v4** is the simplified USB-PD board in [`hardware/power-board-v4/`](https://github.com/FetaCheese420/nomad/tree/main/hardware/power-board-v4). See [Power board v4](power-board-v4.md).
 
 Phase 1 still powers the Pi from the Anker 737 and the motors from the 3S pack, with the 50% duty cap, the 0.50 duty/s slew, and the 0.5 s watchdog. See [Power and wiring](power-wiring.md).
 

@@ -36,7 +36,7 @@ At the published 6 V stall (2.3 A) one channel is inside the 3 A continuous rati
 
 ## 3S LiPo handling
 
-Later USB-PD power-board designs are described in [Power board v1](power-board.md), [Power board v2](power-board-v2.md), and [Power board v3](power-board-v3.md). They are not the Phase 1 wiring.
+Later USB-PD power-board designs are described in [Power board v1](power-board.md), [Power board v2](power-board-v2.md), [Power board v3](power-board-v3.md), and [Power board v4](power-board-v4.md). They are not the Phase 1 wiring.
 
 The pack's own empty cutoff, capacity, C-rating, and connector are TBD until measured. Until then, treat these as bench rules, not as a substitute for the pack label:
 
