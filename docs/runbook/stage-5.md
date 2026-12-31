@@ -23,13 +23,20 @@ Do not press the MDD3A test buttons. They are full duty.
 
     RP1 hardware PWM continues driving its last waveform in silicon if the driver process is killed abruptly (`SIGKILL`, OOM kill, or kernel hang) instead of stopping cleanly via `SIGINT`/`SIGTERM`. Fit external **10 kΩ pull-down resistors** on M1A, M1B, M2A, and M2B to GND and keep the robot **bench-tethered** (chassis raised, pack fuse in reach) until a hardware watchdog and/or regulated 6 V motor rail is installed.
 
-### 5.1 Tracks up { #step-5-raised .nomad-step data-stage="5" data-step="raised" }
+### 5.1 Tracks up and physical kill path { #step-5-raised .nomad-step data-stage="5" data-step="raised" }
 
-Put the chassis on blocks or chocks. Both tracks spin without touching the bench. The chassis cannot walk. The fuse holder is in your hand's reach. The Anker 737 feeds the Pi. The motor path is the one Stage 2 recorded. Power-up order from Stage 2.9: Pi already up, fuse last, and only when a live command is about to run.
+Put the chassis on blocks or chocks so both tracks spin freely without touching the bench and the chassis cannot walk. Leave the motor leads **disconnected** from the MDD3A output terminals until the unloaded bench-supply check in 5.4 passes. Tape or shroud the four MDD3A manual test buttons so they cannot be brushed during live checks.
+
+Prepare a **single-action physical kill path** within one-hand reach before energizing `VB`:
+
+- **First power-on (bench supply):** use a current-limited bench power supply (6.0 V, 0.5 A → 1.0 A limit) with its **Output OFF** button under one finger.
+- **Later battery runs (3S LiPo):** fit a dedicated single-action physical kill switch / normally-closed E-STOP (rated ≥ 10 A DC) or a one-hand quick-pull XT60 disconnect in series with the 5–7.5 A inline fuse. An inline automotive blade fuse holder alone often requires two hands and is not rated for load-breaking DC stall current.
+
+Power-up order (Stage 2.9): Pi already up on the Anker 737, `nomad_motor_driver` launched live at zero duty first, and motor power enabled **last** only when ready to test.
 
 !!! success "Expected result"
 
-    You can spin either track by hand and it hits nothing. A pull on the fuse opens the motor pack. The Pi stays up when you do that, because the Pi is on the bank.
+    You can spin either track by hand and it hits nothing. Motor leads are disconnected for the unloaded check, test buttons are covered, and a single-action physical kill path (bench PSU Output OFF button, or dedicated DC kill switch + fuse on battery) is proved within one-hand reach. Cutting motor power leaves the Pi running on the bank.
 
 ??? failure "If this fails…"
 
@@ -72,7 +79,7 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 ### 5.3 RP1 hardware PWM overlay, udev, and continuity { #step-5-pins .nomad-step data-stage="5" data-step="pins" }
 
-Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
+Stop **both** the dry-run launch and the Step 5.2 `/cmd_vel` publisher (`Ctrl-C`). Confirm `ros2 topic info /cmd_vel` prints `Publisher count: 0`. Motor power stays off (fuse open) while you configure the overlay and ohm the header.
 
 `scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`, compiled `hardware/overlays/pwm-4chan-pi5.dts`, and enabled `dtoverlay=pwm-4chan-pi5` under `[pi5]`. On Ubuntu 26.04 the Pi uses the `piboot-try` A/B layout: `os_prefix=current/` and the firmware loads overlays from `/boot/firmware/current/overlays/`. The same `.dtbo` is copied to `/boot/firmware/new/overlays/` when that slot exists, and to `/etc/flash-kernel/dtbs/overlays/` so a later kernel update or A/B promotion keeps the overlay. Pack fuse open. Confirm the layout and that the overlay is present, then reboot if this boot has not loaded it:
 
@@ -145,7 +152,10 @@ echo 0 > "$chip/pwm0/enable"
 echo 0 > "$chip/unexport"
 ```
 
-Continuity-check each wire from the Pi 5 header pin to the MDD3A input (with external 10 kΩ pull-downs to GND fitted on M1A–M2B), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
+Verify each PWM line with the multimeter (Pi and motor power off):
+
+1. **Pull-down ohm check (Pi disconnected from M1A–M2B):** measure resistance from each of `M1A`, `M1B`, `M2A`, and `M2B` on the MDD3A to MDD3A `GND`. Every input must read **≤ 10 kΩ** (confirming the external 10 kΩ pull-down resistors on the MDD3A side are fitted and grounded; an open or > 50 kΩ reading fails this check).
+2. **Series protection resistor and channel map:** wire each Pi 5 header pin to its MDD3A input through a **1 kΩ inline series protection resistor** (the 10 kΩ pull-down sits on the MDD3A side, giving ~3.0 V logic high while protecting the 3.3 V RP1 GPIO if an MDD3A test button accidentally back-feeds 5 V). Measure end-to-end from each Pi 5 header pin to its MDD3A input (~1 kΩ per wire, open to the other three channels), then write the four RP1 `pwm0` channel indices (`0`–`3`) into `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Leave `pwm_chip: -1` to auto-detect the RP1 header PWM controller (or set the verified chip index; the driver validates `raspberrypi,rp1-pwm`, `npwm == 4`, and rejects the cooling-fan `pwm@9c000` controller).
 
 | Yaml key | MDD3A pin | RP1 `pwm0` channel | Pi 5 BCM GPIO (header pin) |
 | --- | --- | --- | --- |
@@ -180,23 +190,41 @@ colcon build --symlink-install --packages-select nomad_bringup
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 5.3 passed</label></p>
 
-### 5.4 Live forward { #step-5-forward .nomad-step data-stage="5" data-step="forward" }
+### 5.4 Live bench supply (unloaded, then forward on blocks) { #step-5-forward .nomad-step data-stage="5" data-step="forward" }
 
-Tracks still on blocks. Fuse in. Launch live 20 kHz RP1 hardware PWM. Publish the same slow forward command.
+Tracks still on blocks. Keep motor power **off** (bench PSU output off / 3S pack capped and off the bench) while launching live mode. First confirm zero `/cmd_vel` publishers exist (stopping any leftover Step 5.2 publisher, teleop, or LAN publisher), then launch live 20 kHz RP1 hardware PWM inside `tmux` (so an SSH disconnect cannot drop the session). Live mode (`dry_run:=false`) starts with E-STOP **latched**, so the node ignores `/cmd_vel` until explicitly released.
 
 ```bash
+ros2 topic info /cmd_vel   # must print: Publisher count: 0
 ros2 launch nomad_bringup bringup.launch.py dry_run:=false use_lidar:=false use_slam:=false
 ```
 
+Confirm `/nomad_motor_driver/duty` is `[0.0, 0.0, 0.0, 0.0]` and MDD3A inputs `M1A–M2B` read 0.0 V.
+
+**Part A — Unloaded bench-supply check (motors DISCONNECTED, 6.0 V, 0.5 A limit):**
+
+1. Set a current-limited bench power supply to **6.0 V, 0.5 A current limit** with output **OFF**. Verify polarity at the PSU leads, then connect to MDD3A `VB+` / `VB−` with `M1` and `M2` motor terminals still empty.
+2. Keep one finger on the PSU **Output OFF** button and enable output. Confirm quiescent current is low (~10–30 mA, not hitting current limit), all four MDD3A direction LEDs are OFF, and the motor output terminals read 0.0 V.
+3. Release the startup E-STOP latch and publish slow forward (`linear.x: 0.2`, 10 Hz):
+
 ```bash
+ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: false}"
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
 ```
 
-Watch one track, then the other. Stop the publisher with Ctrl-C before you walk away. The watchdog will zero the outputs. The ramp means the tracks do not hit the duty target on the first 20 ms tick.
+4. Confirm only the `M1A` and `M2A` LEDs light and average output voltage is ~0.6 V (10% of 6.0 V). While publishing, engage E-STOP (`{data: true}`) and confirm the LEDs extinguish immediately and ignore continued `/cmd_vel`. Stop the publisher (`Ctrl-C`), turn bench PSU **Output OFF**, and confirm `VB = 0 V`.
+
+**Part B — Loaded bench-supply check (motors CONNECTED on blocks, 6.0 V, 1.0 A limit):**
+
+1. With `VB = 0 V`, land the left motor leads on MDD3A `M1` and the right motor leads on `M2` (tracks still raised clear of the bench).
+2. Raise the bench PSU current limit to **1.0 A** (keep voltage at **6.0 V**), confirm `ros2 topic info /cmd_vel` prints `Publisher count: 0`, and enable PSU output. Confirm both tracks stay completely still.
+3. Release E-STOP (`{data: false}`) and publish the slow forward command above at 10 Hz. Watch one track, then the other, and record no-load running current on the bench supply display. Stop the publisher with `Ctrl-C` before you walk away.
+
+Only after 5.4 through 5.6 pass cleanly on the 6.0 V current-limited bench supply may you transition to a tethered 3S LiPo pack (with the single-action physical kill switch, 5–7.5 A inline fuse, cell alarm, and `max_duty_cycle: 0.50` confirmed).
 
 !!! success "Expected result"
 
-    Both tracks move in the direction you are calling forward, at a creep, not a snap to full cap. No connector is too hot to touch after a short run. If one side is backwards, pull the fuse, then either swap that motor's two leads on the MDD3A terminal **or** set `invert_left` / `invert_right`. Do not do both. If the left command moves the right track, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap. Write which correction you used.
+    Unloaded Part A shows ~10–30 mA quiescent draw, `M1A` + `M2A` LEDs only on forward, and immediate LED extinguish on E-STOP. Loaded Part B moves both tracks smoothly at a creep in the forward direction with no current-limit trip or hot connector. If one side is backwards, turn PSU **Output OFF** (or open the kill switch / pull the fuse) first, then either swap that motor's two leads on the MDD3A terminal **or** set `invert_left` / `invert_right` in `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Do not do both. After editing `motor_driver.yaml`, rebuild `nomad_bringup` (`colcon build --symlink-install --packages-select nomad_bringup`), relaunch, and verify the live parameter (`ros2 param get /nomad_motor_driver invert_left` / `invert_right`) before re-energizing motor power. If the left command moves the right track, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap. Write which correction you used.
 
 ??? failure "If this fails…"
 
@@ -245,9 +273,9 @@ Write the direction map: which way is forward for M1, which way is forward for M
 
 <p class="nomad-pass"><label><input type="checkbox" autocomplete="off"> Step 5.5 passed</label></p>
 
-### 5.6 Watchdog { #step-5-watchdog .nomad-step data-stage="5" data-step="watchdog" }
+### 5.6 Watchdog, E-STOP, and physical kill path { #step-5-watchdog .nomad-step data-stage="5" data-step="watchdog" }
 
-Start the slow forward publisher again at 10 Hz. When the tracks are creeping, Ctrl-C the publisher. Do not send a zero Twist. The timeout must do that.
+**Watchdog test:** Start the slow forward publisher again at 10 Hz. When the tracks are creeping, `Ctrl-C` the publisher. Do not send a zero Twist. The timeout must do that.
 
 The controller forces both channels to `(0, 0)` when the last command is 0.5 s old. It does not ramp down on timeout. The next command ramps up from zero.
 
@@ -255,11 +283,21 @@ The controller forces both channels to `(0, 0)` when the last command is 0.5 s o
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
 ```
 
-Time the stop from the moment Ctrl-C returns. A phone timer is enough.
+Time the stop from the moment `Ctrl-C` returns. A phone timer is enough.
+
+**Software E-STOP test:** Start the 10 Hz forward publisher again. While tracks are creeping, engage the latching E-STOP from another sourced shell:
+
+```bash
+ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: true}"
+```
+
+Confirm both tracks stop immediately and stay stopped even while the 10 Hz `/cmd_vel` publisher keeps running. Stop the publisher (`Ctrl-C`), release the latch (`{data: false}`), and confirm tracks remain stopped until a fresh `/cmd_vel` is published.
+
+**Physical kill test:** Start the 10 Hz forward publisher once more and actuate the single-action physical kill path (press the bench PSU **Output OFF** button, or open the physical DC kill switch). Confirm both tracks de-energize immediately while the Pi stays up on the Anker 737, then `Ctrl-C` the publisher.
 
 !!! success "Expected result"
 
-    Both tracks stop within 0.5 s of the publisher exiting. They do not coast down over a second. A new publish after that creeps back up instead of snapping to the old duty.
+    Both tracks stop within 0.5 s of the publisher exiting (watchdog), stop immediately and ignore `/cmd_vel` on E-STOP engage (staying at zero after release until a fresh command), and de-energize immediately on the single-action physical kill path while the Pi stays online. A new publish after stop creeps back up instead of snapping to the old duty.
 
 ??? failure "If this fails…"
 
@@ -274,11 +312,11 @@ Time the stop from the moment Ctrl-C returns. A phone timer is enough.
 
 ### 5.7 Stage gate { #step-5-gate .nomad-step .nomad-step--gate data-stage="5" data-step="gate" }
 
-Stop the launch. Pull the fuse if you are leaving the bench. Tracks can come off the blocks only in Stage 6, and only after this gate.
+Power down in safe order: stop `/cmd_vel` publishers, confirm `/nomad_motor_driver/duty` is zeros, **cut motor power first** (bench PSU **Output OFF**, or open physical kill switch and pull the fuse), and **only then** stop the launch (`Ctrl-C`). Do not stop `nomad_motor_driver` (unexporting PWM) while `VB` is still energized. Tracks can come off the blocks only in Stage 6, and only after this gate.
 
 !!! success "Expected result"
 
-    The build log has the four continuity-checked RP1 PWM channel mappings (GPIOs 12, 13, 18, 19), the direction map, the invert flags, and a watchdog stop inside 0.5 s. `max_duty_cycle` is still 0.50 on Path A. No test button was used.
+    The build log has the four continuity-checked RP1 PWM channel mappings (GPIOs 12, 13, 18, 19), the unloaded and loaded 6.0 V bench-supply currents, the direction map, the invert flags, a software E-STOP latch/release pass, a physical kill pass, and a watchdog stop inside 0.5 s. `max_duty_cycle` is still 0.50 on Path A. No test button was used.
 
 ??? failure "If this fails…"
 

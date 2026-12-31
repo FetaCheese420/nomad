@@ -17,7 +17,7 @@ Stage 2 is gated. SSH from Stage 0 still works. This stage installs Lyrical and 
 
 ### 3.1 SSH into nomad { #step-3-ssh .nomad-step data-stage="3" data-step="ssh" }
 
-Power the Pi from the Anker 737. Pack fuse open unless you already left it in after Stage 2, and even then do not arm a motor.
+Power the Pi from the Anker 737. Keep the motor pack disconnected and capped throughout Stages 3 and 4 (do not connect VB while installing overlays, rebooting, or reloading udev rules).
 
 ```bash
 ssh nomad@nomad.local

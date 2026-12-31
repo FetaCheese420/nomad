@@ -124,6 +124,8 @@ If the driver disconnects while E-STOP is latched, the latch stays engaged. The 
 
 `ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: true}"` is the same latch from a sourced shell on the Pi. That shell path is outside the dashboard driver lock.
 
+When `nomad_motor_driver` is launched live (`dry_run:=false`), it starts with E-STOP **latched** so ambient or leftover `/cmd_vel` traffic cannot spin the tracks at startup. The dashboard picks up `estop_latched=true` from `/diagnostics`; take drive and tap **RELEASE** once before driving. (`dry_run:=true` still starts unlatched.)
+
 ## Stage 4 gate panel
 
 With the lidar running, the Stage 4 panel passes when `/scan` has 450 bins, the rate is inside 8–12 Hz, and the four diagnostic names are OK.

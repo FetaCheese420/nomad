@@ -24,7 +24,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 import math
+import os
 from pathlib import Path
+import signal
+import subprocess
+import sys
+import textwrap
+import time
 
 from diagnostic_msgs.msg import DiagnosticStatus
 from geometry_msgs.msg import Twist
@@ -506,6 +512,114 @@ class TestMotorNodeRuntimeAndShutdown:
         with pytest.raises(RuntimeError, match='motor backend is not configured'):
             main([])
 
+    @pytest.mark.parametrize('sig', [signal.SIGHUP, signal.SIGTERM])
+    def test_main_stops_pwm_on_real_sighup_and_sigterm(
+        self,
+        tmp_path: Path,
+        sig: signal.Signals,
+    ) -> None:
+        chip_dir = _create_preexported_rp1_sysfs(tmp_path)
+        pkg_root = Path(__file__).resolve().parents[1]
+        test_dir = Path(__file__).resolve().parent
+        script = textwrap.dedent(
+            """
+            from pathlib import Path
+            import sys
+            import time
+
+            sys.path.insert(0, sys.argv[1])
+            sys.path.insert(0, sys.argv[2])
+            import conftest  # noqa: F401
+            from geometry_msgs.msg import Twist
+            from nomad_motor_driver import motor_node
+            from rclpy.parameter import Parameter
+            from std_srvs.srv import SetBool
+
+            sysfs_root = Path(sys.argv[3])
+            orig_cls = motor_node.MotorNode
+
+            class _LiveTestMotorNode(orig_cls):
+                def __init__(self) -> None:
+                    super().__init__(
+                        parameter_overrides=[
+                            Parameter('dry_run', Parameter.Type.BOOL, False),
+                            Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                            Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                            Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                            Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+                        ],
+                        sysfs_root=sysfs_root,
+                    )
+
+            orig_spin = motor_node.rclpy.spin
+
+            def _drive_and_wait(node: motor_node.MotorNode) -> None:
+                req = SetBool.Request()
+                req.data = False
+                node._on_estop(req, SetBool.Response())
+                twist = Twist()
+                twist.linear.x = 1.0
+                node._on_cmd(twist)
+                node._on_timer()
+                time.sleep(0.05)
+                node._on_cmd(twist)
+                node._on_timer()
+                print('READY', flush=True)
+                if getattr(orig_spin, '__name__', '') == '_spin':
+                    while motor_node.rclpy.ok():
+                        time.sleep(0.01)
+                else:
+                    orig_spin(node)
+
+            motor_node.MotorNode = _LiveTestMotorNode  # type: ignore[misc]
+            motor_node.rclpy.spin = _drive_and_wait
+            motor_node.main([])
+            """
+        )
+        env = os.environ.copy()
+        env['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
+        proc = subprocess.Popen(  # noqa: S603
+            [sys.executable, '-c', script, str(pkg_root), str(test_dir), str(tmp_path)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        )
+        try:
+            assert proc.stdout is not None
+            ready = proc.stdout.readline().strip()
+            if ready != 'READY':
+                err = proc.stderr.read() if proc.stderr is not None else ''
+                pytest.fail(f'child failed to start: stderr={err}')
+
+            def _read_attr_stable(path: Path) -> str:
+                # Regular temp files are truncated briefly during 50 Hz writes in orig_spin.
+                for _ in range(50):
+                    raw = path.read_text(encoding='utf-8').strip()
+                    if raw:
+                        return raw
+                    time.sleep(0.005)
+                return path.read_text(encoding='utf-8').strip()
+
+            assert _read_attr_stable(chip_dir / 'pwm0' / 'enable') == '1'
+            assert int(_read_attr_stable(chip_dir / 'pwm0' / 'duty_cycle')) > 0
+
+            os.kill(proc.pid, sig)
+            returncode = proc.wait(timeout=5)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+
+        stderr = proc.stderr.read() if proc.stderr is not None else ''
+        assert returncode == 0, (
+            f'expected clean exit on {sig.name}, got {returncode}; stderr={stderr}'
+        )
+        for ch in range(4):
+            ch_dir = chip_dir / f'pwm{ch}'
+            assert (ch_dir / 'duty_cycle').read_text(encoding='utf-8').strip() == '0'
+            assert (ch_dir / 'enable').read_text(encoding='utf-8').strip() == '0'
+
 
 def _diag_map(status: object) -> dict[str, str]:
     return {item.key: item.value for item in status.values}  # type: ignore[attr-defined]
@@ -656,6 +770,36 @@ def _spin_control(
         node._on_timer()
 
 
+def test_scheduler_stall_under_watchdog_clamps_slew_step(
+    ros_context: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 0.45 s timer stall just under the 0.5 s watchdog must not jump duty by 0.225."""
+    del ros_context
+    node = MotorNode()
+    try:
+        published: list[list[float]] = []
+        monkeypatch.setattr(
+            node._duty_pub,
+            'publish',
+            lambda msg: published.append(list(msg.data)),
+        )
+        clock = _install_step_clock(node, monkeypatch)
+        twist = Twist()
+        twist.linear.x = 1.0
+        # Seed initial timer tick at zero, then simulate a 0.45 s stall with a fresh cmd_vel.
+        node._on_timer()
+        clock['t'] += 0.45
+        node._on_cmd(twist)
+        node._on_timer()
+        # With max_step_dt_sec <= 0.05 s and slew 0.50/s, one tick can advance at most 0.025 duty.
+        assert published[-1][0] == pytest.approx(0.025, abs=1e-6)
+        assert published[-1][2] == pytest.approx(0.025, abs=1e-6)
+    finally:
+        node.release()
+        node.destroy_node()
+
+
 class TestMotorNodeEstop:
     """Latching E-STOP ignores cmd_vel until an explicit release."""
 
@@ -802,11 +946,54 @@ class TestMotorNodeEstop:
         node = MotorNode()
         try:
             assert node._dry_run is True
+            assert node._estop_latched is False
             _call_estop(node, True)
             node._on_timer()
             assert node._estop_latched is True
             snapshot = node._controller.snapshot(node._now())
             assert snapshot.out_left == pytest.approx(0.0)
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_live_mode_starts_with_estop_latched_until_released(
+        self,
+        ros_context: None,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        chip_dir = _create_preexported_rp1_sysfs(tmp_path)
+        node = MotorNode(
+            parameter_overrides=[
+                Parameter('dry_run', Parameter.Type.BOOL, False),
+                Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+            ],
+            sysfs_root=tmp_path,
+        )
+        try:
+            assert node._dry_run is False
+            assert node._estop_latched is True
+            clock = _install_step_clock(node, monkeypatch)
+            twist = Twist()
+            twist.linear.x = 1.0
+            _spin_control(node, clock, 10, twist=twist)
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '0'
+            assert (chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip() == '0'
+
+            release = _call_estop(node, False)
+            assert release.success is True
+            assert node._estop_latched is False
+            clock['t'] += 0.02
+            node._on_timer()
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '0'
+
+            _spin_control(node, clock, 10, twist=twist)
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '1'
+            assert int((chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip()) > 0
         finally:
             node.release()
             node.destroy_node()

@@ -59,7 +59,7 @@ The pack's own empty cutoff, capacity, C-rating, and connector are TBD until mea
     | Compute | Anker 737 USB-C → Pi 5 |
     | Lidar | Pi 5 USB-A → CP2102 USB-UART adapter → LD19 P5V (~180 mA) and `/dev/ld19` serial (40-pin header UART unused) |
     | Motors | 3S LiPo → 5–7.5 A inline fuse → MDD3A VB, PWM duty capped at 50% |
-    | Logic | Pi 5 RP1 hardware PWM0 (3.3 V, 20 kHz): GPIOs 12, 13, 18, 19 (header pins 32, 33, 12, 35) → M1A, M1B, M2A, M2B, with external 10 kΩ pull-downs to GND |
+    | Logic | Pi 5 RP1 hardware PWM0 (3.3 V, 20 kHz): GPIOs 12, 13, 18, 19 (header pins 32, 33, 12, 35) → 1 kΩ series resistors → M1A, M1B, M2A, M2B, with external 10 kΩ pull-downs to GND on the MDD3A side |
 
     The official Pi 5 supply is 5.1 V / 5 A. The Anker 737 boots the board and the login banner reports the supply cannot provide 5 A, so the USB ports share 600 mA. That is expected on this bank (5 V at 3 A maximum) and still leaves headroom for the LD19 (~180 mA over USB-A). Do not set `usb_max_current_enable=1` on it. Read `vcgencmd get_throttled` before treating Phase 1 as adequate. On Ubuntu 26.04 that binary is `/usr/bin/vcgencmd` from `raspi-utils-core`, which the raspi server image already installs. `libraspberrypi-bin` in Resolute is only a transitional package. A missing command is not a pass. The pass value is `throttled=0x0`.
 
@@ -105,7 +105,7 @@ Tie Pi GND to the MDD3A logic GND before any PWM wire is attached. The datasheet
 
 The LD19 connects through its kit **CP2102 USB-UART adapter** plugged into a Pi 5 USB-A port, supplying 5 V (~180 mA, within the 600 mA Anker 737 USB cap), common ground through USB, and one-way 3.3 V serial TX into the adapter RX (`/dev/ld19`). There is no lidar RX (leave adapter TX open), and the Pi 40-pin header UART (GPIO 14/15) is unused. See [Pinout and interfaces](pinout-interfaces.md#ld19) and [Stage 4](../runbook/stage-4.md).
 
-Motor inputs (`M1A`, `M1B`, `M2A`, `M2B`) are driven by Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, 20 kHz) on BCM GPIOs 12, 13, 18, and 19 (header pins 32, 33, 12, and 35; continuity-check before enabling). Fit external **10 kΩ pull-down resistors** from M1A–M2B to GND so the driver inputs stay low whenever pins are unmuxed or high-Z. Because RP1 hardware PWM keeps driving its last waveform in silicon after an abrupt crash (`SIGKILL`, OOM kill, or kernel hang), keep the chassis bench-tethered with the pack disconnect in reach until a hardware watchdog or regulated 6 V motor rail is added (see [hardware PWM fail-safe note](pinout-interfaces.md#hardware-pwm-fail-safe-note)).
+Motor inputs (`M1A`, `M1B`, `M2A`, `M2B`) are driven by Pi 5 RP1 4-channel hardware PWM (`rp1_pwm0`, 20 kHz) on BCM GPIOs 12, 13, 18, and 19 (header pins 32, 33, 12, and 35; verify ~1 kΩ end-to-end before enabling). Fit a **1 kΩ inline series protection resistor** on each PWM line (protecting the 3.3 V RP1 GPIOs from 5 V back-feed if an MDD3A manual test button is bumped) and external **10 kΩ pull-down resistors** from M1A–M2B (MDD3A side) to GND so the driver inputs stay low whenever pins are unmuxed or high-Z. Confirm each pull-down with an unpowered ohmmeter check (≤ 10 kΩ to MDD3A GND with the Pi disconnected). Because RP1 hardware PWM keeps driving its last waveform in silicon after an abrupt crash (`SIGKILL`, OOM kill, or kernel hang), keep the chassis bench-tethered with a single-action physical kill path in reach until a hardware watchdog or regulated 6 V motor rail is added (see [hardware PWM fail-safe note](pinout-interfaces.md#hardware-pwm-fail-safe-note)).
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "padding": 8}, "themeVariables": {"fontSize": "16px"}}}%%
@@ -119,7 +119,7 @@ flowchart TB
   pi -->|"USB-A 5 V ~180 mA, /dev/ld19"| usb["CP2102 USB-UART"]
   usb -->|"P5V + GND"| ld["LD19 ZH1.5, PWM to GND"]
   ld -->|"3.3 V TX to adapter RX"| usb
-  pi -->|"RP1 PWM0 GPIO 12/13/18/19 + 10 kΩ pull-downs"| pwm["M1A M1B M2A M2B"]
+  pi -->|"RP1 PWM0 GPIO 12/13/18/19 + 1 kΩ series + 10 kΩ pull-downs"| pwm["M1A M1B M2A M2B"]
   piGnd["Pi GND"] --- mddGnd["MDD3A GND"]
   piGnd --- usbGnd["USB-UART / LD19 GND"]
   mddGnd -.->|"confirm continuity"| vbNeg
@@ -163,7 +163,8 @@ Run this with a meter before the first time any rail is energized. Ticks stay in
 - [ ] LD19 adapter pinout checked against the sensor ZH1.5 connector before 5 V is applied. Wire colors are not trusted.
 - [ ] LD19 PWM is at GND for internal speed control. The pin is not floating.
 - [ ] LD19 TX lands on the CP2102 USB-UART adapter RX only (adapter TX stays open; Pi 40-pin header UART GPIO 14/15 is unused).
-- [ ] MDD3A inputs (M1A–M2B) are driven by 3.3 V Pi 5 RP1 PWM0 outputs (GPIOs 12, 13, 18, 19 — header pins 32, 33, 12, 35), not 5 V, with external 10 kΩ pull-down resistors to GND fitted.
+- [ ] MDD3A inputs (M1A–M2B) are driven by 3.3 V Pi 5 RP1 PWM0 outputs (GPIOs 12, 13, 18, 19 — header pins 32, 33, 12, 35) through **1 kΩ inline series protection resistors**, not 5 V, with external **10 kΩ pull-down resistors** to GND fitted on the MDD3A side.
+- [ ] Unpowered pull-down ohm check passed: with Pi and motor power disconnected, each of M1A, M1B, M2A, and M2B measures **≤ 10 kΩ** to MDD3A GND.
 - [ ] Both tracks are clear of the bench and free to spin. The chassis cannot walk off the table.
 - [ ] An inline automotive blade or fast-blow fuse (5–7.5 A, ≥ 32 V DC; see [Stage 2.4](../runbook/stage-2.md#step-2-fuse)) is fitted in the pack positive lead and serves as a pullable disconnect in reach.
 - [ ] Phase 1 motor commands come only from `nomad_motor_driver` with `max_duty_cycle` at 0.50. The MDD3A test buttons stay unused on a 3S pack.

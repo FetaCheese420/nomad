@@ -100,7 +100,7 @@ Why this rating — and what it does and does not protect:
 - The ROB0128 published stall current at 6 V is 2.3 A per motor (4.6 A across two stalled motors at 6 V). On a full 3S LiPo (12.6 V), peak PWM pulse stall current is roughly **2×** that 6 V figure (~4.6 A per motor during the on-pulse), while the MDD3A is rated **3 A continuous / 5 A peak (< 5 s) per channel**. At the Phase 1 50% duty cap, average dual-motor current stays inside the 5–7.5 A band (5 A is the tight bench limit; 7.5 A avoids nuisance trips on brief dual-track startup transients).
 - This inline fuse protects the **3S LiPo pack and wiring harness from dead shorts, sustained over-current, and fire**. It does **not** protect the 6 V motors from 12.6 V over-voltage pulses — that protection is the 50% software duty cap (Path A) or a regulated 6 V buck / 2S supply (Path B) in Step 2.8.
 
-The fuse holder is also the pullable disconnect. It stays in reach for every later stage.
+The fuse holder protects the pack and harness; for battery runs, pair it with a dedicated **single-action physical kill switch / normally-closed E-STOP (≥ 10 A DC)** or a one-hand quick-pull XT60 disconnect in reach, because an automotive blade fuse holder often requires two hands and is not rated for load-breaking DC stall current. First live MDD3A bring-up in Stage 5 starts on a current-limited 6.0 V bench supply before a battery is connected.
 
 Record the fitted fuse type and rating in the build log (see also the [pre-power-on checklist](../hardware/power-wiring.md#pre-power-on-checklist)).
 
@@ -141,7 +141,7 @@ The alarm is not a substitute for the fuse.
 
 Tie Pi GND to MDD3A logic GND before any PWM wire is attached. LD19 GND joins the same reference through USB when that loom is fitted. On the MDD3A, confirm continuity between the logic GND pin and VB−. The datasheet draws them as the controller return and the pack return. The [power diagram](../hardware/power-wiring.md#common-ground-and-rails) marks that link as a check, not as a net already traced.
 
-Pack still disconnected while you ohm this out. Write which Pi GND header pin you used.
+Pack still disconnected while you ohm this out. Write which Pi GND header pin you used. When preparing the four PWM signal leads (`M1A`–`M2B`) for Stage 5, include a **1 kΩ inline series protection resistor** on each line (between Pi GPIO and MDD3A input, to limit fault current if an MDD3A manual test button back-feeds 5 V) and an external **10 kΩ pull-down resistor** from each MDD3A input (MDD3A side of the 1 kΩ resistor) to MDD3A GND. With Pi and motor power disconnected, meter each of `M1A`, `M1B`, `M2A`, and `M2B` to MDD3A GND and confirm **≤ 10 kΩ** before connecting the PWM leads to the Pi header.
 
 !!! success "Expected result"
 
@@ -232,7 +232,7 @@ Power-down: stop `/cmd_vel`, pull the fuse, stop the launch, `sudo shutdown -h n
 
 ### 2.10 Stage gate { #step-2-gate .nomad-step .nomad-step--gate data-stage="2" data-step="gate" }
 
-Tick this only when 2.1 through 2.9 passed. Stage 3 powers the Pi from the bank and installs ROS. It does not spin a motor. If you connect the pack to VB during Stage 3 or 4, the fuse is in and the test buttons stay untouched.
+Tick this only when 2.1 through 2.9 passed. Stage 3 powers the Pi from the bank and installs ROS. It does not spin a motor. Keep the pack disconnected and capped throughout Stages 3 and 4; motor power is applied only in Stage 5 (starting on a current-limited 6.0 V bench supply).
 
 !!! success "Expected result"
 

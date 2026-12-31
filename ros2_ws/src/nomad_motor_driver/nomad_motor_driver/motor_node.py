@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import signal
 
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Twist
@@ -237,6 +238,8 @@ class MotorNode(Node):
         invert_right = _as_bool(self.get_parameter('invert_right').value)
         dry_run = _as_bool(self.get_parameter('dry_run').value)
         self._dry_run = dry_run
+        # Live hardware starts latched so stale or ambient /cmd_vel cannot spin tracks at launch.
+        self._estop_latched = not dry_run
 
         self._controller = DriveController(
             max_duty_cycle=max_duty,
@@ -245,7 +248,7 @@ class MotorNode(Node):
             invert_left=invert_left,
             invert_right=invert_right,
             allow_full_duty_for_6v_rail=allow_full_duty,
-            max_step_dt_sec=max(2.0 / rate_hz, timeout_sec),
+            max_step_dt_sec=min(timeout_sec, max(2.0 / rate_hz, 0.05)),
         )
 
         if dry_run:
@@ -282,8 +285,13 @@ class MotorNode(Node):
             f'max_duty_cycle={self._controller.max_duty_cycle:.2f} '
             f'max_duty_delta_per_sec={self._controller.max_duty_delta_per_sec:.2f} '
             f'cmd_vel_timeout_sec={self._controller.cmd_vel_timeout_sec:.2f} '
-            f'control_rate_hz={rate_hz:.1f} pwm_hz={pwm_hz} dry_run={dry_run}'
+            f'control_rate_hz={rate_hz:.1f} pwm_hz={pwm_hz} '
+            f'dry_run={dry_run} estop_latched={self._estop_latched}'
         )
+        if self._estop_latched:
+            self.get_logger().warning(
+                'Live PWM started with E-STOP latched; release ~/estop before driving'
+            )
 
     def _declare_readonly(self, name: str, default: object, description: str) -> None:
         self.declare_parameter(
@@ -426,11 +434,26 @@ class MotorNode(Node):
         self._publish_duty_best_effort(_ZERO_OUTPUT)
 
 
+class _TerminationSignal(BaseException):
+    """Raised from a SIGTERM or SIGHUP handler to unwind cleanly into ``release()``."""
+
+
 def main(args: list[str] | None = None) -> None:
     """Run the motor driver node until interrupted or shut down."""
-    rclpy.init(args=args)
+    handled_signals = [signal.SIGTERM]
+    if hasattr(signal, 'SIGHUP'):
+        handled_signals.append(signal.SIGHUP)
+
+    def _handle_termination(signum: int, _frame: object) -> None:
+        signal.signal(signum, signal.SIG_IGN)
+        raise _TerminationSignal(signum)
+
+    # Install before rclpy.init() so rclpy's C SIGTERM handler (which wakes rcl_wait() via its
+    # guard condition) chains onto us instead of being overwritten, while SIGHUP stays handled.
+    previous_handlers = [(sig, signal.signal(sig, _handle_termination)) for sig in handled_signals]
     node: MotorNode | None = None
     try:
+        rclpy.init(args=args)
         node = MotorNode()
         try:
             rclpy.spin(node)
@@ -438,13 +461,15 @@ def main(args: list[str] | None = None) -> None:
             # rclpy can raise this from take_message while SIGINT tears the context down.
             if rclpy.ok() or 'Unable to convert call argument' not in str(exc):
                 raise
-    except (KeyboardInterrupt, ExternalShutdownException, RCLError):
+    except (KeyboardInterrupt, ExternalShutdownException, RCLError, _TerminationSignal):
         pass
     finally:
         if node is not None:
             node.release()
             node.destroy_node()
         rclpy.try_shutdown()
+        for sig, prev in previous_handlers:
+            signal.signal(sig, prev)
 
 
 if __name__ == '__main__':
