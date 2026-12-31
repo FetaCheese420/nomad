@@ -228,7 +228,7 @@ This entry is the data-pin decision. Sustained overvoltage on `VIN_PD`, and the 
 - **Alternatives considered**: Sensing `VIN_20` cannot see an overvoltage until Q1 is already on, and it cannot turn Q1 off if the sense node collapses with the switch.
 - **Evidence**: Q1 source is `VIN_PD`. The OVP collector pulls the Q1 gate toward that source.
 - **Risk accepted**: A fault that raises only `VIN_20` is not an input-OVP event. The bucks still see that node.
-- **How to verify**: Netlist: DZ1 cathode and Q7 emitter are `VIN_PD`. Bench: the trip test in D-12.
+- **How to verify**: Netlist: Q7 emitter is `VIN_PD`. DZ1 cathode is `Q7_B`. Bench: the trip test in D-12.
 - **Owner-specified or agent choice**: Agent choice.
 
 ### D-14 Input OVP resistor values

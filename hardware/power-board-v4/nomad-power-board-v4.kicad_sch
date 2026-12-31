@@ -4520,6 +4520,105 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Mechanical:MountingHole"
+				(pin_names
+					(offset 1.016)
+				)
+				(exclude_from_sim no)
+				(in_bom no)
+				(on_board yes)
+				(in_pos_files yes)
+				(duplicate_pin_numbers_are_jumpers no)
+				(property "Reference" "H"
+					(at 0 5.08 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Value" "MountingHole"
+					(at 0 3.175 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Footprint" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Datasheet" ""
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "Description" "Mounting Hole without connection"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_keywords" "mounting hole"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(property "ki_fp_filters" "MountingHole*"
+					(at 0 0 0)
+					(show_name no)
+					(do_not_autoplace no)
+					(hide yes)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(symbol "MountingHole_0_1"
+					(circle
+						(center 0 0)
+						(radius 1.27)
+						(stroke
+							(width 1.27)
+							(type default)
+						)
+						(fill
+							(type none)
+						)
+					)
+				)
+				(embedded_fonts no)
+		)
 	)
 	(symbol
 		(lib_id "Connector:USB_C_Receptacle_USB2.0_16P")
@@ -8605,6 +8704,170 @@
 	(label "Q10_C" (at 342.9000 245.1100 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9f6e2af7-52df-4343-9e4e-edb02670a4a1"))
 	(label "EN_MOT" (at 368.3000 224.7900 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "15e7cc6e-5139-4184-a269-ce9c7af11394"))
 	(global_label "GND" (shape passive) (at 368.3000 232.4100 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2c48a89b-9b79-4ebf-ba3c-03765c7702ec") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 368.3000 232.4100 0) (hide yes) (effects (font (size 1.27 1.27)) (justify left))))
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 25.4 368.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "e137620d-b2c8-4999-b8a3-928761c95374")
+		(property "Reference" "H1"
+			(at 25.4 361.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MountingHole_3.2mm_M3"
+			(at 25.4 374.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+			(at 25.4 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 25.4 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 25.4 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "H1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 40.64 368.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "7e624d73-8d3f-4c7a-afb3-4589210893bd")
+		(property "Reference" "H2"
+			(at 40.64 361.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MountingHole_3.2mm_M3"
+			(at 40.64 374.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+			(at 40.64 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 40.64 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 40.64 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "H2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 55.88 368.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "2ace8bb5-18aa-46c8-9b6b-339b7ee5b892")
+		(property "Reference" "H3"
+			(at 55.88 361.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MountingHole_3.2mm_M3"
+			(at 55.88 374.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+			(at 55.88 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 55.88 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 55.88 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "H3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 71.12 368.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "f421100d-0eae-4a0a-811e-92495a09cef6")
+		(property "Reference" "H4"
+			(at 71.12 361.95 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Value" "MountingHole_3.2mm_M3"
+			(at 71.12 374.65 0)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+			(at 71.12 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Datasheet" "~"
+			(at 71.12 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(property "Description" ""
+			(at 71.12 368.3 0)
+			(hide yes)
+			(effects (font (size 1.27 1.27)))
+		)
+		(instances
+			(project "nomad-power-board-v4"
+				(path "/7c3e1a90-4b2d-4f11-9c8a-1d6e5f0a4c01"
+					(reference "H4")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(sheet_instances
 		(path "/" (page "1"))
 	)
