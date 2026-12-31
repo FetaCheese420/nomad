@@ -72,7 +72,7 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.
 
 ### 5.3 RP1 hardware PWM overlay, udev, and continuity { #step-5-pins .nomad-step data-stage="5" data-step="pins" }
 
-Stop the dry-run launch. Pack fuse open while you configure the overlay and ohm the header.
+Stop **both** the dry-run launch and the Step 5.2 `/cmd_vel` publisher (`Ctrl-C`). Confirm `ros2 topic info /cmd_vel` prints `Publisher count: 0`. Motor power stays off (fuse open) while you configure the overlay and ohm the header.
 
 `scripts/setup-pi5.sh` already installed `udev/99-nomad-pwm.rules`, compiled `hardware/overlays/pwm-4chan-pi5.dts`, and enabled `dtoverlay=pwm-4chan-pi5` under `[pi5]`. On Ubuntu 26.04 the Pi uses the `piboot-try` A/B layout: `os_prefix=current/` and the firmware loads overlays from `/boot/firmware/current/overlays/`. The same `.dtbo` is copied to `/boot/firmware/new/overlays/` when that slot exists, and to `/etc/flash-kernel/dtbs/overlays/` so a later kernel update or A/B promotion keeps the overlay. Pack fuse open. Confirm the layout and that the overlay is present, then reboot if this boot has not loaded it:
 
@@ -182,13 +182,17 @@ colcon build --symlink-install --packages-select nomad_bringup
 
 ### 5.4 Live forward { #step-5-forward .nomad-step data-stage="5" data-step="forward" }
 
-Tracks still on blocks. Fuse in. Launch live 20 kHz RP1 hardware PWM. Publish the same slow forward command.
+Tracks still on blocks. Keep motor power **off** (fuse out / bench PSU output off) while launching live mode. First confirm zero `/cmd_vel` publishers exist (stopping any leftover Step 5.2 publisher, teleop, or LAN publisher), then launch live 20 kHz RP1 hardware PWM (inside `tmux` so an SSH disconnect cannot drop the session). Live mode (`dry_run:=false`) starts with E-STOP **latched**, so the node ignores `/cmd_vel` until explicitly released.
 
 ```bash
+ros2 topic info /cmd_vel   # must print: Publisher count: 0
 ros2 launch nomad_bringup bringup.launch.py dry_run:=false use_lidar:=false use_slam:=false
 ```
 
+Confirm `/nomad_motor_driver/duty` is `[0.0, 0.0, 0.0, 0.0]` and MDD3A inputs `M1A–M2B` read 0.0 V. Only then energize motor power (bench PSU output ON or fuse in), release the startup E-STOP latch, and publish the slow forward command:
+
 ```bash
+ros2 service call /nomad_motor_driver/estop std_srvs/srv/SetBool "{data: false}"
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" --rate 10
 ```
 

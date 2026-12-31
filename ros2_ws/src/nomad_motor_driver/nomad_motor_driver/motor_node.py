@@ -238,6 +238,8 @@ class MotorNode(Node):
         invert_right = _as_bool(self.get_parameter('invert_right').value)
         dry_run = _as_bool(self.get_parameter('dry_run').value)
         self._dry_run = dry_run
+        # Live hardware starts latched so stale or ambient /cmd_vel cannot spin tracks at launch.
+        self._estop_latched = not dry_run
 
         self._controller = DriveController(
             max_duty_cycle=max_duty,
@@ -283,8 +285,13 @@ class MotorNode(Node):
             f'max_duty_cycle={self._controller.max_duty_cycle:.2f} '
             f'max_duty_delta_per_sec={self._controller.max_duty_delta_per_sec:.2f} '
             f'cmd_vel_timeout_sec={self._controller.cmd_vel_timeout_sec:.2f} '
-            f'control_rate_hz={rate_hz:.1f} pwm_hz={pwm_hz} dry_run={dry_run}'
+            f'control_rate_hz={rate_hz:.1f} pwm_hz={pwm_hz} '
+            f'dry_run={dry_run} estop_latched={self._estop_latched}'
         )
+        if self._estop_latched:
+            self.get_logger().warning(
+                'Live PWM started with E-STOP latched; release ~/estop before driving'
+            )
 
     def _declare_readonly(self, name: str, default: object, description: str) -> None:
         self.declare_parameter(

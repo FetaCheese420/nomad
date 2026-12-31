@@ -532,6 +532,7 @@ class TestMotorNodeRuntimeAndShutdown:
             from geometry_msgs.msg import Twist
             from nomad_motor_driver import motor_node
             from rclpy.parameter import Parameter
+            from std_srvs.srv import SetBool
 
             sysfs_root = Path(sys.argv[3])
             orig_cls = motor_node.MotorNode
@@ -552,6 +553,9 @@ class TestMotorNodeRuntimeAndShutdown:
             orig_spin = motor_node.rclpy.spin
 
             def _drive_and_wait(node: motor_node.MotorNode) -> None:
+                req = SetBool.Request()
+                req.data = False
+                node._on_estop(req, SetBool.Response())
                 twist = Twist()
                 twist.linear.x = 1.0
                 node._on_cmd(twist)
@@ -902,11 +906,54 @@ class TestMotorNodeEstop:
         node = MotorNode()
         try:
             assert node._dry_run is True
+            assert node._estop_latched is False
             _call_estop(node, True)
             node._on_timer()
             assert node._estop_latched is True
             snapshot = node._controller.snapshot(node._now())
             assert snapshot.out_left == pytest.approx(0.0)
+        finally:
+            node.release()
+            node.destroy_node()
+
+    def test_live_mode_starts_with_estop_latched_until_released(
+        self,
+        ros_context: None,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        del ros_context
+        chip_dir = _create_preexported_rp1_sysfs(tmp_path)
+        node = MotorNode(
+            parameter_overrides=[
+                Parameter('dry_run', Parameter.Type.BOOL, False),
+                Parameter('pwm_m1a', Parameter.Type.INTEGER, 0),
+                Parameter('pwm_m1b', Parameter.Type.INTEGER, 1),
+                Parameter('pwm_m2a', Parameter.Type.INTEGER, 2),
+                Parameter('pwm_m2b', Parameter.Type.INTEGER, 3),
+            ],
+            sysfs_root=tmp_path,
+        )
+        try:
+            assert node._dry_run is False
+            assert node._estop_latched is True
+            clock = _install_step_clock(node, monkeypatch)
+            twist = Twist()
+            twist.linear.x = 1.0
+            _spin_control(node, clock, 10, twist=twist)
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '0'
+            assert (chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip() == '0'
+
+            release = _call_estop(node, False)
+            assert release.success is True
+            assert node._estop_latched is False
+            clock['t'] += 0.02
+            node._on_timer()
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '0'
+
+            _spin_control(node, clock, 10, twist=twist)
+            assert (chip_dir / 'pwm0' / 'enable').read_text(encoding='utf-8').strip() == '1'
+            assert int((chip_dir / 'pwm0' / 'duty_cycle').read_text(encoding='utf-8').strip()) > 0
         finally:
             node.release()
             node.destroy_node()
