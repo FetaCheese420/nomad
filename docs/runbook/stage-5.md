@@ -224,7 +224,7 @@ Only after 5.4 through 5.6 pass cleanly on the 6.0 V current-limited bench suppl
 
 !!! success "Expected result"
 
-    Unloaded Part A shows ~10–30 mA quiescent draw, `M1A` + `M2A` LEDs only on forward, and immediate LED extinguish on E-STOP. Loaded Part B moves both tracks smoothly at a creep in the forward direction with no current-limit trip or hot connector. If one side is backwards, turn PSU **Output OFF** (or open the kill switch / pull the fuse) first, then either swap that motor's two leads on the MDD3A terminal **or** set `invert_left` / `invert_right`. Do not do both. If the left command moves the right track, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap. Write which correction you used.
+    Unloaded Part A shows ~10–30 mA quiescent draw, `M1A` + `M2A` LEDs only on forward, and immediate LED extinguish on E-STOP. Loaded Part B moves both tracks smoothly at a creep in the forward direction with no current-limit trip or hot connector. If one side is backwards, turn PSU **Output OFF** (or open the kill switch / pull the fuse) first, then either swap that motor's two leads on the MDD3A terminal **or** set `invert_left` / `invert_right` in `ros2_ws/src/nomad_bringup/config/motor_driver.yaml`. Do not do both. After editing `motor_driver.yaml`, rebuild `nomad_bringup` (`colcon build --symlink-install --packages-select nomad_bringup`), relaunch, and verify the live parameter (`ros2 param get /nomad_motor_driver invert_left` / `invert_right`) before re-energizing motor power. If the left command moves the right track, swap the M1 and M2 motor connectors. Invert flags do not fix a left/right swap. Write which correction you used.
 
 ??? failure "If this fails…"
 

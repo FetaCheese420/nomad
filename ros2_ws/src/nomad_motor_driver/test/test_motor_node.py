@@ -760,6 +760,36 @@ def _spin_control(
         node._on_timer()
 
 
+def test_scheduler_stall_under_watchdog_clamps_slew_step(
+    ros_context: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 0.45 s timer stall just under the 0.5 s watchdog must not jump duty by 0.225."""
+    del ros_context
+    node = MotorNode()
+    try:
+        published: list[list[float]] = []
+        monkeypatch.setattr(
+            node._duty_pub,
+            'publish',
+            lambda msg: published.append(list(msg.data)),
+        )
+        clock = _install_step_clock(node, monkeypatch)
+        twist = Twist()
+        twist.linear.x = 1.0
+        # Seed initial timer tick at zero, then simulate a 0.45 s stall with a fresh cmd_vel.
+        node._on_timer()
+        clock['t'] += 0.45
+        node._on_cmd(twist)
+        node._on_timer()
+        # With max_step_dt_sec <= 0.05 s and slew 0.50/s, one tick can advance at most 0.025 duty.
+        assert published[-1][0] == pytest.approx(0.025, abs=1e-6)
+        assert published[-1][2] == pytest.approx(0.025, abs=1e-6)
+    finally:
+        node.release()
+        node.destroy_node()
+
+
 class TestMotorNodeEstop:
     """Latching E-STOP ignores cmd_vel until an explicit release."""
 

@@ -248,7 +248,7 @@ class MotorNode(Node):
             invert_left=invert_left,
             invert_right=invert_right,
             allow_full_duty_for_6v_rail=allow_full_duty,
-            max_step_dt_sec=max(2.0 / rate_hz, timeout_sec),
+            max_step_dt_sec=min(timeout_sec, max(2.0 / rate_hz, 0.05)),
         )
 
         if dry_run:
