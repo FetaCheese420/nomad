@@ -54,6 +54,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- Dashboard stylesheet link is relative (`app.css`) so the nightly lychee check can resolve it next to `index.html`. The page is still served at `/`, so the browser still loads `/app.css`.
 - Power-board v4 schematic now includes mounting holes H1–H4, matching the PCB. KiCad CI runs `--schematic-parity` on the placed v3 and v4 boards.
 - v4 D-13 now records DZ1 cathode on `Q7_B`. Pinout and quick-reference docs name the v3 and v4 GPIO17, I2C, and Alert connections, including the v4 10.0 kΩ GPIO17 resistor.
 - v3 and v4 JLCPCB upload uses `jlc-bom.csv` with JLC headers and no `TOTAL` row. The costing `bom.csv` keeps the cost summary.
